@@ -1,0 +1,24 @@
+{
+  "name": "Homu",
+  "short_name": "Homunculus Baghdad",
+  "description": "homuuu",
+  "start_url": "https://homunculus-baghdad.github.io/homunculus-baghdad/",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#17100e",
+  "theme_color": "#17100e",
+  "icons": [
+    {
+      "src": "./homunculus.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ],
+  "id": "HomuBaghdad",
+  "lang": "ar",
+  "categories": [
+    "social"
+  ]
+}
