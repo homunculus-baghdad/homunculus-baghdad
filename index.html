@@ -1,0 +1,2403 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Homunculus Baghdad — Homu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --caput: #592720;
+      --caput-dark: #3e1914;
+      --caput-mid: #6e3229;
+      --caput-border: rgba(243, 232, 224, 0.18);
+      --cream: #f3e8e0;
+      --cream-muted: #d6c3b8;
+      --paper: #fbf6f2;
+      --paper-card: #f5ece4;
+      --ink: #2c1410;
+      --ink-muted: #5e3b34;
+      --gold: #c9a68a;
+      --danger: #9e2a2b;
+      --success: #2f6f4e;
+      --shadow-sm: 0 4px 14px rgba(34, 12, 9, 0.14);
+      --shadow-md: 0 10px 28px rgba(34, 12, 9, 0.24);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      max-width: 100%;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: 'Cairo', sans-serif;
+      background-color: var(--caput);
+      color: var(--cream);
+      line-height: 1.7;
+      overflow-x: clip;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .admin-ribbon {
+      display: none;
+      background: #240e0b;
+      color: var(--cream);
+      border-bottom: 1px solid rgba(201, 166, 138, 0.35);
+      padding: 10px 16px;
+      font-size: 0.88rem;
+      position: sticky;
+      top: 0;
+      z-index: 950;
+    }
+
+    .admin-ribbon.active {
+      display: block;
+    }
+
+    .admin-ribbon-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .admin-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(201, 166, 138, 0.18);
+      color: var(--cream);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+
+    .admin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .site-header {
+      background: linear-gradient(180deg, var(--caput-dark) 0%, var(--caput) 100%);
+      border-bottom: 1px solid var(--caput-border);
+      position: relative;
+      z-index: 800;
+    }
+
+    .header-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--cream);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .brand-title-wrap {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-name {
+      font-weight: 800;
+      font-size: 1.05rem;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--cream-muted);
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-family: 'Cairo', sans-serif;
+      font-weight: 700;
+      font-size: 0.86rem;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: background-color 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-cream {
+      background: var(--cream);
+      color: var(--caput-dark);
+    }
+
+    .btn-cream:hover {
+      background: #ffffff;
+    }
+
+    .btn-outline {
+      background: rgba(243, 232, 224, 0.06);
+      color: var(--cream);
+      border-color: var(--caput-border);
+    }
+
+    .btn-outline:hover {
+      background: rgba(243, 232, 224, 0.14);
+      border-color: var(--cream-muted);
+    }
+
+    .btn-dark {
+      background: var(--caput);
+      color: var(--cream);
+    }
+
+    .btn-dark:hover {
+      background: var(--caput-mid);
+    }
+
+    .btn-paper-outline {
+      background: transparent;
+      color: var(--ink);
+      border-color: rgba(89, 39, 32, 0.28);
+    }
+
+    .btn-paper-outline:hover {
+      background: rgba(89, 39, 32, 0.07);
+    }
+
+    .btn-danger {
+      background: rgba(158, 42, 43, 0.12);
+      color: var(--danger);
+      border-color: rgba(158, 42, 43, 0.35);
+    }
+
+    .btn-danger:hover {
+      background: rgba(158, 42, 43, 0.22);
+    }
+
+    .btn-success {
+      background: rgba(47, 111, 78, 0.14);
+      color: var(--success);
+      border-color: rgba(47, 111, 78, 0.35);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+    }
+
+    .nav-strip {
+      background: rgba(36, 14, 11, 0.55);
+      border-top: 1px solid rgba(243, 232, 224, 0.1);
+    }
+
+    .nav-list {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 8px 16px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--gold) transparent;
+    }
+
+    .nav-tab {
+      font-family: 'Cairo', sans-serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+      background: transparent;
+      color: var(--cream-muted);
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 6px 15px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .nav-tab:hover {
+      color: var(--cream);
+      background: rgba(243, 232, 224, 0.08);
+    }
+
+    .nav-tab.active {
+      background: var(--cream);
+      color: var(--caput-dark);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .main-shell {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 24px 16px 56px;
+    }
+
+    .page-section {
+      display: none;
+    }
+
+    .page-section.active {
+      display: block;
+      animation: fadeSection 0.22s ease;
+    }
+
+    @keyframes fadeSection {
+      from { opacity: 0.4; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-card {
+      background: linear-gradient(145deg, rgba(44, 17, 13, 0.78), rgba(62, 25, 20, 0.65));
+      border: 1px solid var(--caput-border);
+      border-radius: var(--radius-lg);
+      padding: 32px 22px;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 24px;
+    }
+
+    .emblem-frame {
+      width: 124px;
+      height: 124px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      background: var(--caput);
+      border: 2px solid rgba(243, 232, 224, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(20, 6, 4, 0.45);
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: clamp(1.65rem, 4.2vw, 2.45rem);
+      font-weight: 800;
+      color: var(--cream);
+    }
+
+    .hero-tag {
+      margin: 4px 0 18px;
+      font-size: 0.95rem;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .hero-statement {
+      max-width: 720px;
+      margin: 0 auto 22px;
+      font-family: 'Amiri', serif;
+      font-size: clamp(1.2rem, 2.6vw, 1.52rem);
+      line-height: 1.85;
+      color: var(--cream);
+      background: rgba(243, 232, 224, 0.06);
+      border: 1px solid rgba(243, 232, 224, 0.14);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .surface-panel {
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: var(--radius-lg);
+      padding: 24px 20px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 24px;
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(89, 39, 32, 0.16);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--caput);
+    }
+
+    .panel-desc {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+    }
+
+    .rank-group {
+      margin-bottom: 26px;
+    }
+
+    .rank-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .rank-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0 0 12px;
+      padding: 8px 14px;
+      background: var(--paper-card);
+      border-right: 4px solid var(--caput);
+      border-radius: var(--radius-sm);
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--caput);
+    }
+
+    .rank-count {
+      font-size: 0.78rem;
+      background: rgba(89, 39, 32, 0.12);
+      color: var(--caput);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .members-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 16px;
+    }
+
+    .member-card {
+      background: #ffffff;
+      border: 1px solid rgba(89, 39, 32, 0.16);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .member-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .member-avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--caput);
+      background: var(--paper-card);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.2rem;
+      color: var(--caput);
+      overflow: hidden;
+    }
+
+    .member-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .member-name {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .member-nickname {
+      font-size: 0.84rem;
+      color: var(--caput-mid);
+      font-weight: 700;
+    }
+
+    .member-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    .meta-pill {
+      background: var(--paper-card);
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(89, 39, 32, 0.12);
+    }
+
+    .member-bio {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--ink);
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    .admin-card-bar {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(89, 39, 32, 0.2);
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    body.is-admin .admin-card-bar {
+      display: flex;
+    }
+
+    .admin-only-inline {
+      display: none;
+    }
+
+    body.is-admin .admin-only-inline {
+      display: inline-flex;
+    }
+
+    .entries-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .entry-card {
+      background: #ffffff;
+      border: 1px solid rgba(89, 39, 32, 0.16);
+      border-right: 4px solid var(--caput);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .entry-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .entry-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--caput);
+    }
+
+    .entry-date {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .entry-body {
+      margin: 0;
+      font-size: 0.94rem;
+      color: var(--ink);
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    .entry-footer {
+      margin-top: 12px;
+      display: none;
+      gap: 8px;
+    }
+
+    body.is-admin .entry-footer {
+      display: flex;
+    }
+
+    .chat-identity-bar {
+      background: var(--paper-card);
+      border: 1px solid rgba(89, 39, 32, 0.2);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .locked-identity-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid rgba(89, 39, 32, 0.25);
+      color: var(--caput);
+      font-weight: 800;
+      font-size: 0.92rem;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    .chat-feed {
+      background: #ffffff;
+      border: 1px solid rgba(89, 39, 32, 0.2);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      min-height: 280px;
+      max-height: 460px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .chat-msg {
+      background: var(--paper-card);
+      border: 1px solid rgba(89, 39, 32, 0.14);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+    }
+
+    .chat-msg-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .chat-sender {
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: var(--caput);
+    }
+
+    .chat-rank-tag {
+      font-size: 0.76rem;
+      background: rgba(89, 39, 32, 0.12);
+      color: var(--ink-muted);
+      padding: 1px 8px;
+      border-radius: 999px;
+      margin-right: 6px;
+    }
+
+    .chat-time {
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+    }
+
+    .chat-text {
+      margin: 0;
+      font-size: 0.96rem;
+      color: var(--ink);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .chat-msg-admin {
+      margin-top: 8px;
+      display: none;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    body.is-admin .chat-msg-admin {
+      display: flex;
+    }
+
+    .chat-restriction-banner {
+      background: rgba(158, 42, 43, 0.1);
+      border: 1px solid rgba(158, 42, 43, 0.35);
+      color: var(--danger);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .chat-restriction-banner.visible {
+      display: block;
+    }
+
+    .admin-mod-panel {
+      display: none;
+      background: var(--paper-card);
+      border: 1px solid rgba(89, 39, 32, 0.25);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-top: 18px;
+    }
+
+    body.is-admin .admin-mod-panel {
+      display: block;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .form-control {
+      width: 100%;
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.92rem;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(89, 39, 32, 0.3);
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    .form-control:focus {
+      outline: 2px solid var(--caput);
+      outline-offset: 1px;
+    }
+
+    textarea.form-control {
+      min-height: 92px;
+      resize: vertical;
+    }
+
+    .laws-box {
+      background: var(--paper-card);
+      border: 1px solid rgba(89, 39, 32, 0.22);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      max-height: 290px;
+      overflow-y: auto;
+      margin-bottom: 14px;
+    }
+
+    .law-item {
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(89, 39, 32, 0.12);
+    }
+
+    .law-item:last-child {
+      border-bottom: none;
+    }
+
+    .law-title {
+      font-weight: 800;
+      color: var(--caput);
+      font-size: 0.94rem;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .law-text {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--ink);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .check-row input {
+      margin-top: 4px;
+      width: 18px;
+      height: 18px;
+      accent-color: var(--caput);
+      flex-shrink: 0;
+    }
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .contact-card {
+      background: #ffffff;
+      border: 1px dashed rgba(89, 39, 32, 0.32);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      text-align: center;
+    }
+
+    .contact-platform {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--caput);
+    }
+
+    .contact-status {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+    }
+
+    .inbox-item {
+      background: var(--paper-card);
+      border: 1px solid rgba(89, 39, 32, 0.2);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 14px;
+      color: var(--ink-muted);
+      font-size: 0.92rem;
+      background: var(--paper-card);
+      border-radius: var(--radius-md);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 8, 6, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 1200;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: calc(100dvh - 28px);
+      overflow-y: auto;
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: var(--radius-lg);
+      padding: 22px 20px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(89, 39, 32, 0.16);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--caput);
+    }
+
+    .close-btn {
+      background: rgba(89, 39, 32, 0.1);
+      color: var(--caput);
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.15rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .close-btn:hover {
+      background: rgba(89, 39, 32, 0.2);
+    }
+
+    .toast-msg {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #240e0b;
+      color: var(--cream);
+      border: 1px solid var(--gold);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      z-index: 1500;
+      opacity: 0;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      max-width: calc(100vw - 28px);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .helper-err {
+      color: var(--danger);
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-top: 4px;
+      display: none;
+    }
+
+    .helper-err.visible {
+      display: block;
+    }
+
+    @media (max-width: 600px) {
+      .header-inner {
+        padding: 12px 12px;
+      }
+      .main-shell {
+        padding: 16px 12px 48px;
+      }
+      .surface-panel, .hero-card, .modal-card {
+        padding: 18px 14px;
+      }
+      .emblem-frame {
+        width: 104px;
+        height: 104px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="adminRibbon" class="admin-ribbon" role="region" aria-label="شريط الإدارة">
+    <div class="admin-ribbon-inner">
+      <div class="admin-badge">
+        <span>الوضع الإداري مفعل</span>
+        <span id="pendingCounterBadge"></span>
+      </div>
+      <div class="admin-actions">
+        <button type="button" class="btn btn-cream btn-sm" onclick="openModal('adminInboxModal')">طلبات وبلاغات</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="openMemberEditor(null)">+ إضافة عضو</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="openStatementModal()">تعديل نص البداية</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="exitAdminMode()">خروج من الإدارة</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-link" onclick="switchSection('home')">
+        <div class="emblem-frame" style="width:48px;height:48px;margin:0;border-width:1.5px;box-shadow:none;">
+          <svg viewBox="0 0 200 200" width="34" height="34" aria-hidden="true">
+            <path d="M 156 54 A 68 68 0 1 0 156 146" fill="none" stroke="#f3e8e0" stroke-width="6.5" stroke-linecap="round" />
+            <path d="M 62 56 L 78 56 L 74 63 L 74 94 L 126 94 L 126 63 L 122 56 L 138 56 L 134 63 L 134 137 L 138 144 L 122 144 L 126 137 L 126 105 L 74 105 L 74 137 L 78 144 L 62 144 L 66 137 L 66 63 Z" fill="#f3e8e0" />
+            <rect x="96.5" y="34" width="7" height="118" fill="#f3e8e0" />
+            <circle cx="100" cy="27" r="7.5" fill="#f3e8e0" />
+            <rect x="78" y="49" width="44" height="6.5" rx="3" fill="#f3e8e0" />
+            <polygon points="96.5,152 103.5,152 100,174" fill="#f3e8e0" />
+          </svg>
+        </div>
+        <div class="brand-title-wrap">
+          <span class="brand-name">Homunculus Baghdad</span>
+          <span class="brand-sub">Homu — كيان الإخوة</span>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <button type="button" class="btn btn-cream btn-sm" onclick="startJoinFlow()">انضمام كعضو</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="openAdminLogin()">الوضع الإداري</button>
+      </div>
+    </div>
+
+    <nav class="nav-strip" aria-label="أقسام الموقع">
+      <div class="nav-list" role="tablist">
+        <button type="button" class="nav-tab active" data-tab="home" onclick="switchSection('home')">الرئيسية</button>
+        <button type="button" class="nav-tab" data-tab="members" onclick="switchSection('members')">الأعضاء</button>
+        <button type="button" class="nav-tab" data-tab="history" onclick="switchSection('history')">تاريخ هومو</button>
+        <button type="button" class="nav-tab" data-tab="news" onclick="switchSection('news')">أخبار</button>
+        <button type="button" class="nav-tab" data-tab="reports" onclick="switchSection('reports')">بلاغ + اقتراح</button>
+        <button type="button" class="nav-tab" data-tab="contact" onclick="switchSection('contact')">تواصل</button>
+        <button type="button" class="nav-tab" data-tab="chat" onclick="switchSection('chat')">الدردشة</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="main-shell">
+
+    <section id="sec-home" class="page-section active">
+      <div class="hero-card">
+        <div class="emblem-frame" aria-label="شعار هومو">
+          <svg viewBox="0 0 200 200" width="84" height="84" role="img" aria-label="شعار Homunculus Baghdad">
+            <path d="M 156 54 A 68 68 0 1 0 156 146" fill="none" stroke="#f3e8e0" stroke-width="6.5" stroke-linecap="round" />
+            <path d="M 62 56 L 78 56 L 74 63 L 74 94 L 126 94 L 126 63 L 122 56 L 138 56 L 134 63 L 134 137 L 138 144 L 122 144 L 126 137 L 126 105 L 74 105 L 74 137 L 78 144 L 62 144 L 66 137 L 66 63 Z" fill="#f3e8e0" />
+            <rect x="96.5" y="34" width="7" height="118" fill="#f3e8e0" />
+            <circle cx="100" cy="27" r="7.5" fill="#f3e8e0" />
+            <rect x="78" y="49" width="44" height="6.5" rx="3" fill="#f3e8e0" />
+            <polygon points="96.5,152 103.5,152 100,174" fill="#f3e8e0" />
+          </svg>
+        </div>
+
+        <h1 class="hero-title">Homunculus Baghdad</h1>
+        <div class="hero-tag">HOMU</div>
+
+        <p id="homeStatementText" class="hero-statement"></p>
+
+        <div class="hero-cta-row">
+          <button type="button" class="btn btn-cream" onclick="switchSection('members')">استعراض الأعضاء</button>
+          <button type="button" class="btn btn-outline" onclick="startJoinFlow()">تسجيل عضوية جديدة</button>
+          <button type="button" class="btn btn-outline admin-only-inline" onclick="openStatementModal()">تعديل الكلام</button>
+        </div>
+      </div>
+
+      <div class="surface-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">نظرة سريعة على الكيان</h2>
+            <p class="panel-desc">تنظيم الأعضاء حسب الرتب، الأرشيف التاريخي، الأخبار، والتواصل الداخلي</p>
+          </div>
+        </div>
+        <div id="homeSummaryGrid" class="members-grid"></div>
+      </div>
+    </section>
+
+    <section id="sec-members" class="page-section">
+      <div class="surface-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">أعضاء هومو</h2>
+            <p class="panel-desc">مرتبون حسب التسلسل الهرمي للرتب مع كامل بيانات كل عضو</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-dark btn-sm" onclick="startJoinFlow()">+ طلب انضمام</button>
+            <button type="button" class="btn btn-paper-outline btn-sm admin-only-inline" onclick="openMemberEditor(null)">+ إضافة مباشرة</button>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-bottom:18px;">
+          <input id="memberSearchInput" type="search" class="form-control" placeholder="ابحث بالاسم أو اللقب..." oninput="renderMembersSection()" />
+          <select id="memberRankFilter" class="form-control" onchange="renderMembersSection()">
+            <option value="ALL">جميع الرتب</option>
+            <option value="القائد العام / المؤسس">القائد العام / المؤسس</option>
+            <option value="نائب القائد العام">نائب القائد العام</option>
+            <option value="قادة الفرق">قادة الفرق</option>
+            <option value="نواب قادة الفرق">نواب قادة الفرق</option>
+            <option value="الأعضاء الأساسيين">الأعضاء الأساسيين</option>
+            <option value="الأعضاء المتدربين">الأعضاء المتدربين</option>
+          </select>
+        </div>
+
+        <div id="membersGroupedContainer"></div>
+      </div>
+    </section>
+
+    <section id="sec-history" class="page-section">
+      <div class="surface-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">تاريخ هومو</h2>
+            <p class="panel-desc">مذكرات وأحداث تبقى للأبد بين الإخوة — النشر والتعديل حصراً للإدارة</p>
+          </div>
+          <button type="button" class="btn btn-dark btn-sm admin-only-inline" onclick="openEntryModal('history', null)">+ تدوين ذكرى أو حدث</button>
+        </div>
+        <div id="historyListContainer" class="entries-stack"></div>
+      </div>
+    </section>
+
+    <section id="sec-news" class="page-section">
+      <div class="surface-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">أخبار هومو</h2>
+            <p class="panel-desc">آخر المستجدات والإعلانات لجميع أعضاء المجموعة</p>
+          </div>
+          <button type="button" class="btn btn-dark btn-sm admin-only-inline" onclick="openEntryModal('news', null)">+ نشر خبر جديد</button>
+        </div>
+        <div id="newsListContainer" class="entries-stack"></div>
+      </div>
+    </section>
+
+    <section id="sec-reports" class="page-section">
+      <div class="surface-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">بلاغ + اقتراح</h2>
+            <p class="panel-desc">لتطوير كيان هومو أو الإبلاغ عن أي مخالفة بشكل مباشر ومرتب</p>
+          </div>
+          <button type="button" class="btn btn-dark btn-sm admin-only-inline" onclick="openModal('adminInboxModal')">عرض الوارد للإدارة</button>
+        </div>
+
+        <form id="reportSuggestionForm" onsubmit="submitReportOrSuggestion(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="rsType">نوع الرسالة</label>
+              <select id="rsType" class="form-control" required>
+                <option value="اقتراح تطوير">اقتراح لتطوير هومو</option>
+                <option value="بلاغ مخالفة">بلاغ عن عضو مخالف</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="rsSender">اسمك أو لقبك (أو اكتب "مجهول" للبلاغات)</label>
+              <input id="rsSender" type="text" class="form-control" placeholder="مثال: اسم العضو أو مجهول" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="rsTarget">المعني بالأمر / محور الاقتراح (اختياري)</label>
+            <input id="rsTarget" type="text" class="form-control" placeholder="مثال: اسم العضو المخالف أو اسم القسم/الفكرة" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="rsDetails">التفاصيل</label>
+            <textarea id="rsDetails" class="form-control" placeholder="اكتب اقتراحك أو تفاصيل البلاغ بوضوح..." required></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-dark">إرسال إلى الإدارة</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="sec-contact" class="page-section">
+      <div class="surface-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">تواصل</h2>
+            <p class="panel-desc">الحسابات الرسمية لكيان Homunculus Baghdad (Homu)</p>
+          </div>
+        </div>
+        <div class="contact-grid">
+          <div class="contact-card">
+            <h3 class="contact-platform">الحساب الرسمي الأول</h3>
+            <p class="contact-status">بانتظار إضافة الحساب لاحقاً</p>
+          </div>
+          <div class="contact-card">
+            <h3 class="contact-platform">الحساب الرسمي الثاني</h3>
+            <p class="contact-status">بانتظار إضافة الحساب لاحقاً</p>
+          </div>
+          <div class="contact-card">
+            <h3 class="contact-platform">الحساب الرسمي الثالث</h3>
+            <p class="contact-status">بانتظار إضافة الحساب لاحقاً</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-chat" class="page-section">
+      <div class="surface-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">دردشة هومو</h2>
+            <p class="panel-desc">تعمل تلقائياً بحسابك المقبول فقط — كتابة حرة بلا حدود قصيرة وأي لغة أو إيموجي</p>
+          </div>
+        </div>
+
+        <div class="chat-identity-bar">
+          <div id="chatIdentityBadge" class="locked-identity-badge">حسابك المقبول: غير مرتبط بعد</div>
+          <div id="chatActiveMemberStatus" class="entry-date">سجّل انضمامك وانتظر قبول الإدارة لتفعيل حسابك</div>
+        </div>
+
+        <div id="chatRestrictionBanner" class="chat-restriction-banner"></div>
+
+        <div id="chatMessagesFeed" class="chat-feed" aria-live="polite"></div>
+
+        <form id="chatSendForm" onsubmit="sendChatMessage(event)">
+          <div class="form-group">
+            <label class="form-label" for="chatInput">رسالتك</label>
+            <textarea id="chatInput" class="form-control" style="min-height:84px;" placeholder="اكتب رسالتك هنا بأي طول أو لغة مع الإيموجيات..."></textarea>
+          </div>
+          <button id="chatSendBtn" type="submit" class="btn btn-dark">إرسال الرسالة</button>
+        </form>
+
+        <div class="admin-mod-panel">
+          <h3 class="entry-title" style="margin-bottom:10px;">إشراف الدردشة (كتم / حظر الأعضاء)</h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="modTargetMember">اختر العضو</label>
+              <select id="modTargetMember" class="form-control"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="modActionType">الإجراء</label>
+              <select id="modActionType" class="form-control" onchange="toggleModDurationInput()">
+                <option value="mute">كتم من الرسائل</option>
+                <option value="ban">حظر من الدردشة</option>
+              </select>
+            </div>
+            <div id="modDurationGroup" class="form-group">
+              <label class="form-label" for="modDurationMinutes">المدة بالدقائق (0 = حتى فكه يدوياً)</label>
+              <input id="modDurationMinutes" type="number" min="0" value="30" class="form-control" />
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-danger btn-sm" onclick="applyChatPunishment()">تطبيق الكتم / الحظر</button>
+            <button type="button" class="btn btn-success btn-sm" onclick="liftChatPunishment()">فك الكتم / الحظر عن العضو</button>
+          </div>
+          <div id="activePunishmentsList" style="margin-top:12px;"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="joinGateModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="joinGateTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="joinGateTitle" class="modal-title">تسجيل عضو جديد في هومو</h3>
+        <button type="button" class="close-btn" onclick="closeModal('joinGateModal')" aria-label="إغلاق">&times;</button>
+      </div>
+
+      <div id="gateStepSecret">
+        <div class="form-group">
+          <label class="form-label" for="joinSecretInput">أدخل كلمة سر الانضمام</label>
+          <input id="joinSecretInput" type="password" class="form-control" placeholder="أدخل كلمة السر..." autocomplete="off" />
+          <div id="joinSecretError" class="helper-err">كلمة السر غير صحيحة.</div>
+        </div>
+        <button type="button" class="btn btn-dark" onclick="verifyJoinSecret()">متابعة إلى القوانين</button>
+      </div>
+
+      <div id="gateStepLaws" style="display:none;">
+        <p class="panel-desc" style="margin-bottom:10px;">اقرأ قوانين هومو السبعة بعناية وأكد التزامك بها قبل إنشاء حسابك:</p>
+        <div id="lawsListContainer" class="laws-box"></div>
+        <label class="check-row" style="margin-bottom:14px;">
+          <input id="agreeLawsCheckbox" type="checkbox" />
+          <span>أقرّ بأنني قرأت قوانين هومو السبعة وأتعهد بالالتزام الكامل بها.</span>
+        </label>
+        <div id="lawsAgreeError" class="helper-err" style="margin-bottom:10px;">يجب الموافقة على القوانين السبعة للمتابعة.</div>
+        <button type="button" class="btn btn-dark" onclick="proceedToMemberRegistration()">المتابعة لإنشاء الحساب</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="memberFormModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="memberFormTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="memberFormTitle" class="modal-title">بيانات العضو</h3>
+        <button type="button" class="close-btn" onclick="closeModal('memberFormModal')" aria-label="إغلاق">&times;</button>
+      </div>
+
+      <form id="memberForm" onsubmit="saveMemberForm(event)">
+        <input type="hidden" id="mfMode" value="register" />
+        <input type="hidden" id="mfId" value="" />
+        <input type="hidden" id="mfPhotoData" value="" />
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="mfName">الاسم *</label>
+            <input id="mfName" type="text" class="form-control" required placeholder="الاسم" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mfNickname">اللقب (اختياري)</label>
+            <input id="mfNickname" type="text" class="form-control" placeholder="اختياري" />
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="mfBirthOrAge">تاريخ الولادة أو العمر</label>
+            <input id="mfBirthOrAge" type="text" class="form-control" placeholder="مثال: 2006 أو 20 سنة" />
+          </div>
+
+          <div id="mfRankGroup" class="form-group" style="display:none;">
+            <label class="form-label" for="mfRank">الرتبة في هومو</label>
+            <select id="mfRank" class="form-control">
+              <option value="القائد العام / المؤسس">القائد العام / المؤسس</option>
+              <option value="نائب القائد العام">نائب القائد العام</option>
+              <option value="قادة الفرق">قادة الفرق</option>
+              <option value="نواب قادة الفرق">نواب قادة الفرق</option>
+              <option value="الأعضاء الأساسيين">الأعضاء الأساسيين</option>
+              <option value="الأعضاء المتدربين">الأعضاء المتدربين</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="mfPhotoFile">الصورة الشخصية (من اختيارك)</label>
+          <input id="mfPhotoFile" type="file" class="form-control" accept="image/*" onchange="handleMemberPhotoUpload(event)" />
+          <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
+            <div id="mfPhotoPreview" class="member-avatar" style="width:52px;height:52px;"></div>
+            <button type="button" class="btn btn-paper-outline btn-sm" onclick="clearMemberPhoto()">إزالة الصورة</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="mfBio">وصف عن نفسه</label>
+          <textarea id="mfBio" class="form-control" placeholder="اكتب وصفاً..."></textarea>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="mfSubmitBtn" type="submit" class="btn btn-dark">إرسال طلب الانضمام</button>
+          <button type="button" class="btn btn-paper-outline" onclick="closeModal('memberFormModal')">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="adminLoginModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle">
+    <div class="modal-card" style="max-width:420px;">
+      <div class="modal-head">
+        <h3 id="adminLoginTitle" class="modal-title">دخول الوضع الإداري</h3>
+        <button type="button" class="close-btn" onclick="closeModal('adminLoginModal')" aria-label="إغلاق">&times;</button>
+      </div>
+      <form onsubmit="submitAdminLogin(event)">
+        <div class="form-group">
+          <label class="form-label" for="adminCodeInput">رمز الإدارة</label>
+          <input id="adminCodeInput" type="password" class="form-control" required placeholder="أدخل الرمز..." autocomplete="off" />
+          <div id="adminCodeError" class="helper-err">الرمز غير صحيح.</div>
+        </div>
+        <button type="submit" class="btn btn-dark">دخول</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="statementModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="statementModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="statementModalTitle" class="modal-title">تعديل كلام بداية الموقع</h3>
+        <button type="button" class="close-btn" onclick="closeModal('statementModal')" aria-label="إغلاق">&times;</button>
+      </div>
+      <form onsubmit="saveStatementForm(event)">
+        <div class="form-group">
+          <label class="form-label" for="statementTextarea">النص الافتتاحي في الصفحة الرئيسية</label>
+          <textarea id="statementTextarea" class="form-control" style="min-height:120px;" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-dark">حفظ ونشر للجميع</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="entryModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="entryModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="entryModalTitle" class="modal-title">منشور جديد</h3>
+        <button type="button" class="close-btn" onclick="closeModal('entryModal')" aria-label="إغلاق">&times;</button>
+      </div>
+      <form onsubmit="saveEntryForm(event)">
+        <input type="hidden" id="efCategory" value="news" />
+        <input type="hidden" id="efId" value="" />
+        <div class="form-group">
+          <label class="form-label" for="efTitle">العنوان</label>
+          <input id="efTitle" type="text" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="efDate">التاريخ (اختياري)</label>
+          <input id="efDate" type="text" class="form-control" placeholder="مثال: 13 ديسمبر 2026" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="efBody">المحتوى</label>
+          <textarea id="efBody" class="form-control" style="min-height:115px;" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-dark">حفظ المنشور</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="adminInboxModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="adminInboxTitle">
+    <div class="modal-card" style="max-width:660px;">
+      <div class="modal-head">
+        <h3 id="adminInboxTitle" class="modal-title">صندوق الإدارة — الطلبات والبلاغات</h3>
+        <button type="button" class="close-btn" onclick="closeModal('adminInboxModal')" aria-label="إغلاق">&times;</button>
+      </div>
+
+      <h4 class="entry-title" style="margin-bottom:10px;">طلبات الانضمام المعلقة</h4>
+      <div id="pendingRequestsContainer" style="margin-bottom:20px;"></div>
+
+      <h4 class="entry-title" style="margin-bottom:10px;">البلاغات والاقتراحات الواردة</h4>
+      <div id="reportsInboxContainer"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast-msg" role="status" aria-live="polite"></div>
+
+  <script>
+    const JOIN_SECRET_WORD = "قلب";
+    const ADMIN_ACCESS_CODE = "#Homuadmin";
+    const STORAGE_KEY = "homu_baghdad_state_v2";
+    const OWN_ACCOUNT_KEY = "homu_own_account_v1";
+    const CHANNEL_NAME = "homu_baghdad_sync_channel_v2";
+
+    const FIREBASE_CONFIG = {
+      enabled: true,
+      databaseURL: "https://homu-1f92a-default-rtdb.europe-west1.firebasedatabase.app"
+    };
+
+    const RANK_ORDER = [
+      "القائد العام / المؤسس",
+      "نائب القائد العام",
+      "قادة الفرق",
+      "نواب قادة الفرق",
+      "الأعضاء الأساسيين",
+      "الأعضاء المتدربين"
+    ];
+
+    const HOMU_LAWS = [
+      {
+        title: "القانون الأول: الأخوّة",
+        text: "من يحمل علامة هومو أخٌ لكل من يحملها. من يمسّ أحدنا يمسّنا جميعاً، ولا يُترك أحد وحده."
+      },
+      {
+        title: "القانون الثاني: التسلسل",
+        text: "القرار للقائد، ثم النائب، ثم قائد الفرقة، ثم نائبه. لا يتجاوز أحدٌ من فوقه، ولا يقفز أحدٌ فوق من تحته."
+      },
+      {
+        title: "القانون الثالث: الكلمة الواحدة",
+        text: "الخلاف يُقال داخل الغرفة لا خارجها. بعد أن يُتخذ القرار يصبح قرار الجميع، ومن يعارضه أمام الصفوف يواجه الجميع."
+      },
+      {
+        title: "القانون الرابع: السرّ",
+        text: "ما يُقال في هومو يبقى في هومو. من يسرّب أخبارنا لأحد فقد نزع علامته بيده."
+      },
+      {
+        title: "القانون الخامس: الصدق",
+        text: "من أخطأ وجاء إلينا بنفسه عُوقب بعدل. من أخفى خطأه وانكشف عُوقب بضعفين."
+      },
+      {
+        title: "القانون السادس: المقاتل والضعيف",
+        text: "لا نمدّ يدنا على من لا يستطيع الدفاع عن نفسه. قوتنا لمن يقف أمامنا، لا لمن يقع تحتنا."
+      },
+      {
+        title: "القانون السابع: الاسم",
+        text: "اسم هومو لا يُستعمل لمصلحة شخصية. من يتكلم باسمنا يحمل مسؤوليتنا كلها."
+      }
+    ];
+
+    const DEFAULT_STATE = {
+      statement: "هنا تجمعُنا الروابط والمواقف لا الأسماء وحدها؛ كيانٌ يقوم على الانضباط والوفاء، ولكل دورٍ أثره في كيان هومو.",
+      members: [],
+      pendingRequests: [],
+      history: [],
+      news: [],
+      reports: [],
+      messages: [],
+      chatPunishments: {}
+    };
+
+    let state = loadState();
+    let isAdmin = false;
+    let ownAccount = loadOwnAccount();
+    const syncChannel = ("BroadcastChannel" in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+    if (syncChannel) {
+      syncChannel.onmessage = (event) => {
+        if (event.data && event.data.type === "STATE_UPDATED") {
+          state = loadState();
+          renderAll();
+        }
+      };
+    }
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY) {
+        state = loadState();
+        renderAll();
+      } else if (e.key === OWN_ACCOUNT_KEY) {
+        ownAccount = loadOwnAccount();
+        renderAll();
+      }
+    });
+
+    setInterval(() => {
+      cleanupExpiredPunishments();
+      updateChatComposerState();
+    }, 10000);
+
+    function loadOwnAccount() {
+      try {
+        const raw = localStorage.getItem(OWN_ACCOUNT_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return (parsed && typeof parsed === "object") ? parsed : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveOwnAccount(acc) {
+      ownAccount = acc;
+      try {
+        localStorage.setItem(OWN_ACCOUNT_KEY, JSON.stringify(acc));
+      } catch (e) {}
+    }
+
+    function resolveApprovedOwnMember() {
+      if (!ownAccount) return null;
+      if (ownAccount.memberId) {
+        const byId = state.members.find((m) => m.id === ownAccount.memberId);
+        if (byId) return byId;
+      }
+      if (ownAccount.requestId) {
+        const byReq = state.members.find((m) => m.originRequestId === ownAccount.requestId);
+        if (byReq) {
+          saveOwnAccount({ ...ownAccount, memberId: byReq.id });
+          return byReq;
+        }
+      }
+      return null;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          statement: typeof parsed.statement === "string" ? parsed.statement : DEFAULT_STATE.statement,
+          members: Array.isArray(parsed.members) ? parsed.members : [],
+          pendingRequests: Array.isArray(parsed.pendingRequests) ? parsed.pendingRequests : [],
+          history: Array.isArray(parsed.history) ? parsed.history : [],
+          news: Array.isArray(parsed.news) ? parsed.news : [],
+          reports: Array.isArray(parsed.reports) ? parsed.reports : [],
+          messages: Array.isArray(parsed.messages) ? parsed.messages : [],
+          chatPunishments: (parsed.chatPunishments && typeof parsed.chatPunishments === "object") ? parsed.chatPunishments : {}
+        };
+      } catch (err) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function persistAndBroadcast() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        showToast("تعذر الحفظ بسبب حجم البيانات، جرّب صورة أصغر.");
+      }
+      if (FIREBASE_CONFIG.enabled && FIREBASE_CONFIG.databaseURL) {
+        fetch(`${FIREBASE_CONFIG.databaseURL.replace(/\/$/, "")}/homu_state.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state)
+        }).catch(() => {});
+      }
+      if (syncChannel) {
+        syncChannel.postMessage({ type: "STATE_UPDATED" });
+      }
+      renderAll();
+    }
+
+    async function pullCloudStateIfEnabled() {
+      if (!FIREBASE_CONFIG.enabled || !FIREBASE_CONFIG.databaseURL) return;
+      try {
+        const res = await fetch(`${FIREBASE_CONFIG.databaseURL.replace(/\/$/, "")}/homu_state.json`);
+        if (!res.ok) return;
+        const remote = await res.json();
+        if (remote && typeof remote === "object") {
+          state = {
+            statement: typeof remote.statement === "string" ? remote.statement : DEFAULT_STATE.statement,
+            members: Array.isArray(remote.members) ? remote.members : [],
+            pendingRequests: Array.isArray(remote.pendingRequests) ? remote.pendingRequests : [],
+            history: Array.isArray(remote.history) ? remote.history : [],
+            news: Array.isArray(remote.news) ? remote.news : [],
+            reports: Array.isArray(remote.reports) ? remote.reports : [],
+            messages: Array.isArray(remote.messages) ? remote.messages : [],
+            chatPunishments: (remote.chatPunishments && typeof remote.chatPunishments === "object") ? remote.chatPunishments : {}
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderAll();
+        }
+      } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function showToast(message) {
+      const el = document.getElementById("toast");
+      el.textContent = message;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.remove("show");
+      }, 2800);
+    }
+
+    function switchSection(tabName) {
+      document.querySelectorAll(".nav-tab").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".page-section").forEach((sec) => {
+        sec.classList.toggle("active", sec.id === "sec-" + tabName);
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) {
+          backdrop.classList.remove("open");
+        }
+      });
+    });
+
+    function startJoinFlow() {
+      document.getElementById("joinSecretInput").value = "";
+      document.getElementById("joinSecretError").classList.remove("visible");
+      document.getElementById("lawsAgreeError").classList.remove("visible");
+      document.getElementById("agreeLawsCheckbox").checked = false;
+      document.getElementById("gateStepSecret").style.display = "block";
+      document.getElementById("gateStepLaws").style.display = "none";
+      openModal("joinGateModal");
+    }
+
+    function verifyJoinSecret() {
+      const val = document.getElementById("joinSecretInput").value.trim();
+      const err = document.getElementById("joinSecretError");
+      if (val !== JOIN_SECRET_WORD) {
+        err.classList.add("visible");
+        return;
+      }
+      err.classList.remove("visible");
+      renderLawsIntoModal();
+      document.getElementById("gateStepSecret").style.display = "none";
+      document.getElementById("gateStepLaws").style.display = "block";
+    }
+
+    function renderLawsIntoModal() {
+      const box = document.getElementById("lawsListContainer");
+      box.innerHTML = HOMU_LAWS.map((law) => `
+        <div class="law-item">
+          <span class="law-title">${escapeHtml(law.title)}</span>
+          <p class="law-text">${escapeHtml(law.text)}</p>
+        </div>
+      `).join("");
+    }
+
+    function proceedToMemberRegistration() {
+      const checked = document.getElementById("agreeLawsCheckbox").checked;
+      const err = document.getElementById("lawsAgreeError");
+      if (!checked) {
+        err.classList.add("visible");
+        return;
+      }
+      err.classList.remove("visible");
+      closeModal("joinGateModal");
+      openMemberFormForRegistration();
+    }
+
+    function openMemberFormForRegistration() {
+      document.getElementById("memberForm").reset();
+      document.getElementById("mfMode").value = "register";
+      document.getElementById("mfId").value = "";
+      document.getElementById("mfPhotoData").value = "";
+      document.getElementById("mfRankGroup").style.display = "none";
+      document.getElementById("memberFormTitle").textContent = "إنشاء حساب عضو جديد";
+      document.getElementById("mfSubmitBtn").textContent = "إرسال طلب الانضمام";
+      updatePhotoPreview("", "");
+      openModal("memberFormModal");
+    }
+
+    function openMemberEditor(memberId) {
+      if (!isAdmin) return;
+      document.getElementById("memberForm").reset();
+      document.getElementById("mfRankGroup").style.display = "flex";
+      document.getElementById("mfSubmitBtn").textContent = "حفظ التغييرات";
+
+      if (memberId) {
+        const m = state.members.find((item) => item.id === memberId);
+        if (!m) return;
+        document.getElementById("mfMode").value = "edit";
+        document.getElementById("mfId").value = m.id;
+        document.getElementById("mfName").value = m.name || "";
+        document.getElementById("mfNickname").value = m.nickname || "";
+        document.getElementById("mfBirthOrAge").value = m.birthOrAge || "";
+        document.getElementById("mfRank").value = m.rank || "الأعضاء المتدربين";
+        document.getElementById("mfBio").value = m.bio || "";
+        document.getElementById("mfPhotoData").value = m.photo || "";
+        document.getElementById("memberFormTitle").textContent = "تعديل بيانات العضو";
+        updatePhotoPreview(m.photo || "", m.name || "");
+      } else {
+        document.getElementById("mfMode").value = "adminAdd";
+        document.getElementById("mfId").value = "";
+        document.getElementById("mfPhotoData").value = "";
+        document.getElementById("mfRank").value = "الأعضاء المتدربين";
+        document.getElementById("memberFormTitle").textContent = "إضافة عضو جديد مباشرة";
+        updatePhotoPreview("", "");
+      }
+      openModal("memberFormModal");
+    }
+
+    function handleMemberPhotoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxSide = 260;
+          let w = img.width;
+          let h = img.height;
+          if (w > h && w > maxSide) {
+            h = Math.round((h * maxSide) / w);
+            w = maxSide;
+          } else if (h > maxSide) {
+            w = Math.round((w * maxSide) / h);
+            h = maxSide;
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          const compressed = canvas.toDataURL("image/jpeg", 0.76);
+          document.getElementById("mfPhotoData").value = compressed;
+          updatePhotoPreview(compressed, document.getElementById("mfName").value);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearMemberPhoto() {
+      document.getElementById("mfPhotoFile").value = "";
+      document.getElementById("mfPhotoData").value = "";
+      updatePhotoPreview("", document.getElementById("mfName").value);
+    }
+
+    function updatePhotoPreview(dataUrl, nameText) {
+      const box = document.getElementById("mfPhotoPreview");
+      if (dataUrl) {
+        box.innerHTML = `<img src="${dataUrl}" alt="صورة" />`;
+      } else {
+        const initial = (nameText || "هـ").trim().charAt(0) || "هـ";
+        box.innerHTML = `<span>${escapeHtml(initial)}</span>`;
+      }
+    }
+
+    function saveMemberForm(event) {
+      event.preventDefault();
+      const mode = document.getElementById("mfMode").value;
+      const id = document.getElementById("mfId").value;
+      const name = document.getElementById("mfName").value.trim();
+      const nickname = document.getElementById("mfNickname").value.trim();
+      const birthOrAge = document.getElementById("mfBirthOrAge").value.trim();
+      const bio = document.getElementById("mfBio").value;
+      const photo = document.getElementById("mfPhotoData").value;
+      const rank = document.getElementById("mfRank").value;
+
+      if (!name) return;
+
+      if (mode === "register") {
+        const reqId = "req_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+        state.pendingRequests.push({
+          id: reqId,
+          name,
+          nickname,
+          birthOrAge,
+          bio,
+          photo,
+          submittedAt: new Date().toLocaleDateString("ar-IQ")
+        });
+        saveOwnAccount({ requestId: reqId, memberId: "", name, nickname });
+        persistAndBroadcast();
+        closeModal("memberFormModal");
+        showToast("تم إرسال طلب انضمامك، وسيتفعل حسابك بالدردشة تلقائياً فور قبول الإدارة.");
+        return;
+      }
+
+      if (!isAdmin) return;
+
+      if (mode === "edit" && id) {
+        const idx = state.members.findIndex((m) => m.id === id);
+        if (idx !== -1) {
+          state.members[idx] = {
+            ...state.members[idx],
+            name,
+            nickname,
+            birthOrAge,
+            rank,
+            bio,
+            photo
+          };
+        }
+        showToast("تم تحديث بيانات العضو.");
+      } else {
+        const newId = "mem_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+        state.members.push({
+          id: newId,
+          name,
+          nickname,
+          birthOrAge,
+          rank,
+          bio,
+          photo
+        });
+        if (!ownAccount) {
+          saveOwnAccount({ requestId: "", memberId: newId, name, nickname });
+        }
+        showToast("تمت إضافة العضو إلى هومو.");
+      }
+
+      persistAndBroadcast();
+      closeModal("memberFormModal");
+    }
+
+    function deleteMember(memberId) {
+      if (!isAdmin) return;
+      state.members = state.members.filter((m) => m.id !== memberId);
+      if (state.chatPunishments && state.chatPunishments[memberId]) {
+        delete state.chatPunishments[memberId];
+      }
+      persistAndBroadcast();
+      showToast("تم حذف العضو.");
+    }
+
+    function openAdminLogin() {
+      if (isAdmin) {
+        openModal("adminInboxModal");
+        return;
+      }
+      document.getElementById("adminCodeInput").value = "";
+      document.getElementById("adminCodeError").classList.remove("visible");
+      openModal("adminLoginModal");
+    }
+
+    function submitAdminLogin(event) {
+      event.preventDefault();
+      const code = document.getElementById("adminCodeInput").value.trim();
+      const err = document.getElementById("adminCodeError");
+      if (code !== ADMIN_ACCESS_CODE) {
+        err.classList.add("visible");
+        return;
+      }
+      err.classList.remove("visible");
+      isAdmin = true;
+      document.body.classList.add("is-admin");
+      document.getElementById("adminRibbon").classList.add("active");
+      closeModal("adminLoginModal");
+      renderAll();
+      showToast("تم تفعيل الوضع الإداري.");
+    }
+
+    function exitAdminMode() {
+      isAdmin = false;
+      document.body.classList.remove("is-admin");
+      document.getElementById("adminRibbon").classList.remove("active");
+      renderAll();
+      showToast("تم الخروج من الوضع الإداري.");
+    }
+
+    function openStatementModal() {
+      if (!isAdmin) return;
+      document.getElementById("statementTextarea").value = state.statement || "";
+      openModal("statementModal");
+    }
+
+    function saveStatementForm(event) {
+      event.preventDefault();
+      if (!isAdmin) return;
+      state.statement = document.getElementById("statementTextarea").value.trim();
+      persistAndBroadcast();
+      closeModal("statementModal");
+      showToast("تم تحديث كلام البداية للجميع.");
+    }
+
+    function openEntryModal(category, entryId) {
+      if (!isAdmin) return;
+      document.getElementById("efCategory").value = category;
+      document.getElementById("efId").value = entryId || "";
+
+      const list = category === "history" ? state.history : state.news;
+      const existing = entryId ? list.find((item) => item.id === entryId) : null;
+
+      document.getElementById("entryModalTitle").textContent = existing
+        ? (category === "history" ? "تعديل ذكرى / حدث" : "تعديل خبر")
+        : (category === "history" ? "إضافة إلى تاريخ هومو" : "نشر خبر جديد");
+
+      document.getElementById("efTitle").value = existing ? existing.title : "";
+      document.getElementById("efDate").value = existing ? existing.date : "";
+      document.getElementById("efBody").value = existing ? existing.body : "";
+      openModal("entryModal");
+    }
+
+    function saveEntryForm(event) {
+      event.preventDefault();
+      if (!isAdmin) return;
+      const category = document.getElementById("efCategory").value;
+      const id = document.getElementById("efId").value;
+      const title = document.getElementById("efTitle").value.trim();
+      const date = document.getElementById("efDate").value.trim() || new Date().toLocaleDateString("ar-IQ");
+      const body = document.getElementById("efBody").value;
+
+      const targetList = category === "history" ? state.history : state.news;
+
+      if (id) {
+        const idx = targetList.findIndex((item) => item.id === id);
+        if (idx !== -1) {
+          targetList[idx] = { ...targetList[idx], title, date, body };
+        }
+      } else {
+        targetList.unshift({
+          id: (category === "history" ? "his_" : "news_") + Date.now(),
+          title,
+          date,
+          body
+        });
+      }
+
+      persistAndBroadcast();
+      closeModal("entryModal");
+      showToast("تم الحفظ ونشره للجميع.");
+    }
+
+    function deleteEntry(category, entryId) {
+      if (!isAdmin) return;
+      if (category === "history") {
+        state.history = state.history.filter((i) => i.id !== entryId);
+      } else {
+        state.news = state.news.filter((i) => i.id !== entryId);
+      }
+      persistAndBroadcast();
+      showToast("تم حذف المنشور.");
+    }
+
+    function submitReportOrSuggestion(event) {
+      event.preventDefault();
+      const type = document.getElementById("rsType").value;
+      const sender = document.getElementById("rsSender").value.trim() || "مجهول";
+      const target = document.getElementById("rsTarget").value.trim();
+      const details = document.getElementById("rsDetails").value.trim();
+
+      state.reports.unshift({
+        id: "rep_" + Date.now(),
+        type,
+        sender,
+        target,
+        details,
+        date: new Date().toLocaleDateString("ar-IQ")
+      });
+
+      persistAndBroadcast();
+      document.getElementById("reportSuggestionForm").reset();
+      showToast("تم إرسال رسالتك إلى الإدارة.");
+    }
+
+    function approveRequest(reqId) {
+      if (!isAdmin) return;
+      const req = state.pendingRequests.find((r) => r.id === reqId);
+      if (!req) return;
+      const rankSelect = document.getElementById("approveRank_" + reqId);
+      const chosenRank = rankSelect ? rankSelect.value : "الأعضاء المتدربين";
+      const newMemberId = "mem_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+
+      state.members.push({
+        id: newMemberId,
+        originRequestId: req.id,
+        name: req.name,
+        nickname: req.nickname,
+        birthOrAge: req.birthOrAge,
+        rank: chosenRank,
+        bio: req.bio,
+        photo: req.photo
+      });
+
+      if (ownAccount && ownAccount.requestId === req.id) {
+        saveOwnAccount({ ...ownAccount, memberId: newMemberId });
+      }
+
+      state.pendingRequests = state.pendingRequests.filter((r) => r.id !== reqId);
+      persistAndBroadcast();
+      showToast(`تم قبول ${req.name} وتعيينه برتبة (${chosenRank}).`);
+    }
+
+    function rejectRequest(reqId) {
+      if (!isAdmin) return;
+      state.pendingRequests = state.pendingRequests.filter((r) => r.id !== reqId);
+      persistAndBroadcast();
+      showToast("تم رفض الطلب.");
+    }
+
+    function deleteReport(repId) {
+      if (!isAdmin) return;
+      state.reports = state.reports.filter((r) => r.id !== repId);
+      persistAndBroadcast();
+      showToast("تم حذف الرسالة.");
+    }
+
+    function cleanupExpiredPunishments() {
+      if (!state.chatPunishments) return false;
+      const now = Date.now();
+      let changed = false;
+      Object.keys(state.chatPunishments).forEach((uid) => {
+        const p = state.chatPunishments[uid];
+        if (p && p.until && now >= p.until) {
+          delete state.chatPunishments[uid];
+          changed = true;
+        }
+      });
+      if (changed) {
+        persistAndBroadcast();
+      }
+      return changed;
+    }
+
+    function getMemberPunishment(memberId) {
+      if (!memberId || !state.chatPunishments) return null;
+      const p = state.chatPunishments[memberId];
+      if (!p) return null;
+      if (p.until && Date.now() >= p.until) {
+        delete state.chatPunishments[memberId];
+        return null;
+      }
+      return p;
+    }
+
+    function formatRemainingTime(untilTs) {
+      if (!untilTs) return "حتى فكه من قِبل الإدارة";
+      const minsLeft = Math.max(1, Math.ceil((untilTs - Date.now()) / 60000));
+      return `متبقي ${minsLeft} دقيقة`;
+    }
+
+    function updateChatComposerState() {
+      cleanupExpiredPunishments();
+      const badgeEl = document.getElementById("chatIdentityBadge");
+      const statusEl = document.getElementById("chatActiveMemberStatus");
+      const bannerEl = document.getElementById("chatRestrictionBanner");
+      const inputEl = document.getElementById("chatInput");
+      const sendBtn = document.getElementById("chatSendBtn");
+
+      const approvedMember = resolveApprovedOwnMember();
+      if (!approvedMember) {
+        badgeEl.textContent = "حسابك المقبول: غير متاح بعد";
+        if (ownAccount && ownAccount.requestId) {
+          const stillPending = state.pendingRequests.some((r) => r.id === ownAccount.requestId);
+          statusEl.textContent = stillPending
+            ? "طلب انضمامك قيد المراجعة — ستُفتح الدردشة تلقائياً بعد موافقة الإدارة"
+            : "لم يتم اعتماد حسابك في قائمة الأعضاء المقبولين";
+        } else {
+          statusEl.textContent = "الدردشة تعمل تلقائياً لحساب العضو المقبول فقط (لا يمكن اختيار حساب غيرك)";
+        }
+        bannerEl.classList.remove("visible");
+        inputEl.disabled = true;
+        sendBtn.disabled = true;
+        return;
+      }
+
+      const displayLabel = approvedMember.nickname
+        ? `${approvedMember.name} (${approvedMember.nickname})`
+        : approvedMember.name;
+      badgeEl.textContent = `حسابك: ${displayLabel}`;
+      statusEl.textContent = `الرتبة: ${approvedMember.rank}`;
+
+      const punishment = getMemberPunishment(approvedMember.id);
+      if (punishment) {
+        const labelType = punishment.type === "ban" ? "محظور من الدردشة" : "مكتوم من إرسال الرسائل";
+        bannerEl.textContent = `أنت ${labelType} (${formatRemainingTime(punishment.until)}).`;
+        bannerEl.classList.add("visible");
+        inputEl.disabled = true;
+        sendBtn.disabled = true;
+      } else {
+        bannerEl.classList.remove("visible");
+        inputEl.disabled = false;
+        sendBtn.disabled = false;
+      }
+    }
+
+    function sendChatMessage(event) {
+      event.preventDefault();
+      const member = resolveApprovedOwnMember();
+      if (!member) {
+        showToast("الدردشة مخصصة لحسابك بعد قبول الإدارة له.");
+        return;
+      }
+      if (getMemberPunishment(member.id)) {
+        updateChatComposerState();
+        showToast("لا يمكنك الإرسال حالياً بسبب كتم أو حظر.");
+        return;
+      }
+
+      const inputEl = document.getElementById("chatInput");
+      const text = inputEl.value;
+      if (!text || !text.trim()) return;
+
+      const senderLabel = member.nickname ? `${member.name} (${member.nickname})` : member.name;
+      const nowTime = new Date().toLocaleTimeString("ar-IQ", { hour: "2-digit", minute: "2-digit" });
+
+      state.messages.push({
+        id: "msg_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        senderId: member.id,
+        senderName: senderLabel,
+        senderRank: member.rank,
+        text,
+        time: nowTime
+      });
+
+      inputEl.value = "";
+      persistAndBroadcast();
+      const feed = document.getElementById("chatMessagesFeed");
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function deleteChatMessage(msgId) {
+      if (!isAdmin) return;
+      state.messages = state.messages.filter((m) => m.id !== msgId);
+      persistAndBroadcast();
+      showToast("تم حذف الرسالة.");
+    }
+
+    function toggleModDurationInput() {
+      document.getElementById("modDurationGroup").style.display = "flex";
+    }
+
+    function applyChatPunishment() {
+      if (!isAdmin) return;
+      const targetId = document.getElementById("modTargetMember").value;
+      const type = document.getElementById("modActionType").value;
+      const mins = parseInt(document.getElementById("modDurationMinutes").value, 10) || 0;
+
+      if (!targetId) {
+        showToast("اختر عضواً أولاً.");
+        return;
+      }
+
+      state.chatPunishments[targetId] = {
+        type,
+        until: mins > 0 ? Date.now() + mins * 60000 : null
+      };
+
+      persistAndBroadcast();
+      showToast(type === "ban" ? "تم حظر العضو من الدردشة." : "تم كتم العضو من الرسائل.");
+    }
+
+    function liftChatPunishment() {
+      if (!isAdmin) return;
+      const targetId = document.getElementById("modTargetMember").value;
+      if (!targetId || !state.chatPunishments[targetId]) {
+        showToast("هذا العضو لا يملك كتماً أو حظراً حالياً.");
+        return;
+      }
+      delete state.chatPunishments[targetId];
+      persistAndBroadcast();
+      showToast("تم فك الكتم / الحظر عن العضو.");
+    }
+
+    function renderChatSection() {
+      updateChatComposerState();
+      const feed = document.getElementById("chatMessagesFeed");
+
+      if (!state.messages.length) {
+        feed.innerHTML = `<div class="empty-state">لا توجد رسائل بعد في دردشة هومو.</div>`;
+      } else {
+        feed.innerHTML = state.messages.map((m) => `
+          <div class="chat-msg">
+            <div class="chat-msg-head">
+              <div>
+                <span class="chat-sender">${escapeHtml(m.senderName)}</span>
+                <span class="chat-rank-tag">${escapeHtml(m.senderRank || "")}</span>
+              </div>
+              <span class="chat-time">${escapeHtml(m.time || "")}</span>
+            </div>
+            <p class="chat-text">${escapeHtml(m.text)}</p>
+            <div class="chat-msg-admin">
+              <button type="button" class="btn btn-danger btn-sm" onclick="deleteChatMessage('${m.id}')">حذف الرسالة</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      const modSelect = document.getElementById("modTargetMember");
+      if (modSelect) {
+        const prevVal = modSelect.value;
+        modSelect.innerHTML = [`<option value="">— اختر عضو —</option>`].concat(
+          state.members.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)} (${escapeHtml(m.rank)})</option>`)
+        ).join("");
+        if (prevVal) modSelect.value = prevVal;
+      }
+
+      const punList = document.getElementById("activePunishmentsList");
+      if (punList) {
+        const entries = Object.entries(state.chatPunishments || {}).filter(([uid, p]) => {
+          const exists = state.members.some((m) => m.id === uid);
+          const valid = p && (!p.until || Date.now() < p.until);
+          return exists && valid;
+        });
+
+        if (!entries.length) {
+          punList.innerHTML = `<div class="entry-date">لا يوجد أعضاء مكتومون أو محظورون حالياً.</div>`;
+        } else {
+          punList.innerHTML = entries.map(([uid, p]) => {
+            const mem = state.members.find((m) => m.id === uid);
+            const label = p.type === "ban" ? "محظور" : "مكتوم";
+            return `<div class="meta-pill" style="display:inline-block;margin:3px;">${escapeHtml(mem.name)}: ${label} (${escapeHtml(formatRemainingTime(p.until))})</div>`;
+          }).join("");
+        }
+      }
+    }
+
+    function renderAll() {
+      document.getElementById("homeStatementText").textContent = state.statement || "";
+      renderHomeSummary();
+      renderMembersSection();
+      renderEntriesSection("history", "historyListContainer", "لا توجد أحداث أو مذكرات مسجلة في تاريخ هومو بعد.");
+      renderEntriesSection("news", "newsListContainer", "لا توجد أخبار منشورة حالياً.");
+      renderChatSection();
+      renderAdminInbox();
+      updateAdminBadge();
+    }
+
+    function updateAdminBadge() {
+      const badge = document.getElementById("pendingCounterBadge");
+      const totalAlerts = state.pendingRequests.length + state.reports.length;
+      badge.textContent = totalAlerts > 0 ? `(${totalAlerts} جديد)` : "";
+    }
+
+    function renderHomeSummary() {
+      const container = document.getElementById("homeSummaryGrid");
+      const cards = RANK_ORDER.map((rank) => {
+        const count = state.members.filter((m) => m.rank === rank).length;
+        return `
+          <div class="member-card" style="cursor:pointer;" onclick="jumpToRank('${rank.replace(/'/g, "\\'")}')">
+            <div class="entry-header" style="margin-bottom:4px;">
+              <h3 class="member-name">${escapeHtml(rank)}</h3>
+              <span class="meta-pill">${count} عضو</span>
+            </div>
+            <p class="member-bio" style="color:var(--ink-muted);font-size:0.84rem;">اضغط لعرض رتبة ${escapeHtml(rank)} في قسم الأعضاء</p>
+          </div>
+        `;
+      });
+      container.innerHTML = cards.join("");
+    }
+
+    function jumpToRank(rankName) {
+      document.getElementById("memberRankFilter").value = rankName;
+      switchSection("members");
+      renderMembersSection();
+    }
+
+    function renderMemberCardHtml(m) {
+      const initial = (m.name || "هـ").trim().charAt(0) || "هـ";
+      const avatarHtml = m.photo
+        ? `<img src="${m.photo}" alt="${escapeHtml(m.name)}" />`
+        : `<span>${escapeHtml(initial)}</span>`;
+
+      const nickHtml = m.nickname ? `<div class="member-nickname">اللقب: ${escapeHtml(m.nickname)}</div>` : "";
+      const ageHtml = m.birthOrAge ? `<span class="meta-pill">${escapeHtml(m.birthOrAge)}</span>` : "";
+
+      return `
+        <article class="member-card">
+          <div class="member-top">
+            <div class="member-avatar">${avatarHtml}</div>
+            <div>
+              <h4 class="member-name">${escapeHtml(m.name)}</h4>
+              ${nickHtml}
+              <div class="member-meta" style="margin-top:4px;">
+                <span class="meta-pill">${escapeHtml(m.rank)}</span>
+                ${ageHtml}
+              </div>
+            </div>
+          </div>
+          ${m.bio ? `<p class="member-bio">${escapeHtml(m.bio)}</p>` : ""}
+          <div class="admin-card-bar">
+            <button type="button" class="btn btn-paper-outline btn-sm" onclick="openMemberEditor('${m.id}')">تعديل</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteMember('${m.id}')">حذف</button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderMembersSection() {
+      const query = (document.getElementById("memberSearchInput").value || "").trim().toLowerCase();
+      const rankFilter = document.getElementById("memberRankFilter").value;
+      const container = document.getElementById("membersGroupedContainer");
+
+      const filtered = state.members.filter((m) => {
+        const matchesRank = rankFilter === "ALL" || m.rank === rankFilter;
+        const haystack = `${m.name || ""} ${m.nickname || ""}`.toLowerCase();
+        const matchesQuery = !query || haystack.includes(query);
+        return matchesRank && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state">لا يوجد أعضاء معروضون حالياً في هذا التصنيف.</div>`;
+        return;
+      }
+
+      const ranksToShow = rankFilter === "ALL" ? RANK_ORDER : [rankFilter];
+      let html = "";
+
+      ranksToShow.forEach((rank) => {
+        const groupMembers = filtered.filter((m) => m.rank === rank);
+        if (groupMembers.length === 0) return;
+
+        html += `
+          <div class="rank-group">
+            <h3 class="rank-heading">
+              <span>${escapeHtml(rank)}</span>
+              <span class="rank-count">${groupMembers.length}</span>
+            </h3>
+            <div class="members-grid">
+              ${groupMembers.map(renderMemberCardHtml).join("")}
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html || `<div class="empty-state">لا يوجد أعضاء مطابقون للبحث.</div>`;
+    }
+
+    function renderEntriesSection(category, containerId, emptyText) {
+      const container = document.getElementById(containerId);
+      const list = category === "history" ? state.history : state.news;
+
+      if (!list.length) {
+        container.innerHTML = `<div class="empty-state">${escapeHtml(emptyText)}</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((item) => `
+        <article class="entry-card">
+          <div class="entry-header">
+            <h3 class="entry-title">${escapeHtml(item.title)}</h3>
+            <span class="entry-date">${escapeHtml(item.date || "")}</span>
+          </div>
+          <p class="entry-body">${escapeHtml(item.body)}</p>
+          <div class="entry-footer">
+            <button type="button" class="btn btn-paper-outline btn-sm" onclick="openEntryModal('${category}', '${item.id}')">تعديل</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteEntry('${category}', '${item.id}')">حذف</button>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function renderAdminInbox() {
+      const reqBox = document.getElementById("pendingRequestsContainer");
+      const repBox = document.getElementById("reportsInboxContainer");
+
+      if (!state.pendingRequests.length) {
+        reqBox.innerHTML = `<div class="empty-state">لا توجد طلبات انضمام معلقة.</div>`;
+      } else {
+        const rankOptions = RANK_ORDER.map((r) => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("");
+        reqBox.innerHTML = state.pendingRequests.map((req) => `
+          <div class="inbox-item">
+            <div class="entry-header">
+              <strong>${escapeHtml(req.name)} ${req.nickname ? `(${escapeHtml(req.nickname)})` : ""}</strong>
+              <span class="entry-date">${escapeHtml(req.submittedAt || "")}</span>
+            </div>
+            ${req.birthOrAge ? `<div class="member-meta" style="margin-bottom:6px;"><span class="meta-pill">${escapeHtml(req.birthOrAge)}</span></div>` : ""}
+            ${req.bio ? `<p class="entry-body" style="margin-bottom:10px;">${escapeHtml(req.bio)}</p>` : ""}
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <select id="approveRank_${req.id}" class="form-control" style="max-width:220px;">
+                ${rankOptions}
+              </select>
+              <button type="button" class="btn btn-success btn-sm" onclick="approveRequest('${req.id}')">قبول وتعيين</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="rejectRequest('${req.id}')">رفض</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      if (!state.reports.length) {
+        repBox.innerHTML = `<div class="empty-state">لا توجد بلاغات أو اقتراحات واردة.</div>`;
+      } else {
+        repBox.innerHTML = state.reports.map((rep) => `
+          <div class="inbox-item">
+            <div class="entry-header">
+              <strong>${escapeHtml(rep.type)} — من: ${escapeHtml(rep.sender)}</strong>
+              <span class="entry-date">${escapeHtml(rep.date || "")}</span>
+            </div>
+            ${rep.target ? `<div class="entry-date" style="margin-bottom:6px;">المحور / المعني: ${escapeHtml(rep.target)}</div>` : ""}
+            <p class="entry-body" style="margin-bottom:10px;">${escapeHtml(rep.details)}</p>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteReport('${rep.id}')">حذف</button>
+          </div>
+        `).join("");
+      }
+    }
+
+    renderAll();
+    pullCloudStateIfEnabled();
+    if (FIREBASE_CONFIG.enabled && FIREBASE_CONFIG.databaseURL) {
+      setInterval(pullCloudStateIfEnabled, 4000);
+    }
+  </script>
+</body>
+</html>
