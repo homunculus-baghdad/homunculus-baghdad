@@ -80,18 +80,34 @@
       flex-wrap: wrap;
       font-size: 0.85rem;
     }
-    .badge-title {
-      background: rgba(212, 175, 55, 0.14);
-      border: 1px solid rgba(212, 175, 55, 0.45);
-      color: var(--gold);
-      padding: 2px 8px;
-      border-radius: 999px;
+
+    /* ترتيب وستايل الرتب والكنيات */
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 6px;
       font-size: 0.78rem;
+      font-weight: bold;
+      border: 1px solid rgba(184, 29, 36, 0.55);
+      background: rgba(184, 29, 36, 0.22);
+      color: #ff9499;
     }
-    .badge-rank {
-      background: rgba(184, 29, 36, 0.2);
-      border: 1px solid rgba(184, 29, 36, 0.5);
-      color: #ff8a8f;
+    .rank-leader {
+      border-color: rgba(212, 175, 55, 0.75);
+      background: rgba(212, 175, 55, 0.18);
+      color: var(--gold);
+    }
+    .rank-senior {
+      border-color: rgba(230, 126, 34, 0.65);
+      background: rgba(230, 126, 34, 0.18);
+      color: #f8c471;
+    }
+    .badge-title {
+      background: rgba(212, 175, 55, 0.13);
+      border: 1px solid rgba(212, 175, 55, 0.42);
+      color: var(--gold);
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 0.78rem;
@@ -229,8 +245,14 @@
 
 <header>
   <div class="brand">
-    <a href="./1000316705.jpg" target="_blank" title="عرض الشعار الأصلي">
-      <img src="./1000316705.jpg" alt="Homunculus Baghdad Emblem" class="emblem-img" />
+    <a id="emblemLink" href="https://pin.it/6dhTZQrSY" target="_blank" rel="noopener" title="فتح رابط الشعار">
+      <img
+        id="emblemImg"
+        src="https://pin.it/6dhTZQrSY"
+        data-fallback="./1000316705.jpg"
+        alt="Homunculus Baghdad Emblem"
+        class="emblem-img"
+      />
     </a>
     <div>
       <h1>Homunculus Baghdad</h1>
@@ -284,7 +306,7 @@
   <section id="tab-members">
     <div class="card">
       <h2>أعضاء كيان Homu</h2>
-      <p class="muted">تُعرض هنا الرتبة والكنية المعتمدة لكل عضو من إدارة الكيان.</p>
+      <p class="muted">مرتّبون حسب تسلسل الرتب والكنية المعتمدة من الإدارة.</p>
       <div id="membersList"></div>
     </div>
   </section>
@@ -428,6 +450,21 @@
   </section>
 </main>
 
+<script>
+  // معالجة رابط Pinterest والعودة إلى النسخة المحلية في حال حجب Pinterest التحميل المباشر
+  (function initEmblem() {
+    const img = document.getElementById("emblemImg");
+    const link = document.getElementById("emblemLink");
+    const pinUrl = "https://pin.it/6dhTZQrSY";
+    link.href = pinUrl;
+    img.addEventListener("error", function onErr() {
+      if (img.dataset.triedFallback) return;
+      img.dataset.triedFallback = "1";
+      img.src = img.dataset.fallback || "./1000316705.jpg";
+    });
+  })();
+</script>
+
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getDatabase, ref, onValue, set, push, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -508,6 +545,25 @@
     return localStorage.getItem(ADMIN_LOCAL_KEY) === "1";
   }
 
+  // ترتيب الرتب والشارة المناسبة لكل رتبة
+  function getRankWeight(rank) {
+    const r = (rank || "").trim().toLowerCase();
+    if (r.includes("مؤسس") || r.includes("قائد") || r.includes("زعيم") || r.includes("رئيس")) return 1;
+    if (r.includes("نائب") || r.includes("مشرف") || r.includes("إداري") || r.includes("اداري")) return 2;
+    if (r.includes("أقدم") || r.includes("اقدم") || r.includes("نخبة") || r.includes("خاص")) return 3;
+    if (r.includes("عضو")) return 4;
+    return 5;
+  }
+
+  function renderRankBadge(rank) {
+    const label = (rank || "عضو").trim();
+    const w = getRankWeight(label);
+    let cls = "rank-badge";
+    if (w === 1) cls += " rank-leader";
+    else if (w === 2 || w === 3) cls += " rank-senior";
+    return `<span class="${cls}">الرتبة: ${escapeHtml(label)}</span>`;
+  }
+
   function escapeHtml(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
@@ -526,8 +582,8 @@
       const adminBadge = current.isAdmin ? `<span class="badge-admin">إداري</span>` : "";
       userBar.innerHTML = `
         <strong>${escapeHtml(current.name)}</strong>
+        ${renderRankBadge(current.rank || "عضو")}
         ${titleBadge}
-        <span class="badge-rank">${escapeHtml(current.rank || "عضو")}</span>
         ${adminBadge}
         <button class="btn-sec" style="padding:4px 9px;" onclick="logoutMember()">خروج</button>
       `;
@@ -551,7 +607,12 @@
     document.getElementById("introText").textContent = appState.intro || DEFAULT_INTRO;
     document.getElementById("adminIntroInput").value = appState.intro || DEFAULT_INTRO;
 
-    const membersEntries = Object.entries(appState.members || {});
+    const membersEntries = Object.entries(appState.members || {}).sort((a, b) => {
+      const diff = getRankWeight(a[1].rank) - getRankWeight(b[1].rank);
+      if (diff !== 0) return diff;
+      return String(a[1].name || "").localeCompare(String(b[1].name || ""), "ar");
+    });
+
     document.getElementById("membersCount").textContent = membersEntries.length;
 
     const membersList = document.getElementById("membersList");
@@ -562,8 +623,8 @@
         <div class="member-item">
           <div class="member-head">
             <strong style="font-size:1rem;">${escapeHtml(m.name)}</strong>
-            ${m.title ? `<span class="badge-title">«${escapeHtml(m.title)}»</span>` : `<span class="muted">(بلا كنية بعد)</span>`}
-            <span class="badge-rank">${escapeHtml(m.rank || "عضو")}</span>
+            ${renderRankBadge(m.rank || "عضو")}
+            ${m.title ? `<span class="badge-title">الكنية: «${escapeHtml(m.title)}»</span>` : `<span class="muted">(بلا كنية بعد)</span>`}
             ${m.isAdmin ? `<span class="badge-admin">إداري</span>` : ""}
           </div>
           <div class="muted">${escapeHtml(m.bio || "لا توجد نبذة مضافة.")}</div>
@@ -575,7 +636,7 @@
     const chatInput = document.getElementById("chatInput");
     if (current) {
       const t = current.title ? ` (${current.title})` : "";
-      chatHint.innerHTML = `تتحدث بصفتك: <strong style="color:#fff;">${escapeHtml(current.name)}${escapeHtml(t)}</strong> — <span class="badge-rank">${escapeHtml(current.rank || "عضو")}</span>`;
+      chatHint.innerHTML = `تتحدث بصفتك: <strong style="color:#fff;">${escapeHtml(current.name)}${escapeHtml(t)}</strong> — ${renderRankBadge(current.rank || "عضو")}`;
       chatInput.disabled = false;
     } else {
       chatHint.textContent = "يجب تسجيل الدخول بحسابك المعتمد أولاً للكتابة في الدردشة.";
@@ -588,8 +649,8 @@
       <div class="msg">
         <div class="msg-meta">
           <strong style="color:#fff;">${escapeHtml(c.authorName)}</strong>
+          ${renderRankBadge(c.authorRank || "عضو")}
           ${c.authorTitle ? `<span class="badge-title">${escapeHtml(c.authorTitle)}</span>` : ""}
-          <span class="badge-rank">${escapeHtml(c.authorRank || "عضو")}</span>
           <span>• ${escapeHtml(c.time || "")}</span>
           ${isAdmin ? `<button class="btn-del" style="padding:2px 7px; font-size:0.75rem;" onclick="deleteItem('chat','${id}')">حذف</button>` : ""}
         </div>
