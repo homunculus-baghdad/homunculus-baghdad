@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.homunculus_baghdad.twa",
+        "sha256_cert_fingerprints": ["63:EC:1E:48:CD:C0:E0:41:1A:21:E1:EF:9F:7C:09:11:D1:15:78:76:D3:1E:9E:9D:D8:0C:E7:44:31:29:2C:DA"]
+      }
+    }]
