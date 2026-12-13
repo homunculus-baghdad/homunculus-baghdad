@@ -1034,5 +1034,255 @@ body {
     notify("تم الحذف.");
   };
 </script>
+  <script>
+(function initHomuAdminNotifications() {
+  const DB_BASE = "https://homu-1f92a-default-rtdb.europe-west1.firebasedatabase.app";
+  const WATCH_PATHS = ["/news.json", "/announcements.json", "/posts.json", "/alerts.json"];
+  const PREF_KEY = "homu_admin_notif_enabled_v1";
+  const SEEN_KEY = "homu_seen_admin_items_v1";
+
+  function isEnabled() {
+    const saved = localStorage.getItem(PREF_KEY);
+    return saved === null ? true : saved === "true";
+  }
+
+  function setEnabled(val) {
+    localStorage.setItem(PREF_KEY, String(Boolean(val)));
+    updateButtonUi();
+  }
+
+  function getSeenIds() {
+    try {
+      return JSON.parse(localStorage.getItem(SEEN_KEY) || "[]");
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function markSeen(id) {
+    const seen = getSeenIds();
+    if (!seen.includes(id)) {
+      seen.push(id);
+      localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-150)));
+    }
+  }
+
+  function showInAppToast(title, body) {
+    let box = document.getElementById("homuInAppToast");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "homuInAppToast";
+      box.style.cssText = [
+        "position:fixed",
+        "bottom:16px",
+        "right:16px",
+        "max-width:340px",
+        "z-index:99999",
+        "background:#221714",
+        "color:#f3ece4",
+        "border:1px solid #8c4a32",
+        "border-radius:10px",
+        "padding:12px 14px",
+        "box-shadow:0 8px 24px rgba(0,0,0,0.45)",
+        "direction:rtl",
+        "font-family:inherit"
+      ].join(";");
+      document.body.appendChild(box);
+    }
+    box.innerHTML = `<div style="font-weight:700;color:#cfa563;margin-bottom:4px;">${title}</div><div style="font-size:0.9rem;line-height:1.45;">${body}</div>`;
+    box.style.display = "block";
+    clearTimeout(box._hideTimer);
+    box._hideTimer = setTimeout(() => {
+      box.style.display = "none";
+    }, 6000);
+  }
+
+  async function triggerSystemNotification(title, body, tag) {
+    showInAppToast(title, body);
+    if (!isEnabled() || !("Notification" in window) || Notification.permission !== "granted") {
+      return;
+    }
+    const payload = {
+      type: "HOMU_ADMIN_ALERT",
+      title: title,
+      body: body,
+      tag: tag || "homu-admin-alert"
+    };
+    try {
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        if (reg && reg.active) {
+          reg.active.postMessage(payload);
+          return;
+        }
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, {
+            body: body,
+            icon: "./icon-192.png",
+            badge: "./icon-192.png",
+            tag: tag || "homu-admin-alert",
+            dir: "rtl",
+            lang: "ar"
+          });
+          return;
+        }
+      }
+      new Notification(title, { body: body, icon: "./icon-192.png" });
+    } catch (_) {}
+  }
+
+  window.homuNotifyAdmin = function (title, body) {
+    triggerSystemNotification(
+      title || "إعلان جديد من إدارة Homu",
+      body || "تم نشر خبر جديد في كيان Homunculus Baghdad.",
+      "homu-manual-" + Date.now()
+    );
+  };
+
+  async function requestPermissionAndEnable() {
+    if (!("Notification" in window)) {
+      setEnabled(true);
+      showInAppToast("إشعارات Homu", "تم تفعيل التنبيهات داخل الموقع والتطبيق.");
+      return;
+    }
+    if (Notification.permission === "granted") {
+      setEnabled(true);
+      triggerSystemNotification(
+        "Homunculus Baghdad | Homu",
+        "إشعارات أخبار الإدارة مفعّلة على هذا الجهاز.",
+        "homu-enabled-check"
+      );
+      return;
+    }
+    if (Notification.permission === "denied") {
+      setEnabled(false);
+      showInAppToast(
+        "الإشعارات محظورة من المتصفح",
+        "فعّل الإشعارات لموقع Homu من إعدادات المتصفح أو التطبيق ثم اضغط الزر مرة أخرى."
+      );
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if (perm === "granted") {
+      setEnabled(true);
+      triggerSystemNotification(
+        "Homunculus Baghdad | Homu",
+        "تم السماح بوصول إشعارات أخبار وتحديثات الإدارة.",
+        "homu-granted"
+      );
+    } else {
+      setEnabled(false);
+    }
+  }
+
+  function updateButtonUi() {
+    const btn = document.getElementById("homuNotifToggleBtn");
+    if (!btn) return;
+    const perm = "Notification" in window ? Notification.permission : "default";
+    if (isEnabled() && perm === "granted") {
+      btn.textContent = "الإشعارات مفعّلة ✓";
+      btn.style.borderColor = "#8c4a32";
+    } else if (perm === "denied") {
+      btn.textContent = "الإشعارات مقفلة (افتح الإعدادات)";
+    } else {
+      btn.textContent = "السماح بإشعارات الإدارة";
+    }
+  }
+
+  function mountToggleButton() {
+    if (document.getElementById("homuNotifToggleBtn")) {
+      updateButtonUi();
+      return;
+    }
+    const btn = document.createElement("button");
+    btn.id = "homuNotifToggleBtn";
+    btn.type = "button";
+    btn.style.cssText = [
+      "position:fixed",
+      "bottom:16px",
+      "left:16px",
+      "z-index:99998",
+      "background:#2c1e1a",
+      "color:#efe4d8",
+      "border:1px solid #432f28",
+      "border-radius:8px",
+      "padding:8px 12px",
+      "font-size:0.82rem",
+      "cursor:pointer",
+      "font-family:inherit"
+    ].join(";");
+    btn.addEventListener("click", async () => {
+      if (isEnabled() && ("Notification" in window) && Notification.permission === "granted") {
+        setEnabled(false);
+        showInAppToast("تم إيقاف الإشعارات مؤقتاً", "يمكنك إعادة تفعيلها بأي وقت من نفس الزر.");
+      } else {
+        await requestPermissionAndEnable();
+      }
+    });
+    document.body.appendChild(btn);
+    updateButtonUi();
+  }
+
+  function extractLatestItem(data) {
+    if (!data) return null;
+    if (Array.isArray(data)) {
+      for (let i = data.length - 1; i >= 0; i--) {
+        if (data[i] && typeof data[i] === "object") {
+          return { key: String(i), item: data[i] };
+        }
+      }
+      return null;
+    }
+    if (typeof data === "object") {
+      const keys = Object.keys(data);
+      if (!keys.length) return null;
+      const lastKey = keys[keys.length - 1];
+      return { key: lastKey, item: data[lastKey] };
+    }
+    return null;
+  }
+
+  let initializedSnapshot = false;
+
+  async function pollAdminFeeds() {
+    if (!isEnabled()) return;
+    const seen = new Set(getSeenIds());
+
+    for (const path of WATCH_PATHS) {
+      try {
+        const res = await fetch(DB_BASE + path, { cache: "no-store" });
+        if (!res.ok) continue;
+        const json = await res.json();
+        const latest = extractLatestItem(json);
+        if (!latest) continue;
+
+        const uniqueId = path + "::" + latest.key;
+        if (!initializedSnapshot) {
+          markSeen(uniqueId);
+          continue;
+        }
+        if (!seen.has(uniqueId)) {
+          markSeen(uniqueId);
+          const title =
+            (latest.item && (latest.item.title || latest.item.subject || latest.item.author)) ||
+            "خبر جديد من إدارة Homu";
+          const body =
+            (latest.item && (latest.item.body || latest.item.text || latest.item.message || latest.item.content)) ||
+            "تم نشر إعلان أو تحديث جديد في كيان Homunculus Baghdad.";
+          await triggerSystemNotification(String(title), String(body), uniqueId);
+        }
+      } catch (_) {}
+    }
+
+    initializedSnapshot = true;
+  }
+
+  window.addEventListener("load", () => {
+    mountToggleButton();
+    pollAdminFeeds();
+    setInterval(pollAdminFeeds, 25000);
+  });
+})();
+</script>
 </body>
 </html>
