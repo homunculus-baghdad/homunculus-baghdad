@@ -20,24 +20,24 @@
       --danger: #c95b4b;
     }
     * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
-html,
-body {
-  margin: 0;
-  background-color: #17100e;
-  color: var(--text);
-  min-height: 100vh;
-}
+    html,
+    body {
+      margin: 0;
+      background-color: #17100e;
+      color: var(--text);
+      min-height: 100vh;
+    }
 
-body {
-  position: relative;
-  background-image:
-    radial-gradient(circle at center, rgba(23, 16, 14, 0.72) 0%, rgba(16, 10, 9, 0.92) 78%),
-    url("./homunculus.jpg");
-  background-size: cover, min(82vw, 480px);
-  background-position: center, center 52%;
-  background-repeat: no-repeat, no-repeat;
-  background-attachment: scroll, scroll;
-}
+    body {
+      position: relative;
+      background-image:
+        radial-gradient(circle at center, rgba(23, 16, 14, 0.72) 0%, rgba(16, 10, 9, 0.92) 78%),
+        url("./homunculus.jpg");
+      background-size: cover, min(82vw, 480px);
+      background-position: center, center 52%;
+      background-repeat: no-repeat, no-repeat;
+      background-attachment: scroll, scroll;
+    }
     header {
       background: rgba(25, 17, 15, 0.96);
       border-bottom: 1px solid var(--border);
@@ -95,7 +95,6 @@ body {
       font-size: 0.85rem;
     }
 
-    /* ترتيب وستايل الرتب والكنيات بألوان متوازنة */
     .rank-badge {
       display: inline-flex;
       align-items: center;
@@ -254,16 +253,16 @@ body {
     .status-err { background: rgba(201, 91, 75, 0.18); border: 1px solid var(--danger); color: #f3b5ab; }
     .muted { color: var(--muted); font-size: 0.86rem; }
   </style>
-<meta name="theme-color" content="#17100e" />
-<meta name="mobile-web-app-capable" content="yes" />
-<link rel="manifest" href="./manifest.json" />
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
-    });
-  }
-</script>
+  <meta name="theme-color" content="#17100e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+      });
+    }
+  </script>
 </head>
 <body>
 
@@ -289,6 +288,7 @@ body {
     <button data-tab="chat">الدردشة</button>
     <button data-tab="history">تاريخ هومو</button>
     <button data-tab="news">الأخبار</button>
+    <button data-tab="meetups">أيام اللقاء</button>
     <button data-tab="profile">ملفي الشخصي</button>
     <button data-tab="auth">الدخول / الانضمام</button>
     <button data-tab="admin" id="adminTabBtn" style="display:none;">الإدارة</button>
@@ -375,6 +375,94 @@ body {
         <button class="btn" onclick="addNews()">نشر الخبر</button>
       </div>
       <div id="newsList"></div>
+    </div>
+  </section>
+
+  <!-- تخطيط أيام اللقاء -->
+  <section id="tab-meetups">
+    <div id="homuMeetupsSection" dir="rtl" style="
+      position:relative;
+      border-radius:14px;
+      overflow:hidden;
+      border:1px solid rgba(207,212,220,0.32);
+      background:#121214 url('./homu-meet-banner.jpg') center/cover no-repeat;
+      box-shadow:0 12px 32px rgba(0,0,0,0.65);
+      color:#e8ecf2;
+    ">
+      <div style="
+        background:linear-gradient(180deg, rgba(14,14,17,0.82) 0%, rgba(18,18,21,0.90) 60%, rgba(14,14,17,0.95) 100%);
+        padding:22px;
+      ">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(207,212,220,0.2);padding-bottom:14px;margin-bottom:18px;">
+          <div>
+            <h2 style="margin:0;font-size:1.3rem;color:#e2e6ed;">
+              تخطيط أيام اللقاء — HOMUNCULUS BAGHDAD
+            </h2>
+            <p style="margin:4px 0 0;font-size:0.88rem;color:#aeb5c0;">
+              جدولة مواعيد التجمع، المكان الدقيق، الفئات المدعوة حسب الرتبة، وأهداف كل لقاء.
+            </p>
+          </div>
+          <span style="background:rgba(142,36,40,0.32);border:1px solid #b83338;color:#f3b5b8;padding:5px 12px;border-radius:999px;font-size:0.8rem;">
+            سجل اللقاءات والانضباط
+          </span>
+        </div>
+
+        <form id="homuMeetupForm" style="
+          display:grid;
+          grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));
+          gap:12px;
+          background:rgba(20,20,24,0.82);
+          border:1px solid rgba(207,212,220,0.2);
+          border-radius:10px;
+          padding:14px;
+          margin-bottom:20px;
+        ">
+          <div>
+            <label style="color:#cfd4dc;">مكان الالتقاء</label>
+            <input id="meetPlace" type="text" required placeholder="مثال: بغداد - الكرخ / موقع التجمع..." style="
+              margin-bottom:0;border-color:rgba(207,212,220,0.25);background:#17171b;color:#f1f3f7;
+            " />
+          </div>
+
+          <div>
+            <label style="color:#cfd4dc;">الوقت والتاريخ بالضبط</label>
+            <input id="meetTime" type="datetime-local" required style="
+              margin-bottom:0;border-color:rgba(207,212,220,0.25);background:#17171b;color:#f1f3f7;
+            " />
+          </div>
+
+          <div>
+            <label style="color:#cfd4dc;">المدعوون حسب الرتبة</label>
+            <input id="meetRanks" type="text" required placeholder="مثال: القيادة، الرتب العليا، أو رتبة محددة" style="
+              margin-bottom:0;border-color:rgba(207,212,220,0.25);background:#17171b;color:#f1f3f7;
+            " />
+          </div>
+
+          <div style="grid-column:1 / -1;">
+            <label style="color:#cfd4dc;">الهدف من اللقاء</label>
+            <textarea id="meetGoal" rows="2" required placeholder="اكتب الهدف الرئيسي من اللقاء ومحاور النقاش..." style="
+              margin-bottom:0;border-color:rgba(207,212,220,0.25);background:#17171b;color:#f1f3f7;
+            "></textarea>
+          </div>
+
+          <div style="grid-column:1 / -1;display:flex;justify-content:flex-end;">
+            <button type="submit" style="
+              background:linear-gradient(135deg, #8e2428 0%, #631619 100%);
+              color:#f7f8fa;
+              border:1px solid #c43b40;
+              border-radius:8px;
+              padding:9px 18px;
+              font-size:0.9rem;
+              font-weight:700;
+              cursor:pointer;
+            ">
+              نشر موعد اللقاء
+            </button>
+          </div>
+        </form>
+
+        <div id="homuMeetupsList" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:14px;"></div>
+      </div>
     </div>
   </section>
 
@@ -475,14 +563,13 @@ body {
 </main>
 
 <script>
-  // فحص أسماء ملفات الشعار المرفوعة في جذر المستودع مع توضيح السبب إذا لم يكن الملف مرفوعاً
   (function resolveEmblem() {
     const img = document.getElementById("emblemImg");
     const statusEl = document.getElementById("emblemStatus");
     const candidates = [
+      "./homunculus.jpg",
+      "./android/launchericon-192x192.png",
       "./1000316705.jpg",
-      "./1000316705_2.jpg",
-      "./1000316705.png",
       "./emblem.jpg",
       "./logo.jpg"
     ];
@@ -499,7 +586,7 @@ body {
       if (idx < candidates.length) {
         img.src = candidates[idx];
       } else if (statusEl) {
-        statusEl.textContent = "حالة الشعار: لم يُعثر على ملف الصورة في المستودع بعد (رابط pin.it صفحة ويب وليس ملف صورة مباشر). ارفع الصورة باسم 1000316705.jpg بجانب index.html.";
+        statusEl.textContent = "حالة الشعار: لم يُعثر على ملف الصورة في المستودع بعد.";
       }
     });
   })();
@@ -874,35 +961,32 @@ body {
     notify("تم إرسال طلب الانضمام بنجاح. بعد قبول الإدارة يمكنك الدخول ببريدك/رقمك وكلمة سرك.");
   };
 
-  window.loginMember = async (e) => {
+  window.loginMember = (e) => {
     e.preventDefault();
     const contact = normContact(document.getElementById("loginContact").value);
     const password = document.getElementById("loginPassword").value.trim();
 
-    for (const [id, m] of Object.entries(appState.members || {})) {
-      if (normContact(m.contact) === contact && m.password === password) {
-        saveSession(id, contact, password);
-        if (localStorage.getItem(ADMIN_LOCAL_KEY) === "1" && !m.isAdmin) {
-          await update(ref(db, `homu_state/members/${id}`), { isAdmin: true });
-        }
-        e.target.reset();
-        renderAll();
-        notify(`أهلاً بك ${m.name} — تم حفظ جلستك وصلاحياتك.`);
-        return;
-      }
+    const found = Object.entries(appState.members || {}).find(
+      ([, m]) => normContact(m.contact) === contact && m.password === password
+    );
+
+    if (!found) {
+      notify("بيانات الدخول غير صحيحة أو الحساب غير معتمد بعد.", false);
+      return;
     }
 
-    const inPending = Object.values(appState.pending || {}).some(p => normContact(p.contact) === contact);
-    if (inPending) {
-      notify("حسابك ما زال بانتظار موافقة الإدارة.", false);
-    } else {
-      notify("البريد/الرقم أو كلمة السر غير صحيحة.", false);
+    const [id, m] = found;
+    saveSession(id, m.contact, m.password);
+    if (m.isAdmin) {
+      localStorage.setItem(ADMIN_LOCAL_KEY, "1");
     }
+    e.target.reset();
+    renderAll();
+    notify(`أهلاً بك يا ${m.name}.`);
   };
 
   window.logoutMember = () => {
     clearSession();
-    document.querySelector('#mainNav button[data-tab="home"]').click();
     renderAll();
     notify("تم تسجيل الخروج.");
   };
@@ -911,33 +995,21 @@ body {
     e.preventDefault();
     const current = getCurrentMember();
     if (!current) return;
-
     const name = document.getElementById("profName").value.trim();
     const contact = normContact(document.getElementById("profContact").value);
     const password = document.getElementById("profPassword").value.trim();
     const bio = document.getElementById("profBio").value.trim();
 
-    const duplicate = Object.entries(appState.members || {}).some(([id, m]) => id !== current.id && normContact(m.contact) === contact);
-    if (duplicate) {
-      notify("هذا البريد أو الرقم مستخدم لحساب عضو آخر.", false);
-      return;
-    }
-
-    await update(ref(db, `homu_state/members/${current.id}`), {
-      name,
-      contact,
-      password,
-      bio
-    });
+    await update(ref(db, `homu_state/members/${current.id}`), { name, contact, password, bio });
     saveSession(current.id, contact, password);
-    notify("تم حفظ تعديلات ملفك الشخصي بنجاح.");
+    notify("تم حفظ بيانات ملفك الشخصي.");
   };
 
-  window.approveMember = async (pendingId) => {
-    const p = appState.pending[pendingId];
+  window.approveMember = async (id) => {
+    const p = appState.pending[id];
     if (!p) return;
-    const rank = document.getElementById(`approveRank_${pendingId}`).value.trim() || "عضو";
-    const title = document.getElementById(`approveTitle_${pendingId}`).value.trim() || "";
+    const rank = (document.getElementById(`approveRank_${id}`)?.value || "عضو").trim() || "عضو";
+    const title = (document.getElementById(`approveTitle_${id}`)?.value || "").trim();
 
     const newMemberRef = push(ref(db, "homu_state/members"));
     await set(newMemberRef, {
@@ -947,56 +1019,31 @@ body {
       bio: p.bio || "",
       rank,
       title,
-      isAdmin: false,
-      joinedAt: new Date().toLocaleDateString("ar-IQ")
+      isAdmin: false
     });
-    await remove(ref(db, `homu_state/pending/${pendingId}`));
-    notify(`تم اعتماد العضو ${p.name} وتفعيل حسابه.`);
+    await remove(ref(db, `homu_state/pending/${id}`));
+    notify(`تم اعتماد العضو ${p.name} برتبة (${rank}).`);
   };
 
   window.adminUpdateMember = async (id) => {
-    const name = document.getElementById(`admName_${id}`).value.trim();
-    const contact = normContact(document.getElementById(`admContact_${id}`).value);
-    const rank = document.getElementById(`admRank_${id}`).value.trim() || "عضو";
-    const title = document.getElementById(`admTitle_${id}`).value.trim();
-    const password = document.getElementById(`admPass_${id}`).value.trim();
-    const isAdminFlag = document.getElementById(`admIsAdmin_${id}`).checked;
+    const name = document.getElementById(`admName_${id}`)?.value.trim() || "";
+    const contact = normContact(document.getElementById(`admContact_${id}`)?.value || "");
+    const rank = document.getElementById(`admRank_${id}`)?.value.trim() || "عضو";
+    const title = document.getElementById(`admTitle_${id}`)?.value.trim() || "";
+    const password = document.getElementById(`admPass_${id}`)?.value.trim() || "";
+    const isAdmin = Boolean(document.getElementById(`admIsAdmin_${id}`)?.checked);
 
-    await update(ref(db, `homu_state/members/${id}`), {
-      name,
-      contact,
-      rank,
-      title,
-      password,
-      isAdmin: isAdminFlag
-    });
-    notify("تم تحديث بيانات العضو وصلاحياته.");
+    await update(ref(db, `homu_state/members/${id}`), { name, contact, rank, title, password, isAdmin });
+    notify("تم تحديث بيانات العضو والرتبة والكنية.");
   };
 
-  document.getElementById("chatForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const current = getCurrentMember();
-    if (!current) {
-      notify("سجّل دخولك أولاً للمشاركة في الدردشة.", false);
-      return;
-    }
-    const input = document.getElementById("chatInput");
-    const text = input.value.trim();
-    if (!text) return;
-
-    await set(push(ref(db, "homu_state/chat")), {
-      authorId: current.id,
-      authorName: current.name,
-      authorTitle: current.title || "",
-      authorRank: current.rank || "عضو",
-      text,
-      time: new Date().toLocaleTimeString("ar-IQ", { hour: "2-digit", minute: "2-digit" })
-    });
-    input.value = "";
-  });
+  window.deleteItem = async (area, id) => {
+    await remove(ref(db, `homu_state/${area}/${id}`));
+    notify("تم الحذف.");
+  };
 
   window.saveIntro = async () => {
-    const intro = document.getElementById("adminIntroInput").value.trim();
+    const intro = document.getElementById("adminIntroInput").value;
     await set(ref(db, "homu_state/intro"), intro);
     notify("تم تحديث رسالة البداية.");
   };
@@ -1008,11 +1055,11 @@ body {
     await set(push(ref(db, "homu_state/history")), {
       title,
       body,
-      date: new Date().toLocaleDateString("ar-IQ")
+      date: new Date().toLocaleString("ar-IQ")
     });
     document.getElementById("historyTitle").value = "";
     document.getElementById("historyBody").value = "";
-    notify("تمت إضافة الحدث إلى تاريخ هومو.");
+    notify("تمت الإضافة إلى سجل التاريخ.");
   };
 
   window.addNews = async () => {
@@ -1022,111 +1069,35 @@ body {
     await set(push(ref(db, "homu_state/news")), {
       title,
       body,
-      date: new Date().toLocaleDateString("ar-IQ")
+      date: new Date().toLocaleString("ar-IQ")
     });
     document.getElementById("newsTitle").value = "";
     document.getElementById("newsBody").value = "";
+    if (typeof window.homuNotifyAdmin === "function") {
+      window.homuNotifyAdmin(`خبر جديد: ${title}`, body);
+    }
     notify("تم نشر الخبر.");
   };
 
-  window.deleteItem = async (folder, id) => {
-    await remove(ref(db, `homu_state/${folder}/${id}`));
-    notify("تم الحذف.");
-  };
+  document.getElementById("chatForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const current = getCurrentMember();
+    if (!current) {
+      notify("سجّل دخولك أولاً للمشاركة في الدردشة.", false);
+      return;
+    }
+    const text = document.getElementById("chatInput").value.trim();
+    if (!text) return;
+    await set(push(ref(db, "homu_state/chat")), {
+      authorName: current.name,
+      authorRank: current.rank || "عضو",
+      authorTitle: current.title || "",
+      text,
+      time: new Date().toLocaleTimeString("ar-IQ", { hour: "2-digit", minute: "2-digit" })
+    });
+    document.getElementById("chatInput").value = "";
+  });
 </script>
-  <section id="homuMeetupsSection" dir="rtl" style="
-  position:relative;
-  margin:24px auto;
-  max-width:1100px;
-  border-radius:14px;
-  overflow:hidden;
-  border:1px solid rgba(207,212,220,0.28);
-  background:#121214 url('./homu-meet-banner.jpg') center/cover no-repeat;
-  box-shadow:0 12px 32px rgba(0,0,0,0.65);
-  color:#e8ecf2;
-  font-family:inherit;
-">
-  <div style="
-    background:linear-gradient(180deg, rgba(14,14,17,0.82) 0%, rgba(18,18,21,0.90) 60%, rgba(14,14,17,0.95) 100%);
-    padding:22px;
-  ">
-    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(207,212,220,0.2);padding-bottom:14px;margin-bottom:18px;">
-      <div>
-        <h2 style="margin:0;font-size:1.35rem;color:#e2e6ed;letter-spacing:0.3px;">
-          تخطيط أيام اللقاء — HOMUNCULUS BAGHDAD
-        </h2>
-        <p style="margin:4px 0 0;font-size:0.88rem;color:#aeb5c0;">
-          جدولة مواعيد التجمع، المكان الدقيق، الفئات المدعوة حسب الرتبة، وأهداف كل لقاء.
-        </p>
-      </div>
-      <span style="background:rgba(142,36,40,0.28);border:1px solid #a82c31;color:#f3b5b8;padding:5px 12px;border-radius:999px;font-size:0.8rem;">
-        سجل اللقاءات والانضباط
-      </span>
-    </div>
-
-    <!-- نموذج إضافة لقاء جديد من الإدارة -->
-    <form id="homuMeetupForm" style="
-      display:grid;
-      grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));
-      gap:12px;
-      background:rgba(20,20,24,0.78);
-      border:1px solid rgba(207,212,220,0.18);
-      border-radius:10px;
-      padding:14px;
-      margin-bottom:20px;
-    ">
-      <div>
-        <label style="display:block;font-size:0.82rem;color:#cfd4dc;margin-bottom:5px;">مكان الالتقاء</label>
-        <input id="meetPlace" type="text" required placeholder="مثال: بغداد - الكرخ / موقع التجمع..." style="
-          width:100%;box-sizing:border-box;padding:9px 11px;border-radius:8px;
-          border:1px solid rgba(207,212,220,0.25);background:#17171b;color:#f1f3f7;font-size:0.88rem;
-        " />
-      </div>
-
-      <div>
-        <label style="display:block;font-size:0.82rem;color:#cfd4dc;margin-bottom:5px;">الوقت والتاريخ بالضبط</label>
-        <input id="meetTime" type="datetime-local" required style="
-          width:100%;box-sizing:border-box;padding:9px 11px;border-radius:8px;
-          border:1px solid rgba(207,212,220,0.25);background:#17171b;color:#f1f3f7;font-size:0.88rem;
-        " />
-      </div>
-
-      <div>
-        <label style="display:block;font-size:0.82rem;color:#cfd4dc;margin-bottom:5px;">المدعوون حسب الرتبة</label>
-        <input id="meetRanks" type="text" required placeholder="مثال: القيادة، الرتب العليا، أو أسماء/رتب محددة" style="
-          width:100%;box-sizing:border-box;padding:9px 11px;border-radius:8px;
-          border:1px solid rgba(207,212,220,0.25);background:#17171b;color:#f1f3f7;font-size:0.88rem;
-        " />
-      </div>
-
-      <div style="grid-column:1 / -1;">
-        <label style="display:block;font-size:0.82rem;color:#cfd4dc;margin-bottom:5px;">الهدف من اللقاء</label>
-        <textarea id="meetGoal" rows="2" required placeholder="اكتب الهدف الرئيسي من اللقاء ومحاور النقاش..." style="
-          width:100%;box-sizing:border-box;padding:9px 11px;border-radius:8px;
-          border:1px solid rgba(207,212,220,0.25);background:#17171b;color:#f1f3f7;font-size:0.88rem;resize:vertical;
-        "></textarea>
-      </div>
-
-      <div style="grid-column:1 / -1;display:flex;justify-content:flex-end;gap:10px;">
-        <button type="submit" style="
-          background:linear-gradient(135deg, #8e2428 0%, #631619 100%);
-          color:#f7f8fa;
-          border:1px solid #c43b40;
-          border-radius:8px;
-          padding:9px 18px;
-          font-size:0.9rem;
-          font-weight:700;
-          cursor:pointer;
-        ">
-          نشر موعد اللقاء
-        </button>
-      </div>
-    </form>
-
-    <!-- قائمة اللقاءات المجدولة -->
-    <div id="homuMeetupsList" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:14px;"></div>
-  </div>
-</section>
 
 <script>
 (function initHomuMeetupsPlanner() {
@@ -1173,7 +1144,7 @@ body {
   function renderMeetups(items) {
     if (!items.length) {
       listEl.innerHTML = `
-        <div style="grid-column:1 / -1;background:rgba(20,20,24,0.75);border:1px dashed rgba(207,212,220,0.22);border-radius:10px;padding:18px;text-align:center;color:#b4bac4;">
+        <div style="grid-column:1 / -1;background:rgba(20,20,24,0.78);border:1px dashed rgba(207,212,220,0.22);border-radius:10px;padding:18px;text-align:center;color:#b4bac4;">
           لا توجد أيام لقاء مجدولة حالياً. يمكنك إضافة أول لقاء من النموذج بالأعلى.
         </div>
       `;
@@ -1182,7 +1153,7 @@ body {
 
     listEl.innerHTML = items.map((m) => `
       <div style="
-        background:rgba(19,19,23,0.86);
+        background:rgba(19,19,23,0.88);
         border:1px solid rgba(207,212,220,0.22);
         border-top:3px solid #9e292e;
         border-radius:10px;
@@ -1194,7 +1165,7 @@ body {
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
           <strong style="color:#e6eaf0;font-size:1rem;">${escapeHtml(m.place)}</strong>
           <button type="button" data-del-id="${escapeHtml(m.id)}" style="
-            background:rgba(142,36,40,0.22);
+            background:rgba(142,36,40,0.24);
             color:#f2a7ab;
             border:1px solid rgba(196,59,64,0.5);
             border-radius:6px;
@@ -1277,8 +1248,8 @@ body {
 
     if (typeof window.homuNotifyAdmin === "function") {
       window.homuNotifyAdmin(
-        "موعد لقاء جديد — Homunculus Baghdad",
-        `المكان: ${place} | المدعوون: ${ranks} | الهدف: ${goal}`
+        `موعد لقاء جديد: ${place}`,
+        `المدعوون: ${ranks} | الهدف: ${goal}`
       );
     }
   });
@@ -1286,16 +1257,11 @@ body {
   window.addEventListener("load", syncFromFirebase);
 })();
 </script>
-  <script>
+
+<script>
 (function initHomuAdminNotifications() {
   const DB_BASE = "https://homu-1f92a-default-rtdb.europe-west1.firebasedatabase.app";
-  const WATCH_PATHS = [
-  "/news.json",
-  "/announcements.json",
-  "/posts.json",
-  "/alerts.json",
-  "/meetups.json"
-];
+  const WATCH_PATHS = ["/news.json", "/announcements.json", "/posts.json", "/alerts.json", "/meetups.json"];
   const PREF_KEY = "homu_admin_notif_enabled_v1";
   const SEEN_KEY = "homu_seen_admin_items_v1";
 
@@ -1376,8 +1342,8 @@ body {
         if (reg && reg.showNotification) {
           await reg.showNotification(title, {
             body: body,
-            icon: "./icon-192.png",
-            badge: "./icon-192.png",
+            icon: "./android/launchericon-192x192.png",
+            badge: "./android/launchericon-192x192.png",
             tag: tag || "homu-admin-alert",
             dir: "rtl",
             lang: "ar"
@@ -1385,7 +1351,7 @@ body {
           return;
         }
       }
-      new Notification(title, { body: body, icon: "./icon-192.png" });
+      new Notification(title, { body: body, icon: "./android/launchericon-192x192.png" });
     } catch (_) {}
   }
 
@@ -1521,6 +1487,12 @@ body {
         }
         if (!seen.has(uniqueId)) {
           markSeen(uniqueId);
+          if (path === "/meetups.json" && latest.item && typeof latest.item === "object") {
+            const mTitle = `موعد لقاء جديد: ${latest.item.place || "Homunculus Baghdad"}`;
+            const mBody = `المدعوون: ${latest.item.ranks || "الكل"} | الهدف: ${latest.item.goal || "تجمع المجموعة"}`;
+            await triggerSystemNotification(mTitle, mBody, uniqueId);
+            continue;
+          }
           const title =
             (latest.item && (latest.item.title || latest.item.subject || latest.item.author)) ||
             "خبر جديد من إدارة Homu";
