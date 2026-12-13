@@ -256,8 +256,14 @@ body {
   </style>
 <meta name="theme-color" content="#17100e" />
 <meta name="mobile-web-app-capable" content="yes" />
-<link id="dynamicManifestLink" rel="manifest" />
+<link rel="manifest" href="./manifest.json" />
 <script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+    });
+  }
+</script>
   (function setupHomuPwa() {
     const manifestData = {
       name: "Homunculus Baghdad | Homu",
