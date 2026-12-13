@@ -254,6 +254,72 @@ body {
     .status-err { background: rgba(201, 91, 75, 0.18); border: 1px solid var(--danger); color: #f3b5ab; }
     .muted { color: var(--muted); font-size: 0.86rem; }
   </style>
+<meta name="theme-color" content="#17100e" />
+<meta name="mobile-web-app-capable" content="yes" />
+<link id="dynamicManifestLink" rel="manifest" />
+<script>
+  (function setupHomuPwa() {
+    const manifestData = {
+      name: "Homunculus Baghdad | Homu",
+      short_name: "Homu",
+      description: "كيان Homunculus Baghdad (Homu) — العهد والانضباط",
+      start_url: "./",
+      scope: "./",
+      display: "standalone",
+      orientation: "portrait",
+      background_color: "#17100e",
+      theme_color: "#17100e",
+      icons: [
+        {
+          src: "./homunculus.jpg",
+          sizes: "512x512",
+          type: "image/jpeg",
+          purpose: "any maskable"
+        }
+      ]
+    };
+
+    const blob = new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" });
+    const manifestUrl = URL.createObjectURL(blob);
+    document.getElementById("dynamicManifestLink").setAttribute("href", manifestUrl);
+
+    if ("serviceWorker" in navigator) {
+      const swCode = `
+        const CACHE_NAME = "homu-pwa-v1";
+        const ASSETS = ["./", "./index.html", "./homunculus.jpg"];
+
+        self.addEventListener("install", (event) => {
+          event.waitUntil(
+            caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
+          );
+          self.skipWaiting();
+        });
+
+        self.addEventListener("activate", (event) => {
+          event.waitUntil(
+            caches.keys().then((keys) =>
+              Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+            )
+          );
+          self.clients.claim();
+        });
+
+        self.addEventListener("fetch", (event) => {
+          if (event.request.method !== "GET") return;
+          const url = new URL(event.request.url);
+          if (url.origin === location.origin) {
+            event.respondWith(
+              fetch(event.request).catch(() => caches.match(event.request))
+            );
+          }
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: "application/javascript" });
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl, { scope: "./" }).catch(() => {});
+    }
+  })();
+</script>
 </head>
 <body>
 
