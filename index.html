@@ -1289,7 +1289,13 @@ body {
   <script>
 (function initHomuAdminNotifications() {
   const DB_BASE = "https://homu-1f92a-default-rtdb.europe-west1.firebasedatabase.app";
-  const WATCH_PATHS = ["/news.json", "/announcements.json", "/posts.json", "/alerts.json"];
+  const WATCH_PATHS = [
+  "/news.json",
+  "/announcements.json",
+  "/posts.json",
+  "/alerts.json",
+  "/meetups.json"
+];
   const PREF_KEY = "homu_admin_notif_enabled_v1";
   const SEEN_KEY = "homu_seen_admin_items_v1";
 
