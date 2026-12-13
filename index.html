@@ -6,27 +6,28 @@
   <title>Homunculus Baghdad | Homu</title>
   <style>
     :root {
-      --bg: #0b0b0f;
-      --panel: #14141c;
-      --panel-2: #1c1c27;
-      --border: #2a2a3a;
-      --crimson: #b81d24;
-      --crimson-hover: #d9262e;
-      --gold: #d4af37;
-      --text: #f1f1f5;
-      --muted: #9a9ab0;
-      --ok: #2ecc71;
-      --danger: #e74c3c;
+      --bg: #17100e;
+      --panel: #221714;
+      --panel-2: #2c1e1a;
+      --border: #432f28;
+      --accent: #8c4a32;
+      --accent-hover: #a6593d;
+      --cream: #efe4d8;
+      --gold: #cfa563;
+      --text: #f3ece4;
+      --muted: #b8a69a;
+      --ok: #4ea876;
+      --danger: #c95b4b;
     }
     * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
     body {
       margin: 0;
-      background: radial-gradient(circle at top, #18121a 0%, var(--bg) 60%);
+      background: radial-gradient(circle at top, #2d1d18 0%, var(--bg) 65%);
       color: var(--text);
       min-height: 100vh;
     }
     header {
-      background: rgba(15, 15, 22, 0.95);
+      background: rgba(25, 17, 15, 0.96);
       border-bottom: 1px solid var(--border);
       padding: 14px 20px;
       position: sticky;
@@ -49,9 +50,10 @@
       border-radius: 10px;
       object-fit: cover;
       display: block;
-      border: 1px solid var(--border);
+      border: 1px solid rgba(207, 165, 99, 0.45);
+      background: #2c1e1a;
     }
-    .brand h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.5px; }
+    .brand h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.5px; color: var(--cream); }
     .brand small { color: var(--muted); display: block; font-size: 0.78rem; }
     nav {
       display: flex;
@@ -60,7 +62,7 @@
     }
     nav button {
       background: var(--panel-2);
-      color: var(--text);
+      color: var(--cream);
       border: 1px solid var(--border);
       padding: 8px 13px;
       border-radius: 8px;
@@ -69,9 +71,9 @@
       transition: 0.2s;
     }
     nav button:hover, nav button.active {
-      background: var(--crimson);
-      border-color: var(--crimson);
-      color: #fff;
+      background: var(--accent);
+      border-color: var(--gold);
+      color: #fff8f0;
     }
     .user-bar {
       display: flex;
@@ -81,7 +83,7 @@
       font-size: 0.85rem;
     }
 
-    /* ترتيب وستايل الرتب والكنيات */
+    /* ترتيب وستايل الرتب والكنيات بألوان متوازنة */
     .rank-badge {
       display: inline-flex;
       align-items: center;
@@ -90,32 +92,32 @@
       border-radius: 6px;
       font-size: 0.78rem;
       font-weight: bold;
-      border: 1px solid rgba(184, 29, 36, 0.55);
-      background: rgba(184, 29, 36, 0.22);
-      color: #ff9499;
+      border: 1px solid rgba(185, 134, 92, 0.5);
+      background: rgba(140, 74, 50, 0.28);
+      color: var(--cream);
     }
     .rank-leader {
-      border-color: rgba(212, 175, 55, 0.75);
-      background: rgba(212, 175, 55, 0.18);
+      border-color: rgba(207, 165, 99, 0.8);
+      background: rgba(207, 165, 99, 0.18);
       color: var(--gold);
     }
     .rank-senior {
-      border-color: rgba(230, 126, 34, 0.65);
-      background: rgba(230, 126, 34, 0.18);
-      color: #f8c471;
+      border-color: rgba(214, 158, 102, 0.65);
+      background: rgba(166, 110, 62, 0.24);
+      color: #ebd0a7;
     }
     .badge-title {
-      background: rgba(212, 175, 55, 0.13);
-      border: 1px solid rgba(212, 175, 55, 0.42);
+      background: rgba(207, 165, 99, 0.14);
+      border: 1px solid rgba(207, 165, 99, 0.45);
       color: var(--gold);
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 0.78rem;
     }
     .badge-admin {
-      background: rgba(46, 204, 113, 0.16);
-      border: 1px solid rgba(46, 204, 113, 0.5);
-      color: #82e0aa;
+      background: rgba(78, 168, 118, 0.16);
+      border: 1px solid rgba(78, 168, 118, 0.5);
+      color: #9be0b9;
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 0.75rem;
@@ -134,7 +136,7 @@
       padding: 18px;
       margin-bottom: 16px;
     }
-    .card h2, .card h3 { margin-top: 0; color: #fff; }
+    .card h2, .card h3 { margin-top: 0; color: var(--cream); }
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -164,29 +166,29 @@
     input:disabled {
       opacity: 0.65;
       cursor: not-allowed;
-      background: #101017;
+      background: #1a1210;
     }
     button.btn {
-      background: var(--crimson);
-      color: #fff;
-      border: none;
+      background: var(--accent);
+      color: #fff8f0;
+      border: 1px solid rgba(207, 165, 99, 0.35);
       padding: 10px 16px;
       border-radius: 8px;
       cursor: pointer;
       font-size: 0.9rem;
     }
-    button.btn:hover { background: var(--crimson-hover); }
+    button.btn:hover { background: var(--accent-hover); }
     button.btn-sec {
       background: var(--panel-2);
-      color: var(--text);
+      color: var(--cream);
       border: 1px solid var(--border);
       padding: 8px 13px;
       border-radius: 8px;
       cursor: pointer;
       font-size: 0.85rem;
     }
-    button.btn-ok { background: #1e8449; color: #fff; border: none; padding: 7px 12px; border-radius: 6px; cursor: pointer; }
-    button.btn-del { background: #922b21; color: #fff; border: none; padding: 7px 12px; border-radius: 6px; cursor: pointer; }
+    button.btn-ok { background: #377d57; color: #fff; border: none; padding: 7px 12px; border-radius: 6px; cursor: pointer; }
+    button.btn-del { background: #8f3b2f; color: #fff; border: none; padding: 7px 12px; border-radius: 6px; cursor: pointer; }
     .member-item {
       background: var(--panel-2);
       border: 1px solid var(--border);
@@ -204,7 +206,7 @@
     .chat-box {
       height: 360px;
       overflow-y: auto;
-      background: #0e0e14;
+      background: #140d0b;
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 12px;
@@ -215,7 +217,7 @@
     }
     .msg {
       background: var(--panel-2);
-      border-right: 3px solid var(--crimson);
+      border-right: 3px solid var(--gold);
       padding: 9px 12px;
       border-radius: 8px;
     }
@@ -236,8 +238,8 @@
       display: none;
     }
     .status-banner.show { display: block; }
-    .status-ok { background: rgba(46, 204, 113, 0.15); border: 1px solid var(--ok); color: #82e0aa; }
-    .status-err { background: rgba(231, 76, 60, 0.15); border: 1px solid var(--danger); color: #f5b7b1; }
+    .status-ok { background: rgba(78, 168, 118, 0.16); border: 1px solid var(--ok); color: #9be0b9; }
+    .status-err { background: rgba(201, 91, 75, 0.18); border: 1px solid var(--danger); color: #f3b5ab; }
     .muted { color: var(--muted); font-size: 0.86rem; }
   </style>
 </head>
@@ -245,11 +247,10 @@
 
 <header>
   <div class="brand">
-    <a id="emblemLink" href="https://pin.it/6dhTZQrSY" target="_blank" rel="noopener" title="فتح رابط الشعار">
+    <a id="emblemLink" href="https://pin.it/6dhTZQrSY" target="_blank" rel="noopener" title="فتح رابط الشعار على Pinterest">
       <img
         id="emblemImg"
-        src="https://pin.it/6dhTZQrSY"
-        data-fallback="./1000316705.jpg"
+        src="./1000316705.jpg"
         alt="Homunculus Baghdad Emblem"
         class="emblem-img"
       />
@@ -289,7 +290,8 @@
       <div class="card">
         <h3>حالة الاتصال والمزامنة</h3>
         <p class="muted" id="syncStatus">جاري الاتصال بقاعدة بيانات الكيان...</p>
-        <p class="muted">إجمالي الأعضاء المعتمدين: <strong id="membersCount" style="color:#fff;">0</strong></p>
+        <p class="muted">إجمالي الأعضاء المعتمدين: <strong id="membersCount" style="color:var(--cream);">0</strong></p>
+        <p class="muted" id="emblemStatus">حالة الشعار: جاري التحقق من ملف الصورة...</p>
       </div>
       <div class="card">
         <h3>تفعيل الإدارة على الحساب</h3>
@@ -451,16 +453,32 @@
 </main>
 
 <script>
-  // معالجة رابط Pinterest والعودة إلى النسخة المحلية في حال حجب Pinterest التحميل المباشر
-  (function initEmblem() {
+  // فحص أسماء ملفات الشعار المرفوعة في جذر المستودع مع توضيح السبب إذا لم يكن الملف مرفوعاً
+  (function resolveEmblem() {
     const img = document.getElementById("emblemImg");
-    const link = document.getElementById("emblemLink");
-    const pinUrl = "https://pin.it/6dhTZQrSY";
-    link.href = pinUrl;
-    img.addEventListener("error", function onErr() {
-      if (img.dataset.triedFallback) return;
-      img.dataset.triedFallback = "1";
-      img.src = img.dataset.fallback || "./1000316705.jpg";
+    const statusEl = document.getElementById("emblemStatus");
+    const candidates = [
+      "./1000316705.jpg",
+      "./1000316705_2.jpg",
+      "./1000316705.png",
+      "./emblem.jpg",
+      "./logo.jpg"
+    ];
+    let idx = 0;
+
+    img.addEventListener("load", () => {
+      if (statusEl) {
+        statusEl.textContent = "حالة الشعار: تم تحميل صورة الشعار بنجاح (" + img.getAttribute("src") + ").";
+      }
+    });
+
+    img.addEventListener("error", () => {
+      idx++;
+      if (idx < candidates.length) {
+        img.src = candidates[idx];
+      } else if (statusEl) {
+        statusEl.textContent = "حالة الشعار: لم يُعثر على ملف الصورة في المستودع بعد (رابط pin.it صفحة ويب وليس ملف صورة مباشر). ارفع الصورة باسم 1000316705.jpg بجانب index.html.";
+      }
     });
   })();
 </script>
@@ -545,7 +563,6 @@
     return localStorage.getItem(ADMIN_LOCAL_KEY) === "1";
   }
 
-  // ترتيب الرتب والشارة المناسبة لكل رتبة
   function getRankWeight(rank) {
     const r = (rank || "").trim().toLowerCase();
     if (r.includes("مؤسس") || r.includes("قائد") || r.includes("زعيم") || r.includes("رئيس")) return 1;
@@ -636,7 +653,7 @@
     const chatInput = document.getElementById("chatInput");
     if (current) {
       const t = current.title ? ` (${current.title})` : "";
-      chatHint.innerHTML = `تتحدث بصفتك: <strong style="color:#fff;">${escapeHtml(current.name)}${escapeHtml(t)}</strong> — ${renderRankBadge(current.rank || "عضو")}`;
+      chatHint.innerHTML = `تتحدث بصفتك: <strong style="color:var(--cream);">${escapeHtml(current.name)}${escapeHtml(t)}</strong> — ${renderRankBadge(current.rank || "عضو")}`;
       chatInput.disabled = false;
     } else {
       chatHint.textContent = "يجب تسجيل الدخول بحسابك المعتمد أولاً للكتابة في الدردشة.";
@@ -648,7 +665,7 @@
     chatBox.innerHTML = chatEntries.length ? chatEntries.map(([id, c]) => `
       <div class="msg">
         <div class="msg-meta">
-          <strong style="color:#fff;">${escapeHtml(c.authorName)}</strong>
+          <strong style="color:var(--cream);">${escapeHtml(c.authorName)}</strong>
           ${renderRankBadge(c.authorRank || "عضو")}
           ${c.authorTitle ? `<span class="badge-title">${escapeHtml(c.authorTitle)}</span>` : ""}
           <span>• ${escapeHtml(c.time || "")}</span>
@@ -745,7 +762,7 @@
           </div>
           <div style="display:flex; align-items:center; gap:8px; padding-top:18px;">
             <input type="checkbox" id="admIsAdmin_${id}" ${m.isAdmin ? "checked" : ""} />
-            <label for="admIsAdmin_${id}" style="margin:0; color:#82e0aa;">منح صلاحية إداري دائمة لهذا الحساب</label>
+            <label for="admIsAdmin_${id}" style="margin:0; color:#9be0b9;">منح صلاحية إداري دائمة لهذا الحساب</label>
           </div>
         </div>
         <div style="display:flex; gap:8px; margin-top:8px;">
