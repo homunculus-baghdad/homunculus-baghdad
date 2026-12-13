@@ -1,13 +1,11 @@
-const CACHE_NAME = "homu-pwa-v2";
+const CACHE_NAME = "homu-pwa-v3";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./homunculus.jpg",
-  "./icon-192.png",
-  "./icon-512.png",
-  "./screenshot-mobile.png",
-  "./screenshot-desktop.png"
+  "./android/launchericon-192x192.png",
+  "./android/launchericon-512x512.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -21,7 +19,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(k))
       )
     )
   );
@@ -39,8 +37,8 @@ self.addEventListener("message", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body: body,
-      icon: "./icon-192.png",
-      badge: "./icon-192.png",
+      icon: "./android/launchericon-192x192.png",
+      badge: "./android/launchericon-192x192.png",
       tag: tag,
       renotify: true,
       dir: "rtl",
