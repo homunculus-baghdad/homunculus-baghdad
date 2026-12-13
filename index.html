@@ -20,9 +20,9 @@
       --danger: #c95b4b;
     }
     * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
-    body {
+body {
   margin: 0;
-  background: transparent;
+  background-color: #17100e;
   color: var(--text);
   min-height: 100vh;
   position: relative;
@@ -35,12 +35,11 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(23, 16, 14, 0.84), rgba(23, 16, 14, 0.88)),
+    radial-gradient(circle at center, rgba(23, 16, 14, 0.72) 0%, rgba(16, 10, 9, 0.92) 78%),
     url("./homunculus.jpg");
-  background-size: cover, contain;
-  background-position: center, center;
+  background-size: cover, min(72vw, 520px);
+  background-position: center, center 56%;
   background-repeat: no-repeat, no-repeat;
-  opacity: 0.42;
 }
     header {
       background: rgba(25, 17, 15, 0.96);
