@@ -1,5 +1,14 @@
-const CACHE_NAME = "homu-pwa-v1";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./homunculus.jpg"];
+const CACHE_NAME = "homu-pwa-v2";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./homunculus.jpg",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./screenshot-mobile.png",
+  "./screenshot-desktop.png"
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -11,10 +20,53 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      )
     )
   );
   self.clients.claim();
+});
+
+self.addEventListener("message", (event) => {
+  const data = event.data;
+  if (!data || data.type !== "HOMU_ADMIN_ALERT") return;
+
+  const title = data.title || "إعلان جديد من إدارة Homu";
+  const body = data.body || "تم نشر خبر أو تحديث جديد في Homunculus Baghdad.";
+  const tag = data.tag || "homu-admin-update";
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: body,
+      icon: "./icon-192.png",
+      badge: "./icon-192.png",
+      tag: tag,
+      renotify: true,
+      dir: "rtl",
+      lang: "ar",
+      data: { url: "./" }
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || "./";
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ("focus" in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    })
+  );
 });
 
 self.addEventListener("fetch", (event) => {
