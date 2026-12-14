@@ -654,7 +654,7 @@
   <section id="tab-missions">
     <div class="card">
       <h2>نظام المهام واللفل (0 – 75) والـ XP</h2>
-      <p class="muted" id="missionUserSummary">يبدأ الجميع من لفل 0 و 0 XP، وتُمنح نقاط الخبرة (XP) بعد تأكيد الإدارة لإتمام المهمة.</p>
+      <p class="muted" id="missionUserSummary">يبدأ الأعضاء من لفل 0 و 0 XP، وتُمنح نقاط الخبرة (XP) بعد تأكيد الإدارة لإتمام المهمة (القائد العام مستثنى من نظام المستويات والمهام).</p>
       <div id="missionsList"></div>
     </div>
   </section>
@@ -852,7 +852,7 @@
           <div>
             <label>نوع استهداف المهمة</label>
             <select id="missionAudienceMode" onchange="onMissionAudienceModeChange()">
-              <option value="all">للجميع (كل الأعضاء)</option>
+              <option value="all">للجميع (كل الأعضاء عدا القائد العام)</option>
               <option value="squad">لفرقة كاملة (أعضاء الفرقة + النائب + القائد)</option>
               <option value="selected_members">لأعضاء معينين من اختيار الإدارة</option>
             </select>
@@ -955,6 +955,11 @@
   const MAX_LEVEL = 75;
   const XP_PER_LEVEL_STEP = 120;
 
+  // القائد العام/المؤسس مستثنى من نظام المستويات والـ XP والمهام
+  function isRankExemptFromLevels(rank) {
+    return normalizeHomuRank(rank) === "القائد العام/المؤسس";
+  }
+
   // تشفير كلمة السر أحادي الاتجاه بـ SHA-256
   async function hashPassword(plainText) {
     const clean = String(plainText || "");
@@ -969,7 +974,6 @@
       return "sha256:" + hex;
     }
 
-    // بديل احتياطي فقط إذا فُتح في سياق غير آمن لا يدعم Web Crypto API
     let h1 = 0x811c9dc5;
     for (let i = 0; i < clean.length; i++) {
       h1 ^= clean.charCodeAt(i);
@@ -1193,20 +1197,20 @@
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
   const stateRef = ref(db, "homu_state");
-  
-window.recordHomuArchiveLog = async function (category, title, detail) {
-  try {
-    const newRef = push(ref(db, "homu_state/archive_logs"));
-    await set(newRef, {
-      category: category || "تغيير",
-      title: title || "",
-      detail: detail || "",
-      time: new Date().toLocaleString("ar-IQ"),
-      ts: Date.now()
-    });
-  } catch (_) {}
-};
-  
+
+  window.recordHomuArchiveLog = async function (category, title, detail) {
+    try {
+      const newRef = push(ref(db, "homu_state/archive_logs"));
+      await set(newRef, {
+        category: category || "تغيير",
+        title: title || "",
+        detail: detail || "",
+        time: new Date().toLocaleString("ar-IQ"),
+        ts: Date.now()
+      });
+    } catch (_) {}
+  };
+
   const INVITE_PASS = "قلب";
   const ADMIN_PASS = "#Homuadmin";
   const SESSION_KEY = "homu_member_session_v1";
@@ -1335,7 +1339,8 @@ window.recordHomuArchiveLog = async function (category, title, detail) {
     return `<span class="${cls}">الرتبة: ${escapeHtml(label)}</span>`;
   }
 
-  function renderLevelBox(xpVal) {
+  function renderLevelBox(xpVal, rank) {
+    if (isRankExemptFromLevels(rank)) return "";
     const st = calcLevelFromXp(xpVal);
     return `
       <span class="lvl-pill">لفل ${st.level} / ${st.maxLevel} • ${st.xp} XP</span>
@@ -1360,7 +1365,7 @@ window.recordHomuArchiveLog = async function (category, title, detail) {
             ${m.isAdmin ? `<span class="badge-admin">إداري</span>` : ""}
           </div>
           <div class="muted">${escapeHtml(m.bio || "لا توجد نبذة مضافة.")}</div>
-          ${renderLevelBox(m.xp || 0)}
+          ${renderLevelBox(m.xp || 0, m.rank)}
         </div>
       </div>
     `;
@@ -1397,11 +1402,13 @@ window.recordHomuArchiveLog = async function (category, title, detail) {
     const prevChecked = new Set(
       Array.from(picker.querySelectorAll("input[type='checkbox']:checked")).map((cb) => cb.value)
     );
-    if (!membersEntries.length) {
+    // استبعاد القائد العام/المؤسس من قائمة تكليف المهام
+    const eligibleEntries = membersEntries.filter(([, m]) => !isRankExemptFromLevels(m.rank));
+    if (!eligibleEntries.length) {
       picker.innerHTML = `<span class="muted">لا يوجد أعضاء متاحون للاختيار.</span>`;
       return;
     }
-    picker.innerHTML = membersEntries.map(([id, m]) => `
+    picker.innerHTML = eligibleEntries.map(([id, m]) => `
       <label class="rank-check-item">
         <input type="checkbox" class="mission-member-opt" value="${escapeHtml(id)}" ${prevChecked.has(id) ? "checked" : ""} />
         <span>${escapeHtml(m.name)} (${escapeHtml(normalizeHomuRank(m.rank))})</span>
@@ -1411,6 +1418,10 @@ window.recordHomuArchiveLog = async function (category, title, detail) {
 
   function isMissionVisibleToMember(ms, member) {
     if (!member) return false;
+    // القائد العام/المؤسس معفي من نظام المهام والمستويات
+    if (isRankExemptFromLevels(member.rank)) {
+      return false;
+    }
     const status = ms.status || "open";
     if (status === "pending_review" || status === "completed") {
       return false;
@@ -1587,8 +1598,12 @@ window.recordHomuArchiveLog = async function (category, title, detail) {
     const pendingCntEl = document.getElementById("pendingMissionsCount");
 
     if (current) {
-      const st = calcLevelFromXp(current.xp || 0);
-      sumEl.innerHTML = `حسابك: <strong style="color:var(--cream);">${escapeHtml(current.name)}</strong> — ${renderLevelBox(current.xp || 0)} <span class="muted">(${st.progressPct}% نحو اللفل التالي)</span>`;
+      if (isRankExemptFromLevels(current.rank)) {
+        sumEl.innerHTML = `حسابك: <strong style="color:var(--cream);">${escapeHtml(current.name)}</strong> — <span class="badge-admin">القائد العام/المؤسس (مستثنى من نظام المستويات والمهام)</span>`;
+      } else {
+        const st = calcLevelFromXp(current.xp || 0);
+        sumEl.innerHTML = `حسابك: <strong style="color:var(--cream);">${escapeHtml(current.name)}</strong> — ${renderLevelBox(current.xp || 0, current.rank)} <span class="muted">(${st.progressPct}% نحو اللفل التالي)</span>`;
+      }
     } else {
       sumEl.textContent = "سجّل دخولك بحسابك لاستلام المهام وإرسال تقارير الإتمام للإدارة.";
     }
@@ -1680,12 +1695,13 @@ window.recordHomuArchiveLog = async function (category, title, detail) {
       const squadBadge = sqLabel ? `<span class="badge-squad">${escapeHtml(sqLabel)}</span>` : "";
       const adminBadge = current.isAdmin ? `<span class="badge-admin">إداري</span>` : "";
       const st = calcLevelFromXp(current.xp || 0);
+      const lvlBadge = isRankExemptFromLevels(current.rank) ? "" : `<span class="lvl-pill">لفل ${st.level}</span>`;
       userBar.innerHTML = `
         ${renderAvatarHtml(current.avatar, current.name, "avatar-sm")}
         <strong>${escapeHtml(current.name)}</strong>
         ${renderRankBadge(current.rank)}
         ${squadBadge}
-        <span class="lvl-pill">لفل ${st.level}</span>
+        ${lvlBadge}
         ${titleBadge}
         ${adminBadge}
         <button class="btn-sec" style="padding:4px 9px;" onclick="logoutMember()">خروج</button>
@@ -1722,7 +1738,8 @@ window.recordHomuArchiveLog = async function (category, title, detail) {
     if (current) {
       const t = current.title ? ` (${current.title})` : "";
       const st = calcLevelFromXp(current.xp || 0);
-      chatHint.innerHTML = `تتحدث بصفتك: <strong style="color:var(--cream);">${escapeHtml(current.name)}${escapeHtml(t)}</strong> — ${renderRankBadge(current.rank)} <span class="lvl-pill">لفل ${st.level}</span>`;
+      const chatLvlBadge = isRankExemptFromLevels(current.rank) ? "" : `<span class="lvl-pill">لفل ${st.level}</span>`;
+      chatHint.innerHTML = `تتحدث بصفتك: <strong style="color:var(--cream);">${escapeHtml(current.name)}${escapeHtml(t)}</strong> — ${renderRankBadge(current.rank)} ${chatLvlBadge}`;
       chatInput.disabled = false;
     } else {
       chatHint.textContent = "يجب تسجيل الدخول بحسابك المعتمد أولاً للكتابة في الدردشة.";
@@ -1734,15 +1751,17 @@ window.recordHomuArchiveLog = async function (category, title, detail) {
     chatBox.innerHTML = chatEntries.length ? chatEntries.map(([id, c]) => {
       const senderMember = c.authorId && appState.members ? appState.members[c.authorId] : null;
       const avatarSrc = (senderMember && senderMember.avatar) || c.authorAvatar || "";
+      const senderRank = (senderMember && senderMember.rank) || c.authorRank;
       const senderXp = senderMember ? (senderMember.xp || 0) : (c.authorXp || 0);
       const st = calcLevelFromXp(senderXp);
+      const msgLvlBadge = isRankExemptFromLevels(senderRank) ? "" : `<span class="lvl-pill">لفل ${st.level}</span>`;
       return `
         <div class="msg">
           <div class="msg-meta">
             ${renderAvatarHtml(avatarSrc, c.authorName, "avatar-sm")}
             <strong style="color:var(--cream);">${escapeHtml(c.authorName)}</strong>
-            ${renderRankBadge(c.authorRank)}
-            <span class="lvl-pill">لفل ${st.level}</span>
+            ${renderRankBadge(senderRank)}
+            ${msgLvlBadge}
             ${c.authorTitle ? `<span class="badge-title">${escapeHtml(c.authorTitle)}</span>` : ""}
             <span>• ${escapeHtml(c.time || "")}</span>
             ${isAdmin ? `<button class="btn-del" style="padding:2px 7px; font-size:0.75rem;" onclick="deleteItem('chat','${id}')">حذف</button>` : ""}
@@ -1839,14 +1858,29 @@ window.recordHomuArchiveLog = async function (category, title, detail) {
     });
 
     document.getElementById("adminMembersList").innerHTML = sortedAdminMembers.length ? sortedAdminMembers.map(([id, m]) => {
+      const exempt = isRankExemptFromLevels(m.rank);
       const st = calcLevelFromXp(m.xp || 0);
+      const headerLvlHtml = exempt
+        ? `<span class="badge-admin">خارج نظام المستويات</span>`
+        : `<span class="lvl-pill">لفل ${st.level} / ${MAX_LEVEL} • ${st.xp} XP</span>`;
+      const xpInputHtml = exempt
+        ? `<div>
+            <label>نظام المستويات</label>
+            <input type="text" value="القائد العام مستثنى من اللفلات والـ XP" disabled />
+            <input type="hidden" id="admXp_${id}" value="0" />
+          </div>`
+        : `<div>
+            <label>مجموع نقاط الـ XP (الحد الأقصى لفل 75)</label>
+            <input type="number" id="admXp_${id}" min="0" max="${xpRequiredForLevel(MAX_LEVEL)}" value="${st.xp}" />
+          </div>`;
+
       return `
         <div class="member-item">
           <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
             ${renderAvatarHtml(m.avatar, m.name, "avatar-md")}
             <div>
               <strong>${escapeHtml(m.name)}</strong>
-              <span class="lvl-pill">لفل ${st.level} / ${MAX_LEVEL} • ${st.xp} XP</span>
+              ${headerLvlHtml}
               <div class="muted" style="font-size:0.78rem;">${escapeHtml(m.contact || "")}</div>
             </div>
           </div>
@@ -1875,10 +1909,7 @@ window.recordHomuArchiveLog = async function (category, title, detail) {
               <label>الكنية / اللقب (صلاحية الإدارة)</label>
               <input type="text" id="admTitle_${id}" value="${escapeHtml(m.title || "")}" placeholder="مثال: صقر بغداد" />
             </div>
-            <div>
-              <label>مجموع نقاط الـ XP (الحد الأقصى لفل 75)</label>
-              <input type="number" id="admXp_${id}" min="0" max="${xpRequiredForLevel(MAX_LEVEL)}" value="${st.xp}" />
-            </div>
+            ${xpInputHtml}
           </div>
           <div class="grid-2">
             <div>
@@ -2076,6 +2107,7 @@ window.recordHomuArchiveLog = async function (category, title, detail) {
       isAdmin: false
     });
     await remove(ref(db, `homu_state/pending/${id}`));
+    window.recordHomuArchiveLog?.("الأعضاء", "اعتماد عضو جديد", `تم اعتماد ${p.name} برتبة ${rank}`);
     notify(`تم اعتماد العضو ${p.name} برتبة (${rank}).`);
   };
 
@@ -2089,7 +2121,9 @@ window.recordHomuArchiveLog = async function (category, title, detail) {
     const newRawPass = document.getElementById(`admPass_${id}`)?.value.trim() || "";
     const password = newRawPass ? await hashPassword(newRawPass) : ((existing && existing.password) || "");
     const maxXp = xpRequiredForLevel(MAX_LEVEL);
-    const xp = Math.max(0, Math.min(maxXp, Number(document.getElementById(`admXp_${id}`)?.value) || 0));
+    const xp = isRankExemptFromLevels(rank)
+      ? 0
+      : Math.max(0, Math.min(maxXp, Number(document.getElementById(`admXp_${id}`)?.value) || 0));
     const isAdmin = Boolean(document.getElementById(`admIsAdmin_${id}`)?.checked);
 
     if ((rank === "قائد فرقة" || rank === "نائب قائد فرقة") && !HOMU_SQUADS.includes(squad)) {
@@ -2099,7 +2133,8 @@ window.recordHomuArchiveLog = async function (category, title, detail) {
 
     await update(ref(db, `homu_state/members/${id}`), { name, contact, rank, squad, title, password, xp, isAdmin });
     document.getElementById(`admPass_${id}`).value = "";
-    notify(`تم تحديث بيانات العضو ورتبته (${rank}) ولفله.`);
+    window.recordHomuArchiveLog?.("التغييرات", "تحديث بيانات عضو", `تحديث ${name} — الرتبة: ${rank}`);
+    notify(`تم تحديث بيانات العضو ورتبته (${rank}).`);
   };
 
   window.addMission = async (e) => {
@@ -2151,6 +2186,10 @@ window.recordHomuArchiveLog = async function (category, title, detail) {
       notify("سجّل دخولك أولاً لاستلام المهمة.", false);
       return;
     }
+    if (isRankExemptFromLevels(current.rank)) {
+      notify("القائد العام مستثنى من نظام المهام والمستويات.", false);
+      return;
+    }
     const ms = appState.missions && appState.missions[missionId];
     if (!ms || ms.status !== "open" || !isMissionVisibleToMember(ms, current)) return;
     await update(ref(db, `homu_state/missions/${missionId}`), {
@@ -2163,7 +2202,7 @@ window.recordHomuArchiveLog = async function (category, title, detail) {
 
   window.submitMissionProof = async (missionId) => {
     const current = getCurrentMember();
-    if (!current) return;
+    if (!current || isRankExemptFromLevels(current.rank)) return;
     const ms = appState.missions && appState.missions[missionId];
     if (!ms || ms.claimedBy !== current.id) return;
     const proof = (document.getElementById(`proof_${missionId}`)?.value || "").trim() || "تم الإنجاز";
@@ -2183,15 +2222,23 @@ window.recordHomuArchiveLog = async function (category, title, detail) {
     const maxXp = xpRequiredForLevel(MAX_LEVEL);
 
     if (memberId && appState.members && appState.members[memberId]) {
-      const currentXp = Math.max(0, Number(appState.members[memberId].xp) || 0);
-      const nextXp = Math.min(maxXp, currentXp + rewardXp);
-      await update(ref(db, `homu_state/members/${memberId}`), { xp: nextXp });
+      const targetMember = appState.members[memberId];
+      if (!isRankExemptFromLevels(targetMember.rank)) {
+        const currentXp = Math.max(0, Number(targetMember.xp) || 0);
+        const nextXp = Math.min(maxXp, currentXp + rewardXp);
+        await update(ref(db, `homu_state/members/${memberId}`), { xp: nextXp });
+      }
     }
     await update(ref(db, `homu_state/missions/${missionId}`), { status: "completed" });
+    window.recordHomuArchiveLog?.("المهام", "إتمام مهمة", `${ms.title} — المنفذ: ${ms.claimedByName || ""} (+${rewardXp} XP)`);
     notify(`تم تأكيد المهمة ومنح +${rewardXp} XP.`);
   };
 
   window.deleteItem = async (area, id) => {
+    if (area === "missions") {
+      const msTitle = appState.missions?.[id]?.title || id;
+      window.recordHomuArchiveLog?.("المهام", "سحب مهمة", `تم سحب المهمة: ${msTitle}`);
+    }
     await remove(ref(db, `homu_state/${area}/${id}`));
     notify("تم الحذف / السحب.");
   };
