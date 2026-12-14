@@ -1,0 +1,98 @@
+<!-- auth.html -->
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الدخول والانضمام | Homu</title>
+  <link rel="stylesheet" href="./homu-style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand-wrap">
+      <button type="button" id="menuToggleBtn" class="menu-toggle-btn">☰ قائمة Homu</button>
+      <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
+      <div class="brand-title"><h1>الدخول وطلب الانضمام</h1><small>Homunculus Baghdad</small></div>
+    </div>
+    <div class="user-bar" id="userBar"></div>
+  </header>
+  <main>
+    <div id="notice" class="status-banner"></div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>تسجيل الدخول</h3>
+        <form id="loginForm">
+          <label>البريد أو الرقم</label><input type="text" id="loginContact" required />
+          <label>كلمة السر</label><input type="password" id="loginPass" required />
+          <button type="submit" class="btn">دخول</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3>طلب انضمام</h3>
+        <form id="regForm">
+          <label>الاسم</label><input type="text" id="regName" required />
+          <label>البريد أو الرقم</label><input type="text" id="regContact" required />
+          <label>كلمة السر</label><input type="password" id="regPass" required />
+          <label>نبذة</label><textarea id="regBio" rows="2"></textarea>
+          <label>رمز الانضمام</label><input type="password" id="regInvite" required />
+          <button type="submit" class="btn">إرسال الطلب</button>
+        </form>
+      </div>
+    </div>
+  </main>
+  <script type="module">
+    import {
+      db, stateRef, ref, push, set, update, onValue, INVITE_PASS, ADMIN_LOCAL_KEY,
+      normContact, hashPassword, matchesStoredPassword, saveSession,
+      resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell
+    } from "./homu-core.js";
+
+    let stateData = {};
+    function notify(msg, ok = true) {
+      const el = document.getElementById("notice");
+      el.textContent = msg;
+      el.className = "status-banner show " + (ok ? "status-ok" : "status-err");
+      setTimeout(() => { el.className = "status-banner"; }, 3500);
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const contact = normContact(document.getElementById("loginContact").value);
+      const raw = document.getElementById("loginPass").value.trim();
+      const h = await hashPassword(raw);
+      const found = Object.entries(stateData.members || {}).find(
+        ([, m]) => normContact(m.contact) === contact && matchesStoredPassword(m.password, raw, h)
+      );
+      if (!found) return notify("بيانات الدخول غير صحيحة.", false);
+      const [id, m] = found;
+      const finalHash = m.password === h ? m.password : h;
+      if (finalHash !== m.password) await update(ref(db, `homu_state/members/${id}`), { password: finalHash });
+      saveSession(id, m.contact, finalHash);
+      if (m.isAdmin) localStorage.setItem(ADMIN_LOCAL_KEY, "1");
+      notify(`أهلاً بك يا ${m.name}`);
+      mountDrawerAndShell({ activePage: "auth", currentMember: { id, ...m, password: finalHash }, isAdmin: resolveAdminAccess(m) });
+    });
+
+    document.getElementById("regForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (document.getElementById("regInvite").value.trim() !== INVITE_PASS) return notify("رمز الانضمام غير صحيح.", false);
+      const passwordHash = await hashPassword(document.getElementById("regPass").value.trim());
+      await set(push(ref(db, "homu_state/pending")), {
+        name: document.getElementById("regName").value.trim(),
+        contact: normContact(document.getElementById("regContact").value),
+        password: passwordHash,
+        bio: document.getElementById("regBio").value.trim(),
+        createdAt: new Date().toLocaleString("ar-IQ")
+      });
+      e.target.reset();
+      notify("تم إرسال طلب الانضمام.");
+    });
+
+    onValue(stateRef, (s) => {
+      stateData = s.val() || {};
+      const c = resolveCurrentMember(stateData.members || {});
+      mountDrawerAndShell({ activePage: "auth", currentMember: c, isAdmin: resolveAdminAccess(c) });
+    });
+  </script>
+</body>
+</html>
