@@ -192,6 +192,27 @@
       border-radius: 999px;
       font-size: 0.78rem;
     }
+    .meetup-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .meetup-filter-btn {
+      background: rgba(24, 24, 29, 0.88);
+      color: #cfd4dc;
+      border: 1px solid rgba(207, 212, 220, 0.25);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .meetup-filter-btn.active {
+      background: rgba(142, 36, 40, 0.45);
+      border-color: #d44247;
+      color: #fff3f4;
+      font-weight: 700;
+    }
     .meetup-card {
       background: rgba(19, 19, 23, 0.88);
       border: 1px solid rgba(207, 212, 220, 0.22);
@@ -201,6 +222,58 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+    }
+    .meetup-card.urgent-soon {
+      border-color: rgba(212, 66, 71, 0.75);
+      border-top: 3px solid #d44247;
+      box-shadow: 0 0 18px rgba(184, 51, 56, 0.24);
+    }
+    .pill-urgent {
+      background: rgba(184, 51, 56, 0.28);
+      border: 1px solid #d44247;
+      color: #ffbec1;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+    }
+    .pill-rank-match {
+      background: rgba(207, 212, 220, 0.16);
+      border: 1px solid rgba(207, 212, 220, 0.55);
+      color: #eef2f7;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+    }
+    .rsvp-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(207, 212, 220, 0.14);
+    }
+    .rsvp-btn {
+      background: rgba(30, 30, 36, 0.9);
+      color: #dce1e8;
+      border: 1px solid rgba(207, 212, 220, 0.25);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+    .rsvp-btn.active-going {
+      background: rgba(55, 125, 87, 0.35);
+      border-color: #4ea876;
+      color: #b8f0d0;
+      font-weight: 700;
+    }
+    .rsvp-btn.active-declined {
+      background: rgba(142, 36, 40, 0.35);
+      border-color: #d44247;
+      color: #ffc2c5;
+      font-weight: 700;
     }
 
     .grid-2 {
@@ -449,7 +522,12 @@
         </div>
 
         <div style="margin-bottom:20px;">
-          <h3 style="margin:0 0 10px;color:#e6eaf2;font-size:1.05rem;">مواعيد اللقاءات المجدولة</h3>
+          <h3 style="margin:0 0 8px;color:#e6eaf2;font-size:1.05rem;">مواعيد اللقاءات المجدولة</h3>
+          <div class="meetup-filter-bar" id="meetupFilterBar">
+            <button type="button" class="meetup-filter-btn active" data-filter="all">الكل</button>
+            <button type="button" class="meetup-filter-btn" data-filter="my_rank">المشملة رتبتي</button>
+            <button type="button" class="meetup-filter-btn" data-filter="soon_24h">خلال 24 ساعة</button>
+          </div>
           <div id="homuMeetupsList" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:14px;"></div>
         </div>
 
@@ -695,6 +773,29 @@
     }
     return null;
   }
+
+  window.getHomuActiveUserInfo = function () {
+    const m = getCurrentMember();
+    if (m) {
+      return {
+        id: m.id,
+        name: m.name || "عضو",
+        rank: (m.rank || "عضو").trim(),
+        isAdmin: Boolean(m.isAdmin) || localStorage.getItem(ADMIN_LOCAL_KEY) === "1"
+      };
+    }
+    const sess = getSavedSession();
+    return {
+      id: sess && sess.memberId ? sess.memberId : "guest_" + (localStorage.getItem("homu_guest_id_v1") || (() => {
+        const gid = Math.random().toString(36).slice(2, 10);
+        localStorage.setItem("homu_guest_id_v1", gid);
+        return gid;
+      })()),
+      name: "زائر",
+      rank: "",
+      isAdmin: localStorage.getItem(ADMIN_LOCAL_KEY) === "1"
+    };
+  };
 
   function hasAdminAccess() {
     const current = getCurrentMember();
@@ -1131,17 +1232,29 @@
 
 <script>
 (function initHomuMeetupsPlanner() {
-  const MEET_DB_URL = "https://homu-1f92a-default-rtdb.europe-west1.firebasedatabase.app/meetups.json";
-  const LOCAL_KEY = "homu_planned_meetups_v1";
+  const MEET_DB_BASE = "https://homu-1f92a-default-rtdb.europe-west1.firebasedatabase.app/meetups";
+  const MEET_DB_URL = MEET_DB_BASE + ".json";
+  const LOCAL_KEY = "homu_planned_meetups_v2";
   const SESSION_KEY = "homu_member_session_v1";
   const ADMIN_LOCAL_KEY = "homu_admin_unlocked_v1";
 
   const form = document.getElementById("homuMeetupForm");
   const listEl = document.getElementById("homuMeetupsList");
+  const filterBar = document.getElementById("meetupFilterBar");
   if (!form || !listEl) return;
 
+  let activeFilter = "all";
+
+  function getUserCtx() {
+    if (typeof window.getHomuActiveUserInfo === "function") {
+      return window.getHomuActiveUserInfo();
+    }
+    return { id: "guest", name: "زائر", rank: "", isAdmin: localStorage.getItem(ADMIN_LOCAL_KEY) === "1" };
+  }
+
   function canManageMeetups() {
-    if (localStorage.getItem(ADMIN_LOCAL_KEY) === "1") return true;
+    const ctx = getUserCtx();
+    if (ctx.isAdmin || localStorage.getItem(ADMIN_LOCAL_KEY) === "1") return true;
     try {
       const sess = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
       if (!sess) return false;
@@ -1185,43 +1298,138 @@
     });
   }
 
+  function isWithin24Hours(val) {
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return false;
+    const diffMs = d.getTime() - Date.now();
+    return diffMs >= 0 && diffMs <= 24 * 60 * 60 * 1000;
+  }
+
+  function isRankMatched(ranksText, userRank) {
+    const r = String(userRank || "").trim().toLowerCase();
+    const target = String(ranksText || "").trim().toLowerCase();
+    if (!r || !target) return false;
+    if (target.includes("الكل") || target.includes("جميع") || target.includes("الاعضاء") || target.includes("الأعضاء")) {
+      return true;
+    }
+    return target.includes(r);
+  }
+
+  function getRsvpStats(rsvpObj, userId) {
+    const entries = Object.entries(rsvpObj && typeof rsvpObj === "object" ? rsvpObj : {});
+    let going = 0;
+    let declined = 0;
+    let myStatus = "";
+    for (const [uid, info] of entries) {
+      const st = info && info.status;
+      if (st === "going") going++;
+      else if (st === "declined") declined++;
+      if (uid === userId) myStatus = st || "";
+    }
+    return { going, declined, myStatus };
+  }
+
   function renderMeetups(items) {
     const allowed = canManageMeetups();
+    const ctx = getUserCtx();
 
-    if (!items.length) {
+    const filtered = (items || []).filter((m) => {
+      if (activeFilter === "soon_24h") return isWithin24Hours(m.time);
+      if (activeFilter === "my_rank") return isRankMatched(m.ranks, ctx.rank);
+      return true;
+    });
+
+    if (!filtered.length) {
       listEl.innerHTML = `
         <div style="grid-column:1 / -1;background:rgba(20,20,24,0.82);border:1px dashed rgba(207,212,220,0.25);border-radius:10px;padding:16px;text-align:center;color:#b4bac4;">
-          لا توجد مواعيد لقاء مجدولة حالياً.
+          لا توجد مواعيد لقاء مطابقة للعرض حالياً.
         </div>
       `;
       return;
     }
 
-    listEl.innerHTML = items.map((m) => `
-      <div class="meetup-card">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-          <strong style="color:#e6eaf0;font-size:1rem;">${escapeHtml(m.place)}</strong>
-          ${allowed ? `<button type="button" data-del-id="${escapeHtml(m.id)}" style="
-            background:rgba(142,36,40,0.26);
-            color:#f2a7ab;
-            border:1px solid rgba(196,59,64,0.55);
-            border-radius:6px;
-            padding:3px 8px;
-            font-size:0.75rem;
-            cursor:pointer;
-          ">حذف</button>` : ""}
+    listEl.innerHTML = filtered.map((m) => {
+      const soon = isWithin24Hours(m.time);
+      const matched = isRankMatched(m.ranks, ctx.rank);
+      const rsvp = getRsvpStats(m.rsvp, ctx.id);
+
+      return `
+        <div class="meetup-card ${soon ? "urgent-soon" : ""}">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+              <strong style="color:#e6eaf0;font-size:1rem;">${escapeHtml(m.place)}</strong>
+              ${soon ? `<span class="pill-urgent">خلال 24 ساعة</span>` : ""}
+              ${matched ? `<span class="pill-rank-match">يشمل رتبتك</span>` : ""}
+            </div>
+            ${allowed ? `<button type="button" data-del-id="${escapeHtml(m.id)}" style="
+              background:rgba(142,36,40,0.26);
+              color:#f2a7ab;
+              border:1px solid rgba(196,59,64,0.55);
+              border-radius:6px;
+              padding:3px 8px;
+              font-size:0.75rem;
+              cursor:pointer;
+            ">حذف</button>` : ""}
+          </div>
+          <div style="font-size:0.84rem;color:#c9d0d9;">
+            <span style="color:#d95358;">الوقت:</span> ${escapeHtml(formatDateTime(m.time))}
+          </div>
+          <div style="font-size:0.84rem;color:#c9d0d9;">
+            <span style="color:#d95358;">المدعوون (حسب الرتبة):</span> ${escapeHtml(m.ranks)}
+          </div>
+          <div style="font-size:0.86rem;color:#eef1f6;line-height:1.5;border-top:1px solid rgba(207,212,220,0.14);padding-top:8px;">
+            <span style="color:#cfd4dc;font-weight:700;">الهدف:</span> ${escapeHtml(m.goal)}
+          </div>
+          <div class="rsvp-row">
+            <button type="button" class="rsvp-btn ${rsvp.myStatus === "going" ? "active-going" : ""}" data-rsvp-id="${escapeHtml(m.id)}" data-rsvp-status="going">
+              سجّل حضوري (${rsvp.going})
+            </button>
+            <button type="button" class="rsvp-btn ${rsvp.myStatus === "declined" ? "active-declined" : ""}" data-rsvp-id="${escapeHtml(m.id)}" data-rsvp-status="declined">
+              معتذر (${rsvp.declined})
+            </button>
+          </div>
         </div>
-        <div style="font-size:0.84rem;color:#c9d0d9;">
-          <span style="color:#d95358;">الوقت:</span> ${escapeHtml(formatDateTime(m.time))}
-        </div>
-        <div style="font-size:0.84rem;color:#c9d0d9;">
-          <span style="color:#d95358;">المدعوون (حسب الرتبة):</span> ${escapeHtml(m.ranks)}
-        </div>
-        <div style="font-size:0.86rem;color:#eef1f6;line-height:1.5;border-top:1px solid rgba(207,212,220,0.14);padding-top:8px;">
-          <span style="color:#cfd4dc;font-weight:700;">الهدف:</span> ${escapeHtml(m.goal)}
-        </div>
-      </div>
-    `).join("");
+      `;
+    }).join("");
+
+    listEl.querySelectorAll("[data-rsvp-id]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const meetId = btn.getAttribute("data-rsvp-id");
+        const status = btn.getAttribute("data-rsvp-status");
+        const user = getUserCtx();
+        const currentList = loadLocal();
+        const nextList = currentList.map((item) => {
+          if (item.id !== meetId) return item;
+          const prevMap = Object.assign({}, item.rsvp || {});
+          const prevStatus = prevMap[user.id] && prevMap[user.id].status;
+          if (prevStatus === status) {
+            delete prevMap[user.id];
+          } else {
+            prevMap[user.id] = {
+              name: user.name,
+              rank: user.rank,
+              status: status,
+              updatedAt: Date.now()
+            };
+          }
+          return Object.assign({}, item, { rsvp: prevMap });
+        });
+
+        saveLocal(nextList);
+        renderMeetups(nextList);
+
+        const targetItem = nextList.find((x) => x.id === meetId);
+        if (targetItem) {
+          try {
+            await fetch(`${MEET_DB_BASE}/${encodeURIComponent(meetId)}/rsvp.json`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(targetItem.rsvp || {})
+            });
+          } catch (_) {}
+        }
+      });
+    });
 
     if (allowed) {
       listEl.querySelectorAll("[data-del-id]").forEach((btn) => {
@@ -1232,7 +1440,7 @@
           saveLocal(next);
           renderMeetups(next);
           try {
-            await fetch(`https://homu-1f92a-default-rtdb.europe-west1.firebasedatabase.app/meetups/${encodeURIComponent(id)}.json`, {
+            await fetch(`${MEET_DB_BASE}/${encodeURIComponent(id)}.json`, {
               method: "DELETE"
             });
           } catch (_) {}
@@ -1255,12 +1463,24 @@
         time: val.time || "",
         ranks: val.ranks || "",
         goal: val.goal || "",
+        rsvp: val.rsvp || {},
         createdAt: val.createdAt || 0
       })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
       saveLocal(remoteList);
       renderMeetups(remoteList);
     } catch (_) {}
+  }
+
+  if (filterBar) {
+    filterBar.querySelectorAll("[data-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.getAttribute("data-filter") || "all";
+        filterBar.querySelectorAll("[data-filter]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderMeetups(loadLocal());
+      });
+    });
   }
 
   form.addEventListener("submit", async (e) => {
@@ -1277,14 +1497,14 @@
     if (!place || !time || !ranks || !goal) return;
 
     const id = "meet_" + Date.now();
-    const item = { id, place, time, ranks, goal, createdAt: Date.now() };
+    const item = { id, place, time, ranks, goal, rsvp: {}, createdAt: Date.now() };
     const updated = [item, ...loadLocal()];
     saveLocal(updated);
     renderMeetups(updated);
     form.reset();
 
     try {
-      await fetch(`https://homu-1f92a-default-rtdb.europe-west1.firebasedatabase.app/meetups/${encodeURIComponent(id)}.json`, {
+      await fetch(`${MEET_DB_BASE}/${encodeURIComponent(id)}.json`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(item)
@@ -1301,7 +1521,10 @@
 
   window.addEventListener("load", () => {
     syncFromFirebase();
-    setInterval(() => renderMeetups(loadLocal()), 1500);
+    setInterval(() => {
+      renderMeetups(loadLocal());
+      syncFromFirebase();
+    }, 15000);
   });
 })();
 </script>
@@ -1309,7 +1532,7 @@
 <script>
 (function initHomuAdminNotifications() {
   const DB_BASE = "https://homu-1f92a-default-rtdb.europe-west1.firebasedatabase.app";
-  const WATCH_PATHS = ["/news.json", "/announcements.json", "/posts.json", "/alerts.json", "/meetups.json"];
+  const WATCH_PATHS = ["/homu_state/news.json", "/announcements.json", "/posts.json", "/alerts.json", "/meetups.json"];
   const PREF_KEY = "homu_admin_notif_enabled_v1";
   const SEEN_KEY = "homu_seen_admin_items_v1";
 
