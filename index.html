@@ -775,8 +775,8 @@
             <input type="text" id="profContact" required />
           </div>
         </div>
-        <label>كلمة سر الحساب</label>
-        <input type="text" id="profPassword" required />
+        <label>كلمة سر جديدة (اتركها كما هي للإبقاء على كلمة السر الحالية المشفّرة)</label>
+        <input type="password" id="profPassword" placeholder="••••••••" />
         <label>النبذة التعريفية</label>
         <textarea id="profBio" rows="3" placeholder="اكتب نبذة عنك..."></textarea>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -953,6 +953,29 @@
   const HOMU_SQUADS = ["1", "2", "3", "4"];
   const MAX_LEVEL = 75;
   const XP_PER_LEVEL_STEP = 120;
+
+  // تشفير كلمة السر أحادي الاتجاه بـ SHA-256
+  async function hashPassword(plainText) {
+    const clean = String(plainText || "");
+    if (!clean) return "";
+    if (clean.startsWith("sha256:")) return clean;
+
+    if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+      const data = new TextEncoder().encode(clean);
+      const hashBuffer = await window.crypto.subtle.digest("SHA-256", data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const hex = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+      return "sha256:" + hex;
+    }
+
+    // بديل احتياطي فقط إذا فُتح في سياق غير آمن لا يدعم Web Crypto API
+    let h1 = 0x811c9dc5;
+    for (let i = 0; i < clean.length; i++) {
+      h1 ^= clean.charCodeAt(i);
+      h1 = Math.imul(h1, 0x01000193);
+    }
+    return "fnv1a:" + (h1 >>> 0).toString(16).padStart(8, "0");
+  }
 
   function formatSquadLabel(squad) {
     const s = String(squad || "").trim();
@@ -1211,8 +1234,12 @@
     }
   }
 
-  function saveSession(memberId, contact, password) {
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ memberId, contact: normContact(contact), password }));
+  function saveSession(memberId, contact, passwordHash) {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({
+      memberId,
+      contact: normContact(contact),
+      passwordHash
+    }));
   }
 
   function clearSession() {
@@ -1220,15 +1247,24 @@
     localStorage.removeItem(ADMIN_LOCAL_KEY);
   }
 
+  function matchesStoredPassword(storedPass, inputPlain, inputHash) {
+    if (!storedPass) return false;
+    if (storedPass === inputHash) return true;
+    if (!storedPass.startsWith("sha256:") && !storedPass.startsWith("fnv1a:") && storedPass === inputPlain) {
+      return true;
+    }
+    return false;
+  }
+
   function getCurrentMember() {
     const sess = getSavedSession();
     if (!sess || !appState.members) return null;
     const m = appState.members[sess.memberId];
-    if (m && normContact(m.contact) === sess.contact && m.password === sess.password) {
+    if (m && normContact(m.contact) === sess.contact && m.password === sess.passwordHash) {
       return { id: sess.memberId, ...m };
     }
     for (const [id, item] of Object.entries(appState.members)) {
-      if (normContact(item.contact) === sess.contact && item.password === sess.password) {
+      if (normContact(item.contact) === sess.contact && item.password === sess.passwordHash) {
         saveSession(id, item.contact, item.password);
         return { id, ...item };
       }
@@ -1359,11 +1395,9 @@
     `).join("");
   }
 
-  // تحديد هل يرى العضو المهمة الحالية
   function isMissionVisibleToMember(ms, member) {
     if (!member) return false;
     const status = ms.status || "open";
-    // تختفي المهمة بعد إكمالها وإرسال التقرير من المكلفين (بانتظار التأكيد أو مكتملة)
     if (status === "pending_review" || status === "completed") {
       return false;
     }
@@ -1547,7 +1581,6 @@
 
     const allMissionEntries = Object.entries(appState.missions || {}).reverse();
 
-    // تظهر في قائمة المهام للعضو فقط المهام الموجهة له وغير المكتملة/المرسلة للتأكيد؛ وللإدارة تظهر المهام النشطة مع زر سحبها
     const visibleMissions = allMissionEntries.filter(([, ms]) => {
       const status = ms.status || "open";
       if (status === "pending_review" || status === "completed") return false;
@@ -1748,7 +1781,7 @@
       document.getElementById("profSquadAndTitle").value = `${sqText} | ${titleText}`;
       document.getElementById("profName").value = current.name || "";
       document.getElementById("profContact").value = current.contact || "";
-      document.getElementById("profPassword").value = current.password || "";
+      document.getElementById("profPassword").value = "";
       document.getElementById("profBio").value = current.bio || "";
     } else {
       profOut.style.display = "block";
@@ -1835,8 +1868,8 @@
           </div>
           <div class="grid-2">
             <div>
-              <label>كلمة سر العضو</label>
-              <input type="text" id="admPass_${id}" value="${escapeHtml(m.password || "")}" />
+              <label>كلمة سر جديدة (اتركها فارغة للإبقاء على الحالية)</label>
+              <input type="password" id="admPass_${id}" value="" placeholder="••••••••" />
             </div>
             <div style="display:flex; align-items:center; gap:8px; padding-top:18px;">
               <input type="checkbox" id="admIsAdmin_${id}" ${m.isAdmin ? "checked" : ""} />
@@ -1903,7 +1936,7 @@
     e.preventDefault();
     const name = document.getElementById("regName").value.trim();
     const contact = normContact(document.getElementById("regContact").value);
-    const password = document.getElementById("regPassword").value.trim();
+    const rawPass = document.getElementById("regPassword").value.trim();
     const bio = document.getElementById("regBio").value.trim();
     const invite = document.getElementById("regInviteCode").value.trim();
 
@@ -1920,11 +1953,12 @@
       return;
     }
 
+    const passwordHash = await hashPassword(rawPass);
     const newRef = push(ref(db, "homu_state/pending"));
     await set(newRef, {
       name,
       contact,
-      password,
+      password: passwordHash,
       bio,
       avatar: regAvatarDataUrl || "",
       createdAt: new Date().toLocaleString("ar-IQ")
@@ -1936,13 +1970,14 @@
     notify("تم إرسال طلب الانضمام بنجاح. بعد قبول الإدارة يمكنك الدخول ببريدك/رقمك وكلمة سرك.");
   };
 
-  window.loginMember = (e) => {
+  window.loginMember = async (e) => {
     e.preventDefault();
     const contact = normContact(document.getElementById("loginContact").value);
-    const password = document.getElementById("loginPassword").value.trim();
+    const rawPass = document.getElementById("loginPassword").value.trim();
+    const inputHash = await hashPassword(rawPass);
 
     const found = Object.entries(appState.members || {}).find(
-      ([, m]) => normContact(m.contact) === contact && m.password === password
+      ([, m]) => normContact(m.contact) === contact && matchesStoredPassword(m.password, rawPass, inputHash)
     );
 
     if (!found) {
@@ -1951,8 +1986,14 @@
     }
 
     const [id, m] = found;
+    let finalHash = m.password;
+    if (finalHash !== inputHash) {
+      finalHash = inputHash;
+      await update(ref(db, `homu_state/members/${id}`), { password: finalHash });
+    }
+
     profAvatarDataUrl = null;
-    saveSession(id, m.contact, m.password);
+    saveSession(id, m.contact, finalHash);
     if (m.isAdmin) {
       localStorage.setItem(ADMIN_LOCAL_KEY, "1");
     }
@@ -1974,21 +2015,23 @@
     if (!current) return;
     const name = document.getElementById("profName").value.trim();
     const contact = normContact(document.getElementById("profContact").value);
-    const password = document.getElementById("profPassword").value.trim();
+    const newRawPass = document.getElementById("profPassword").value.trim();
     const bio = document.getElementById("profBio").value.trim();
     const nextAvatar = profAvatarDataUrl !== null ? profAvatarDataUrl : (current.avatar || "");
+    const nextPasswordHash = newRawPass ? await hashPassword(newRawPass) : current.password;
 
     await update(ref(db, `homu_state/members/${current.id}`), {
       name,
       contact,
-      password,
+      password: nextPasswordHash,
       bio,
       avatar: nextAvatar
     });
     profAvatarDataUrl = null;
     const fileInput = document.getElementById("profAvatarFile");
     if (fileInput) fileInput.value = "";
-    saveSession(current.id, contact, password);
+    document.getElementById("profPassword").value = "";
+    saveSession(current.id, contact, nextPasswordHash);
     notify("تم حفظ بيانات وصورة ملفك الشخصي.");
   };
 
@@ -2004,11 +2047,12 @@
       return;
     }
 
+    const hashedPass = await hashPassword(p.password || "");
     const newMemberRef = push(ref(db, "homu_state/members"));
     await set(newMemberRef, {
       name: p.name,
       contact: p.contact,
-      password: p.password,
+      password: hashedPass,
       bio: p.bio || "",
       avatar: p.avatar || "",
       rank,
@@ -2022,12 +2066,14 @@
   };
 
   window.adminUpdateMember = async (id) => {
+    const existing = appState.members && appState.members[id];
     const name = document.getElementById(`admName_${id}`)?.value.trim() || "";
     const contact = normContact(document.getElementById(`admContact_${id}`)?.value || "");
     const rank = normalizeHomuRank(document.getElementById(`admRank_${id}`)?.value || "عضو متدرب");
     const squad = (document.getElementById(`admSquad_${id}`)?.value || "").trim();
     const title = document.getElementById(`admTitle_${id}`)?.value.trim() || "";
-    const password = document.getElementById(`admPass_${id}`)?.value.trim() || "";
+    const newRawPass = document.getElementById(`admPass_${id}`)?.value.trim() || "";
+    const password = newRawPass ? await hashPassword(newRawPass) : ((existing && existing.password) || "");
     const maxXp = xpRequiredForLevel(MAX_LEVEL);
     const xp = Math.max(0, Math.min(maxXp, Number(document.getElementById(`admXp_${id}`)?.value) || 0));
     const isAdmin = Boolean(document.getElementById(`admIsAdmin_${id}`)?.checked);
@@ -2038,6 +2084,7 @@
     }
 
     await update(ref(db, `homu_state/members/${id}`), { name, contact, rank, squad, title, password, xp, isAdmin });
+    document.getElementById(`admPass_${id}`).value = "";
     notify(`تم تحديث بيانات العضو ورتبته (${rank}) ولفله.`);
   };
 
@@ -2106,7 +2153,6 @@
     const ms = appState.missions && appState.missions[missionId];
     if (!ms || ms.claimedBy !== current.id) return;
     const proof = (document.getElementById(`proof_${missionId}`)?.value || "").trim() || "تم الإنجاز";
-    // يتحول إلى pending_review فتختفي من قائمة المهام النشطة للأعضاء وتذهب للإدارة
     await update(ref(db, `homu_state/missions/${missionId}`), {
       status: "pending_review",
       proof
