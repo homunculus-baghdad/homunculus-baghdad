@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تاريخ هومو | Homu</title>
+  <link rel="stylesheet" href="./homu-style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand-wrap">
+      <button type="button" id="menuToggleBtn" class="menu-toggle-btn">☰ قائمة Homu</button>
+      <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
+      <div class="brand-title"><h1>سجل وتاريخ هومو</h1><small>Homunculus Baghdad</small></div>
+    </div>
+    <div class="user-bar" id="userBar"></div>
+  </header>
+  <main>
+    <div class="card">
+      <div id="histBox"></div>
+    </div>
+  </main>
+  <script type="module">
+    import { stateRef, onValue, escapeHtml, resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell } from "./homu-core.js";
+    onValue(stateRef, (s) => {
+      const data = s.val() || {};
+      const c = resolveCurrentMember(data.members || {});
+      mountDrawerAndShell({ activePage: "history", currentMember: c, isAdmin: resolveAdminAccess(c) });
+      const items = Object.values(data.history || {}).reverse();
+      document.getElementById("histBox").innerHTML = items.length ? items.map((h) => `
+        <div class="law-box">
+          <strong>${escapeHtml(h.title)}</strong> <span class="muted">• ${escapeHtml(h.date || "")}</span>
+          <p style="margin:6px 0 0; line-height:1.7;">${escapeHtml(h.body)}</p>
+        </div>
+      `).join("") : `<p class="muted">لا توجد تدوينات في التاريخ حالياً.</p>`;
+    });
+  </script>
+</body>
+</html>
