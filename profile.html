@@ -1,0 +1,85 @@
+<!-- profile.html -->
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ملفي الشخصي | Homu</title>
+  <link rel="stylesheet" href="./homu-style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand-wrap">
+      <button type="button" id="menuToggleBtn" class="menu-toggle-btn">☰ قائمة Homu</button>
+      <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
+      <div class="brand-title"><h1>ملفي الشخصي</h1><small>Homunculus Baghdad</small></div>
+    </div>
+    <div class="user-bar" id="userBar"></div>
+  </header>
+  <main>
+    <div id="notice" class="status-banner"></div>
+    <div class="card">
+      <div id="outBox" class="muted">سجّل دخولك أولاً من صفحة الدخول / الانضمام.</div>
+      <form id="pForm" style="display:none;">
+        <label>صورة شخصية</label>
+        <input type="file" id="avFile" accept="image/*" />
+        <label>الاسم</label><input type="text" id="pName" required />
+        <label>البريد أو الرقم</label><input type="text" id="pContact" required />
+        <label>كلمة سر جديدة (اختياري)</label><input type="password" id="pPass" />
+        <label>النبذة</label><textarea id="pBio" rows="3"></textarea>
+        <button type="submit" class="btn">حفظ</button>
+      </form>
+    </div>
+  </main>
+  <script type="module">
+    import {
+      db, stateRef, ref, update, onValue, normContact, hashPassword,
+      saveSession, compressAvatarFile, resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell
+    } from "./homu-core.js";
+
+    let stateData = {};
+    let avUrl = null;
+    function notify(msg) {
+      const el = document.getElementById("notice");
+      el.textContent = msg;
+      el.className = "status-banner show status-ok";
+      setTimeout(() => { el.className = "status-banner"; }, 3000);
+    }
+
+    document.getElementById("avFile").addEventListener("change", async (e) => {
+      const f = e.target.files?.[0];
+      if (f) avUrl = await compressAvatarFile(f);
+    });
+
+    document.getElementById("pForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const c = resolveCurrentMember(stateData.members || {});
+      if (!c) return;
+      const contact = normContact(document.getElementById("pContact").value);
+      const rawPass = document.getElementById("pPass").value.trim();
+      const password = rawPass ? await hashPassword(rawPass) : c.password;
+      await update(ref(db, `homu_state/members/${c.id}`), {
+        name: document.getElementById("pName").value.trim(),
+        contact, password,
+        bio: document.getElementById("pBio").value.trim(),
+        avatar: avUrl !== null ? avUrl : (c.avatar || "")
+      });
+      saveSession(c.id, contact, password);
+      notify("تم حفظ التعديلات.");
+    });
+
+    onValue(stateRef, (s) => {
+      stateData = s.val() || {};
+      const c = resolveCurrentMember(stateData.members || {});
+      mountDrawerAndShell({ activePage: "profile", currentMember: c, isAdmin: resolveAdminAccess(c) });
+      if (c) {
+        document.getElementById("outBox").style.display = "none";
+        document.getElementById("pForm").style.display = "block";
+        document.getElementById("pName").value = c.name || "";
+        document.getElementById("pContact").value = c.contact || "";
+        document.getElementById("pBio").value = c.bio || "";
+      }
+    });
+  </script>
+</body>
+</html>
