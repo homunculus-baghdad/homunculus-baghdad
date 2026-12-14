@@ -252,20 +252,32 @@
 
     const DEFAULT_RULES = [
       {
-        title: "1. احترام التسلسل الهرمي والقيادة",
-        body: "يُلتزم باحترام التسلسل الإداري المعتمد داخل كيان Homu: القيادة العليا، ثم قادة ونواب وأعضاء الفرق الأربعة، ثم الأعضاء المتدربين."
+        title: "القانون الأول: الأخوّة",
+        body: "من يحمل علامة هومو أخٌ لكل من يحملها. من يمسّ أحدنا يمسّنا جميعاً، ولا يُترك أحد وحده."
       },
       {
-        title: "2. الالتزام بالفرق والمهام والـ XP",
-        body: "تُنفَّذ المهام الموكلة بجدية وتُرسل تقارير الإنجاز بصدق لتأكيدها من الإدارة ومنح نقاط الخبرة (XP) وتطوير المستوى (0–75)، ويُستثنى القائد العام من نظام المستويات."
+        title: "القانون الثاني: التسلسل",
+        body: "القرار للقائد، ثم النائب، ثم قائد الفرقة، ثم نائبه. لا يتجاوز أحدٌ من فوقه، ولا يقفز أحدٌ فوق من تحته."
       },
       {
-        title: "3. حفظ السرية والانضباط في الدردشة واللقاءات",
-        body: "يُمنع تسريب أي نقاشات أو مواعيد لقاءات خاصة بالكيان، ويُحافظ على الاحترام والجدية داخل غرفة الدردشة وأيام التجمع."
+        title: "القانون الثالث: الكلمة الواحدة",
+        body: "الخلاف يُقال داخل الغرفة لا خارجها. بعد أن يُتخذ القرار يصبح قرار الجميع، ومن يعارضه أمام الصفوف يواجه الجميع."
       },
       {
-        title: "4. الأخوّة والوفاء داخل الكيان",
-        body: "الكيان قائم على الأخوّة الحقيقية والانضباط والوقوف مع الإخوة؛ وأي إخلال متكرر بالالتزام يخضع لمراجعة الإدارة."
+        title: "القانون الرابع: السرّ",
+        body: "ما يُقال في هومو يبقى في هومو. من يسرّب أخبارنا لأحد فقد نزع علامته بيده."
+      },
+      {
+        title: "القانون الخامس: الصدق",
+        body: "من أخطأ وجاء إلينا بنفسه عُوقب بعدل. من أخفى خطأه وانكشف عُوقب بضعفين."
+      },
+      {
+        title: "القانون السادس: المقاتل والضعيف",
+        body: "لا نمدّ يدنا على من لا يستطيع الدفاع عن نفسه. قوتنا لمن يقف أمامنا، لا لمن يقع تحتنا."
+      },
+      {
+        title: "القانون السابع: الاسم",
+        body: "اسم هومو لا يُستعمل لمصلحة شخصية. من يتكلم باسمنا يحمل مسؤوليتنا كلها."
       }
     ];
 
@@ -288,7 +300,6 @@
     function buildArchiveEntries(state) {
       const entries = [];
 
-      // 1. أرشيف المهمات المكتملة
       const missions = state.missions || {};
       for (const [id, m] of Object.entries(missions)) {
         if (m && m.status === "completed") {
@@ -305,7 +316,6 @@
         }
       }
 
-      // 2. تواريخ دخول الأعضاء المسجلين
       const members = state.members || {};
       for (const [id, mem] of Object.entries(members)) {
         if (mem) {
@@ -322,7 +332,6 @@
         }
       }
 
-      // 3. سجل التغييرات المسجلة لحظياً
       const logs = state.archive_logs || {};
       for (const [id, log] of Object.entries(logs)) {
         if (log) {
@@ -341,7 +350,6 @@
         }
       }
 
-      // 4. تدوينات تاريخ هومو
       const history = state.history || {};
       for (const [id, h] of Object.entries(history)) {
         if (h) {
@@ -358,11 +366,10 @@
         }
       }
 
-      // 5. قسم القوانين (يعرض القوانين الحالية مع رابط لصفحة القوانين المستقلة)
       const rulesEntries = Object.entries(state.rules || {});
       const ruleItems = rulesEntries.length
-        ? rulesEntries.map(([id, r]) => ({ id: "rule_" + id, title: r.title || "قانون", body: r.body || "", date: r.date || "دستور هومو" }))
-        : DEFAULT_RULES.map((r, i) => ({ id: "def_rule_" + i, title: r.title, body: r.body, date: "دستور هومو" }));
+        ? rulesEntries.map(([id, r]) => ({ id: "rule_" + id, title: r.title || "قانون", body: r.body || "", date: r.date || "ميثاق هومو" }))
+        : DEFAULT_RULES.map((r, i) => ({ id: "def_rule_" + i, title: r.title, body: r.body, date: "ميثاق هومو" }));
 
       for (const rl of ruleItems) {
         entries.push({
@@ -371,7 +378,7 @@
           badgeText: "قوانين هومو",
           badgeClass: "tag tag-rules",
           title: rl.title,
-          detail: `${rl.body} — (صفحة القوانين الكاملة: rules.html)`,
+          detail: rl.body,
           time: rl.date,
           sortKey: 90
         });
@@ -408,7 +415,7 @@
 
       const rulesBanner = activeFilter === "rules"
         ? `<div style="margin-bottom:12px; padding:10px 12px; background:var(--panel-2); border:1px solid var(--border); border-radius:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-             <span class="muted">عرض القوانين من الأرشيف — لفتح صفحة القوانين المستقلة وتعديل البنود:</span>
+             <span class="muted">قوانين كيان هومو السبعة — لفتح الصفحة الكاملة أو إضافة بنود:</span>
              <a href="./rules.html" style="text-decoration:none; background:var(--accent); color:#fff8f0; padding:6px 12px; border-radius:7px; font-size:0.84rem; font-weight:bold;">فتح صفحة القوانين</a>
            </div>`
         : "";
