@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>المهام واللفل | Homu</title>
+  <link rel="stylesheet" href="./homu-style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand-wrap">
+      <button type="button" id="menuToggleBtn" class="menu-toggle-btn">☰ قائمة Homu</button>
+      <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
+      <div class="brand-title"><h1>المهام ونظام اللفل (0–75)</h1><small>Homunculus Baghdad</small></div>
+    </div>
+    <div class="user-bar" id="userBar"></div>
+  </header>
+  <main>
+    <div id="notice" class="status-banner"></div>
+    <div class="card">
+      <p class="muted" id="sumBox">جاري التحميل...</p>
+      <div id="missionsBox"></div>
+    </div>
+  </main>
+  <script type="module">
+    import {
+      db, stateRef, ref, onValue, update, escapeHtml, normalizeHomuRank,
+      isRankExemptFromLevels, formatSquadLabel, calcLevelFromXp,
+      resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell
+    } from "./homu-core.js";
+
+    let stateData = {};
+    function notify(msg, ok = true) {
+      const el = document.getElementById("notice");
+      el.textContent = msg;
+      el.className = "status-banner show " + (ok ? "status-ok" : "status-err");
+      setTimeout(() => { el.className = "status-banner"; }, 3500);
+    }
+
+    function canSee(ms, member) {
+      if (!member || isRankExemptFromLevels(member.rank)) return false;
+      const st = ms.status || "open";
+      if (st === "pending_review" || st === "completed") return false;
+      const mode = ms.audienceMode || "all";
+      if (mode === "all") return true;
+      if (mode === "squad") {
+        const r = normalizeHomuRank(member.rank);
+        return Boolean(ms.targetSquad) && String(ms.targetSquad) === String(member.squad || "")
+          && (r === "قائد فرقة" || r === "نائب قائد فرقة" || r === "عضو فرقة");
+      }
+      if (mode === "selected_members") return (ms.selectedMemberIds || []).includes(member.id);
+      return false;
+    }
+
+    function render() {
+      const current = resolveCurrentMember(stateData.members || {});
+      const isAdmin = resolveAdminAccess(current);
+      mountDrawerAndShell({ activePage: "missions", currentMember: current, isAdmin });
+
+      const sum = document.getElementById("sumBox");
+      if (!current) sum.textContent = "سجّل دخولك لاستلام المهام وإرسال التقارير.";
+      else if (isRankExemptFromLevels(current.rank)) sum.textContent = `القائد العام (${current.name}) مستثنى من نظام المستويات والمهام.`;
+      else {
+        const st = calcLevelFromXp(current.xp || 0);
+        sum.textContent = `${current.name} — لفل ${st.level} / 75 (${st.xp} XP • ${st.tierTag})`;
+      }
+
+      const items = Object.entries(stateData.missions || {}).reverse().filter(([, ms]) => {
+        const st = ms.status || "open";
+        if (st === "pending_review" || st === "completed") return false;
+        return isAdmin || canSee(ms, current);
+      });
+
+      document.getElementById("missionsBox").innerHTML = items.length ? items.map(([id, ms]) => {
+        const mine = current && ms.claimedBy === current.id;
+        const st = ms.status || "open";
+        const okAct = !isAdmin && canSee(ms, current);
+        let act = "";
+        if (okAct && st === "open") act = `<button class="btn-ok" onclick="claimMs('${id}')">استلام المهمة</button>`;
+        else if (okAct && st === "claimed" && mine) act = `
+          <input type="text" id="pr_${id}" placeholder="اكتب تقرير الإنجاز..." style="margin:8px 0;" />
+          <button class="btn" onclick="sendPr('${id}')">إرسال التقرير</button>
+        `;
+        return `
+          <div class="law-box">
+            <strong>${escapeHtml(ms.title)}</strong> <span class="lvl-pill">+${Number(ms.xp) || 0} XP</span>
+            <p style="margin:6px 0;">${escapeHtml(ms.desc || "")}</p>
+            ${act}
+          </div>
+        `;
+      }).join("") : `<p class="muted">لا توجد مهام نشطة متاحة لك حالياً.</p>`;
+    }
+
+    window.claimMs = async (id) => {
+      const c = resolveCurrentMember(stateData.members || {});
+      if (!c || isRankExemptFromLevels(c.rank)) return;
+      await update(ref(db, `homu_state/missions/${id}`), { status: "claimed", claimedBy: c.id, claimedByName: c.name });
+      notify("تم استلام المهمة.");
+    };
+    window.sendPr = async (id) => {
+      const proof = (document.getElementById(`pr_${id}`)?.value || "").trim() || "تم الإنجاز";
+      await update(ref(db, `homu_state/missions/${id}`), { status: "pending_review", proof });
+      notify("تم إرسال التقرير للإدارة.");
+    };
+
+    onValue(stateRef, (s) => { stateData = s.val() || {}; render(); });
+  </script>
+</body>
+</html>
