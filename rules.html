@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>قوانين كيان هومو | Homunculus Baghdad</title>
+  <style>
+    :root {
+      --bg: #17100e;
+      --panel: #221714;
+      --panel-2: #2c1e1a;
+      --border: #432f28;
+      --accent: #8c4a32;
+      --accent-hover: #a6593d;
+      --cream: #efe4d8;
+      --gold: #cfa563;
+      --text: #f3ece4;
+      --muted: #b8a69a;
+      --ok: #4ea876;
+      --danger: #c95b4b;
+    }
+    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top, rgba(140, 74, 50, 0.16), transparent 55%),
+        #17100e;
+      color: var(--text);
+    }
+    header {
+      background: rgba(25, 17, 15, 0.96);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .emblem-img {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid rgba(207, 165, 99, 0.45);
+      background: #2c1e1a;
+    }
+    .brand h1 { margin: 0; font-size: 1.1rem; color: var(--cream); }
+    .brand small { color: var(--muted); font-size: 0.78rem; }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .nav-btn {
+      display: inline-block;
+      text-decoration: none;
+      background: var(--panel-2);
+      color: var(--cream);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+    }
+    .nav-btn:hover { border-color: var(--gold); }
+    .nav-btn.primary {
+      background: var(--accent);
+      color: #fff8f0;
+      border-color: rgba(207, 165, 99, 0.4);
+      font-weight: bold;
+    }
+    .nav-btn.primary:hover { background: var(--accent-hover); }
+
+    main {
+      max-width: 960px;
+      margin: 22px auto;
+      padding: 0 16px 50px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card h2, .card h3 { margin-top: 0; color: var(--cream); }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+
+    .rule-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-right: 4px solid var(--gold);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .rule-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .rule-num {
+      background: rgba(207, 165, 99, 0.16);
+      border: 1px solid rgba(207, 165, 99, 0.5);
+      color: var(--gold);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: bold;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      margin-bottom: 12px;
+      font-size: 0.92rem;
+    }
+    button.btn {
+      background: var(--accent);
+      color: #fff8f0;
+      border: 1px solid rgba(207, 165, 99, 0.35);
+      padding: 9px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    button.btn:hover { background: var(--accent-hover); }
+    button.btn-del {
+      background: #8f3b2f;
+      color: #fff;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.78rem;
+    }
+    .notice {
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+      display: none;
+      background: rgba(78, 168, 118, 0.16);
+      border: 1px solid var(--ok);
+      color: #9be0b9;
+    }
+    .notice.show { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
+      <div>
+        <h1>قوانين وميثاق كيان Homu</h1>
+        <small>صفحة القوانين المستقلة — Homunculus Baghdad</small>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a href="./index.html" class="nav-btn primary">الرئيسية</a>
+      <a href="./archive.html" class="nav-btn">الأرشيف</a>
+    </div>
+  </header>
+
+  <main>
+    <div id="rulesNotice" class="notice"></div>
+
+    <div class="card">
+      <h2>دستور وقوانين Homunculus Baghdad (Homu)</h2>
+      <p class="muted">الالتزام بهذه البنود واجب على جميع أعضاء الكيان بمختلف الرتب والفرق الأربعة.</p>
+      <div id="rulesList">
+        <p class="muted">جاري تحميل القوانين...</p>
+      </div>
+    </div>
+
+    <div class="card" id="adminRulesBox" style="display:none;">
+      <h3>إضافة بند جديد إلى القوانين (للإدارة)</h3>
+      <form id="addRuleForm">
+        <label>عنوان البند أو القانون</label>
+        <input type="text" id="ruleTitleInput" placeholder="مثال: الانضباط في اللقاءات والفرق" required />
+        <label>نص القانون وتفاصيله</label>
+        <textarea id="ruleBodyInput" rows="3" placeholder="اكتب تفاصيل القانون بوضوح..." required></textarea>
+        <button type="submit" class="btn">إضافة القانون</button>
+      </form>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, set, push, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      databaseURL: "https://homu-1f92a-default-rtdb.europe-west1.firebasedatabase.app"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const rulesRef = ref(db, "homu_state/rules");
+    const stateRef = ref(db, "homu_state");
+
+    const SESSION_KEY = "homu_member_session_v1";
+    const ADMIN_LOCAL_KEY = "homu_admin_unlocked_v1";
+
+    const DEFAULT_RULES = [
+      {
+        title: "1. احترام التسلسل الهرمي والقيادة",
+        body: "يُلتزم باحترام التسلسل الإداري المعتمد داخل كيان Homu: القيادة العليا، ثم قادة ونواب وأعضاء الفرق الأربعة، ثم الأعضاء المتدربين."
+      },
+      {
+        title: "2. الالتزام بالفرق والمهام والـ XP",
+        body: "تُنفَّذ المهام الموكلة بجدية وتُرسل تقارير الإنجاز بصدق لتأكيدها من الإدارة ومنح نقاط الخبرة (XP) وتطوير المستوى (0–75)، ويُستثنى القائد العام من نظام المستويات."
+      },
+      {
+        title: "3. حفظ السرية والانضباط في الدردشة واللقاءات",
+        body: "يُمنع تسريب أي نقاشات أو مواعيد لقاءات خاصة بالكيان، ويُحافظ على الاحترام والجدية داخل غرفة الدردشة وأيام التجمع."
+      },
+      {
+        title: "4. الأخوّة والوفاء داخل الكيان",
+        body: "الكيان قائم على الأخوّة الحقيقية والانضباط والوقوف مع الإخوة؛ وأي إخلال متكرر بالالتزام يخضع لمراجعة الإدارة."
+      }
+    ];
+
+    let isAdminUser = localStorage.getItem(ADMIN_LOCAL_KEY) === "1";
+    let currentRulesMap = {};
+
+    function esc(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showNotice(msg) {
+      const el = document.getElementById("rulesNotice");
+      if (!el) return;
+      el.textContent = msg;
+      el.className = "notice show";
+      setTimeout(() => { el.className = "notice"; }, 3500);
+    }
+
+    function checkAdminFromState(fullState) {
+      let localAdmin = localStorage.getItem(ADMIN_LOCAL_KEY) === "1";
+      try {
+        const sess = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+        if (sess && sess.memberId && fullState && fullState.members && fullState.members[sess.memberId]) {
+          if (fullState.members[sess.memberId].isAdmin === true) {
+            localAdmin = true;
+          }
+        }
+      } catch (_) {}
+      isAdminUser = localAdmin;
+      const box = document.getElementById("adminRulesBox");
+      if (box) box.style.display = isAdminUser ? "block" : "none";
+    }
+
+    function renderRules() {
+      const listEl = document.getElementById("rulesList");
+      if (!listEl) return;
+
+      const entries = Object.entries(currentRulesMap || {});
+      const items = entries.length
+        ? entries.map(([id, r], idx) => ({ id, num: idx + 1, title: r.title || "", body: r.body || "", canDelete: true }))
+        : DEFAULT_RULES.map((r, idx) => ({ id: null, num: idx + 1, title: r.title, body: r.body, canDelete: false }));
+
+      listEl.innerHTML = items.map((item) => `
+        <div class="rule-item">
+          <div class="rule-head">
+            <div>
+              <span class="rule-num">بند ${item.num}</span>
+              <strong style="margin-right:8px; color:var(--cream); font-size:1rem;">${esc(item.title)}</strong>
+            </div>
+            ${(isAdminUser && item.canDelete && item.id)
+              ? `<button type="button" class="btn-del" onclick="deleteRuleItem('${esc(item.id)}')">حذف</button>`
+              : ""}
+          </div>
+          <p style="margin:6px 0 0; line-height:1.75; white-space:pre-line; color:var(--text);">${esc(item.body)}</p>
+        </div>
+      `).join("");
+    }
+
+    window.deleteRuleItem = async (id) => {
+      if (!isAdminUser || !id) return;
+      await remove(ref(db, `homu_state/rules/${id}`));
+      showNotice("تم حذف البند من القوانين.");
+    };
+
+    document.getElementById("addRuleForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isAdminUser) return;
+      const title = document.getElementById("ruleTitleInput").value.trim();
+      const body = document.getElementById("ruleBodyInput").value.trim();
+      if (!title || !body) return;
+      await set(push(rulesRef), {
+        title,
+        body,
+        date: new Date().toLocaleString("ar-IQ")
+      });
+      e.target.reset();
+      showNotice("تمت إضافة البند الجديد إلى القوانين.");
+    });
+
+    onValue(stateRef, (snap) => {
+      const val = snap.val() || {};
+      currentRulesMap = val.rules || {};
+      checkAdminFromState(val);
+      renderRules();
+    });
+
+    onValue(rulesRef, (snap) => {
+      currentRulesMap = snap.val() || {};
+      renderRules();
+    });
+  </script>
+</body>
+</html>
