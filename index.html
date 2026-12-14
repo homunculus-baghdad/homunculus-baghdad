@@ -204,6 +204,82 @@
       border-radius: 999px;
       font-size: 0.75rem;
     }
+    .badge-squad {
+      background: rgba(140, 74, 50, 0.22);
+      border: 1px solid rgba(207, 165, 99, 0.35);
+      color: var(--cream);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+    }
+    .lvl-pill {
+      background: rgba(207, 165, 99, 0.18);
+      border: 1px solid rgba(207, 165, 99, 0.65);
+      color: var(--gold);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: bold;
+    }
+    .xp-track {
+      width: 100%;
+      height: 7px;
+      background: #150e0c;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .xp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #8c4a32 0%, #cfa563 100%);
+      transition: width 0.25s ease;
+    }
+
+    /* الهيكل الهرمي في قسم الأعضاء */
+    .pyramid-tier {
+      background: rgba(25, 17, 15, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .pyramid-tier-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(207, 165, 99, 0.22);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    .pyramid-tier-title {
+      margin: 0;
+      color: var(--gold);
+      font-size: 1rem;
+    }
+    .squad-block {
+      background: rgba(34, 23, 20, 0.92);
+      border: 1px solid rgba(207, 165, 99, 0.28);
+      border-right: 4px solid var(--gold);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .squad-title {
+      margin: 0 0 10px;
+      color: var(--cream);
+      font-size: 0.95rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .squad-sub-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 8px 0 6px;
+      font-weight: bold;
+    }
+
     main {
       max-width: 1020px;
       margin: 22px auto;
@@ -523,6 +599,7 @@
   <nav id="mainNav">
     <button class="active" data-tab="home">الرئيسية</button>
     <button data-tab="members">الأعضاء</button>
+    <button data-tab="missions">المهام</button>
     <button data-tab="chat">الدردشة</button>
     <button data-tab="history">تاريخ هومو</button>
     <button data-tab="news">الأخبار</button>
@@ -563,12 +640,21 @@
     </div>
   </section>
 
-  <!-- الأعضاء -->
+  <!-- الأعضاء (التقسيم الهرمي) -->
   <section id="tab-members">
     <div class="card">
-      <h2>أعضاء كيان Homu</h2>
-      <p class="muted">مرتّبون حسب تسلسل الرتب المعتمدة من الإدارة.</p>
+      <h2>الهيكل الهرمي لأعضاء كيان Homu</h2>
+      <p class="muted">القيادة العليا في القمة ← الفرق الأربعة مرتبة من الأولى إلى الرابعة ← قاعدة الأعضاء المتدربين في الأسفل.</p>
       <div id="membersList"></div>
+    </div>
+  </section>
+
+  <!-- المهام واللفل والـ XP -->
+  <section id="tab-missions">
+    <div class="card">
+      <h2>نظام المهام واللفل (0 – 75) والـ XP</h2>
+      <p class="muted" id="missionUserSummary">يبدأ الجميع من لفل 0 و 0 XP، وتُمنح نقاط الخبرة (XP) بعد تأكيد الإدارة لإتمام المهمة.</p>
+      <div id="missionsList"></div>
     </div>
   </section>
 
@@ -675,8 +761,8 @@
             <input type="text" id="profRank" disabled />
           </div>
           <div>
-            <label>الكنية / اللقب (تُمنح من الإدارة فقط)</label>
-            <input type="text" id="profTitle" disabled />
+            <label>الفرقة والكنية (تُمنح من الإدارة فقط)</label>
+            <input type="text" id="profSquadAndTitle" disabled />
           </div>
         </div>
         <div class="grid-2">
@@ -747,6 +833,59 @@
   <!-- لوحة الإدارة -->
   <section id="tab-admin">
     <div class="card">
+      <h2>إضافة مهمة جديدة وتحديد نقاط الـ XP</h2>
+      <p class="muted">اختر بين: فرقة كاملة (تظهر لأعضاء الفرقة والنائب والقائد)، أو أعضاء معينين، أو الجميع.</p>
+      <form onsubmit="addMission(event)">
+        <div class="grid-2">
+          <div>
+            <label>عنوان المهمة</label>
+            <input type="text" id="missionTitle" required placeholder="مثال: تنظيم اجتماع الفرقة أو توثيق حدث" />
+          </div>
+          <div>
+            <label>نقاط الـ XP عند التأكيد</label>
+            <input type="number" id="missionXp" min="10" max="5000" value="150" required />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label>نوع استهداف المهمة</label>
+            <select id="missionAudienceMode" onchange="onMissionAudienceModeChange()">
+              <option value="all">للجميع (كل الأعضاء)</option>
+              <option value="squad">لفرقة كاملة (أعضاء الفرقة + النائب + القائد)</option>
+              <option value="selected_members">لأعضاء معينين من اختيار الإدارة</option>
+            </select>
+          </div>
+          <div id="missionSquadField" style="display:none;">
+            <label>اختر الفرقة المستهدفة</label>
+            <select id="missionSquadSelect">
+              <option value="1">الفرقة الأولى</option>
+              <option value="2">الفرقة الثانية</option>
+              <option value="3">الفرقة الثالثة</option>
+              <option value="4">الفرقة الرابعة</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="missionMembersField" style="display:none; margin-bottom:12px;">
+          <label>اختر الأعضاء المعنيين بالمهمة (تظهر لهم وحدهم فقط)</label>
+          <div id="missionMembersPicker" class="rank-selector-grid"></div>
+        </div>
+
+        <div>
+          <label>وصف المهمة</label>
+          <input type="text" id="missionDesc" required placeholder="اكتب المطلوب إنجازه بوضوح..." />
+        </div>
+        <button type="submit" class="btn">نشر المهمة</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>مراجعة وتأكيد المهام المرفوعة (<span id="pendingMissionsCount">0</span>)</h2>
+      <div id="adminMissionsReview"></div>
+    </div>
+
+    <div class="card">
       <h2>تخطيط ونشر أيام اللقاء (للإدارة فقط)</h2>
       <p class="muted">المواعيد المنشورة تظهر مباشرة في قسم الأخبار للأعضاء والزوار.</p>
       <form id="homuMeetupForm" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:12px;">
@@ -793,8 +932,8 @@
     </div>
 
     <div class="card">
-      <h2>إدارة الأعضاء والرتب والكنيات والصلاحيات</h2>
-      <p class="muted">تحديد وتعديل رتبة أي عضو متاح للإدارة فقط من القائمة المعتمدة.</p>
+      <h2>إدارة الأعضاء والرتب والفرق واللفل والصلاحيات</h2>
+      <p class="muted">تحديد وتعديل رتبة أي عضو ورقم فرقته (1–4) متاح للإدارة فقط من القائمة المعتمدة.</p>
       <div id="adminMembersList"></div>
     </div>
   </section>
@@ -810,6 +949,60 @@
     "عضو فرقة",
     "عضو متدرب"
   ];
+
+  const HOMU_SQUADS = ["1", "2", "3", "4"];
+  const MAX_LEVEL = 75;
+  const XP_PER_LEVEL_STEP = 120;
+
+  function formatSquadLabel(squad) {
+    const s = String(squad || "").trim();
+    if (s === "1") return "الفرقة الأولى";
+    if (s === "2") return "الفرقة الثانية";
+    if (s === "3") return "الفرقة الثالثة";
+    if (s === "4") return "الفرقة الرابعة";
+    return "";
+  }
+
+  function xpRequiredForLevel(level) {
+    const lvl = Math.max(0, Math.min(MAX_LEVEL, Number(level) || 0));
+    if (lvl <= 0) return 0;
+    return Math.round((lvl * (lvl + 1) / 2) * XP_PER_LEVEL_STEP);
+  }
+
+  function calcLevelFromXp(xpRaw) {
+    const xp = Math.max(0, Number(xpRaw) || 0);
+    let level = 0;
+    for (let lvl = 1; lvl <= MAX_LEVEL; lvl++) {
+      if (xp >= xpRequiredForLevel(lvl)) {
+        level = lvl;
+      } else {
+        break;
+      }
+    }
+    const currentFloorXp = xpRequiredForLevel(level);
+    const nextFloorXp = level >= MAX_LEVEL ? currentFloorXp : xpRequiredForLevel(level + 1);
+    const span = Math.max(1, nextFloorXp - currentFloorXp);
+    const progressPct = level >= MAX_LEVEL
+      ? 100
+      : Math.max(0, Math.min(100, Math.round(((xp - currentFloorXp) / span) * 100)));
+
+    let tierTag = "مبتدئ";
+    if (level >= 60) tierTag = "نخبة هومو (60–75)";
+    else if (level >= 45) tierTag = "مخضرم (45–59)";
+    else if (level >= 30) tierTag = "متقدم (30–44)";
+    else if (level >= 15) tierTag = "نشط (15–29)";
+    else if (level >= 1) tierTag = "صاعد (1–14)";
+
+    return {
+      xp,
+      level,
+      maxLevel: MAX_LEVEL,
+      currentFloorXp,
+      nextFloorXp,
+      progressPct,
+      tierTag
+    };
+  }
 
   function normalizeHomuRank(rank) {
     const raw = String(rank || "").trim();
@@ -845,14 +1038,25 @@
     return idx === -1 ? HOMU_RANKS.length + 1 : idx + 1;
   }
 
-  function buildRankSelectHtml(id, selectedRank) {
+  function buildRankSelectHtml(id, selectedRank, onchangeExpr = "") {
     const current = normalizeHomuRank(selectedRank || "عضو متدرب");
-    return `<select id="${id}">${HOMU_RANKS.map((r) => `
+    const onch = onchangeExpr ? ` onchange="${onchangeExpr}"` : "";
+    return `<select id="${id}"${onch}>${HOMU_RANKS.map((r) => `
       <option value="${r}" ${r === current ? "selected" : ""}>${r}</option>
     `).join("")}</select>`;
   }
 
-  // ضغط وتصغير الصورة الشخصية في المتصفح لحفظها بسرعة في قاعدة البيانات
+  function buildSquadSelectHtml(id, selectedSquad) {
+    const s = String(selectedSquad || "");
+    return `<select id="${id}">
+      <option value="" ${s === "" ? "selected" : ""}>— بدون فرقة —</option>
+      <option value="1" ${s === "1" ? "selected" : ""}>الفرقة الأولى</option>
+      <option value="2" ${s === "2" ? "selected" : ""}>الفرقة الثانية</option>
+      <option value="3" ${s === "3" ? "selected" : ""}>الفرقة الثالثة</option>
+      <option value="4" ${s === "4" ? "selected" : ""}>الفرقة الرابعة</option>
+    </select>`;
+  }
+
   function compressAvatarFile(file, maxDim = 160, quality = 0.78) {
     return new Promise((resolve, reject) => {
       if (!file) {
@@ -981,11 +1185,12 @@
     pending: {},
     chat: {},
     history: {},
-    news: {}
+    news: {},
+    missions: {}
   };
 
   let regAvatarDataUrl = "";
-  let profAvatarDataUrl = null; // null يعني لم يُعدَّل في هذه الجلسة، "" يعني أُزيلت الصورة
+  let profAvatarDataUrl = null;
 
   function notify(msg, ok = true) {
     const el = document.getElementById("globalNotice");
@@ -1038,6 +1243,7 @@
         id: m.id,
         name: m.name || "عضو",
         rank: normalizeHomuRank(m.rank),
+        squad: String(m.squad || ""),
         isAdmin: Boolean(m.isAdmin) || localStorage.getItem(ADMIN_LOCAL_KEY) === "1"
       };
     }
@@ -1050,6 +1256,7 @@
       })()),
       name: "زائر",
       rank: "",
+      squad: "",
       isAdmin: localStorage.getItem(ADMIN_LOCAL_KEY) === "1"
     };
   };
@@ -1078,6 +1285,37 @@
     return `<span class="${cls}">الرتبة: ${escapeHtml(label)}</span>`;
   }
 
+  function renderLevelBox(xpVal) {
+    const st = calcLevelFromXp(xpVal);
+    return `
+      <span class="lvl-pill">لفل ${st.level} / ${st.maxLevel} • ${st.xp} XP</span>
+      <span class="muted" style="font-size:0.75rem;">(${escapeHtml(st.tierTag)})</span>
+      <div class="xp-track" title="${st.xp} XP">
+        <div class="xp-fill" style="width:${st.progressPct}%;"></div>
+      </div>
+    `;
+  }
+
+  function renderMemberCard(id, m, isAdmin) {
+    const squadText = formatSquadLabel(m.squad);
+    return `
+      <div class="member-item" style="display:flex; align-items:flex-start; gap:12px;">
+        ${renderAvatarHtml(m.avatar, m.name, "avatar-md")}
+        <div style="flex:1; min-width:0;">
+          <div class="member-head">
+            <strong style="font-size:1rem;">${escapeHtml(m.name)}</strong>
+            ${renderRankBadge(m.rank)}
+            ${squadText ? `<span class="badge-squad">${escapeHtml(squadText)}</span>` : ""}
+            ${m.title ? `<span class="badge-title">الكنية: «${escapeHtml(m.title)}»</span>` : ""}
+            ${m.isAdmin ? `<span class="badge-admin">إداري</span>` : ""}
+          </div>
+          <div class="muted">${escapeHtml(m.bio || "لا توجد نبذة مضافة.")}</div>
+          ${renderLevelBox(m.xp || 0)}
+        </div>
+      </div>
+    `;
+  }
+
   function escapeHtml(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
@@ -1086,7 +1324,84 @@
       .replace(/"/g, "&quot;");
   }
 
-  // مستمعات اختيار الصور عند التسجيل أو تعديل الملف الشخصي
+  window.onRankSelectionChange = function (rankSelectId, squadSelectId) {
+    const rankVal = normalizeHomuRank(document.getElementById(rankSelectId)?.value || "");
+    const squadEl = document.getElementById(squadSelectId);
+    if (!squadEl) return;
+    if ((rankVal === "قائد فرقة" || rankVal === "نائب قائد فرقة") && !squadEl.value) {
+      squadEl.value = "1";
+    }
+  };
+
+  window.onMissionAudienceModeChange = function () {
+    const mode = document.getElementById("missionAudienceMode")?.value || "all";
+    const squadField = document.getElementById("missionSquadField");
+    const membersField = document.getElementById("missionMembersField");
+    if (squadField) squadField.style.display = mode === "squad" ? "block" : "none";
+    if (membersField) membersField.style.display = mode === "selected_members" ? "block" : "none";
+  };
+
+  function syncMissionMembersPicker(membersEntries) {
+    const picker = document.getElementById("missionMembersPicker");
+    if (!picker) return;
+    const prevChecked = new Set(
+      Array.from(picker.querySelectorAll("input[type='checkbox']:checked")).map((cb) => cb.value)
+    );
+    if (!membersEntries.length) {
+      picker.innerHTML = `<span class="muted">لا يوجد أعضاء متاحون للاختيار.</span>`;
+      return;
+    }
+    picker.innerHTML = membersEntries.map(([id, m]) => `
+      <label class="rank-check-item">
+        <input type="checkbox" class="mission-member-opt" value="${escapeHtml(id)}" ${prevChecked.has(id) ? "checked" : ""} />
+        <span>${escapeHtml(m.name)} (${escapeHtml(normalizeHomuRank(m.rank))})</span>
+      </label>
+    `).join("");
+  }
+
+  // تحديد هل يرى العضو المهمة الحالية
+  function isMissionVisibleToMember(ms, member) {
+    if (!member) return false;
+    const status = ms.status || "open";
+    // تختفي المهمة بعد إكمالها وإرسال التقرير من المكلفين (بانتظار التأكيد أو مكتملة)
+    if (status === "pending_review" || status === "completed") {
+      return false;
+    }
+
+    const mode = ms.audienceMode || "all";
+    if (mode === "all") {
+      return true;
+    }
+    if (mode === "squad") {
+      const targetSquad = String(ms.targetSquad || "");
+      const memberSquad = String(member.squad || "");
+      const rank = normalizeHomuRank(member.rank);
+      const isSquadLeadershipOrMember =
+        rank === "قائد فرقة" || rank === "نائب قائد فرقة" || rank === "عضو فرقة";
+      return Boolean(targetSquad) && targetSquad === memberSquad && isSquadLeadershipOrMember;
+    }
+    if (mode === "selected_members") {
+      const ids = Array.isArray(ms.selectedMemberIds) ? ms.selectedMemberIds : [];
+      return ids.includes(member.id);
+    }
+    return false;
+  }
+
+  function formatMissionAudienceBadge(ms) {
+    const mode = ms.audienceMode || "all";
+    if (mode === "squad") {
+      const sqText = formatSquadLabel(ms.targetSquad) || "فرقة";
+      return `لفرقة: ${sqText} (القائد والنائب والأعضاء)`;
+    }
+    if (mode === "selected_members") {
+      const names = Array.isArray(ms.selectedMemberNames) && ms.selectedMemberNames.length
+        ? ms.selectedMemberNames.join(" ، ")
+        : "أعضاء محددون";
+      return `لأعضاء معينين: ${names}`;
+    }
+    return "للجميع";
+  }
+
   const regAvatarInput = document.getElementById("regAvatarFile");
   if (regAvatarInput) {
     regAvatarInput.addEventListener("change", async (e) => {
@@ -1128,6 +1443,185 @@
     notify("تمت إزالة الصورة — اضغط «حفظ التعديلات» لتأكيد التغيير.");
   };
 
+  function buildHierarchyHtml(membersEntries, isAdmin) {
+    if (!membersEntries.length) {
+      return `<p class="muted">لا يوجد أعضاء مسجلون حالياً.</p>`;
+    }
+
+    const byNameAsc = (a, b) => String(a[1].name || "").localeCompare(String(b[1].name || ""), "ar");
+
+    const topCommand = membersEntries
+      .filter(([, m]) => {
+        const r = normalizeHomuRank(m.rank);
+        return r === "القائد العام/المؤسس" || r === "نائب القائد";
+      })
+      .sort((a, b) => getHomuRankWeight(a[1].rank) - getHomuRankWeight(b[1].rank) || byNameAsc(a, b));
+
+    const squadsHtml = HOMU_SQUADS.map((sqNum) => {
+      const sqLabel = formatSquadLabel(sqNum);
+      const leaders = membersEntries
+        .filter(([, m]) => normalizeHomuRank(m.rank) === "قائد فرقة" && String(m.squad || "") === sqNum)
+        .sort(byNameAsc);
+      const deputies = membersEntries
+        .filter(([, m]) => normalizeHomuRank(m.rank) === "نائب قائد فرقة" && String(m.squad || "") === sqNum)
+        .sort(byNameAsc);
+      const members = membersEntries
+        .filter(([, m]) => normalizeHomuRank(m.rank) === "عضو فرقة" && String(m.squad || "") === sqNum)
+        .sort(byNameAsc);
+
+      return `
+        <div class="squad-block">
+          <div class="squad-title">
+            <span>${escapeHtml(sqLabel)}</span>
+            <span class="muted" style="font-size:0.78rem;">العدد: ${leaders.length + deputies.length + members.length}</span>
+          </div>
+          <div class="squad-sub-label">قائد الفرقة</div>
+          ${leaders.length ? leaders.map(([id, m]) => renderMemberCard(id, m, isAdmin)).join("") : `<p class="muted" style="margin:0 0 8px;">غير معيّن بعد</p>`}
+
+          <div class="squad-sub-label">نائب قائد الفرقة</div>
+          ${deputies.length ? deputies.map(([id, m]) => renderMemberCard(id, m, isAdmin)).join("") : `<p class="muted" style="margin:0 0 8px;">غير معيّن بعد</p>`}
+
+          <div class="squad-sub-label">أعضاء الفرقة</div>
+          ${members.length ? members.map(([id, m]) => renderMemberCard(id, m, isAdmin)).join("") : `<p class="muted" style="margin:0;">لا يوجد أعضاء في هذه الفرقة حالياً.</p>`}
+        </div>
+      `;
+    }).join("");
+
+    const unassignedSpecial = membersEntries
+      .filter(([, m]) => {
+        const r = normalizeHomuRank(m.rank);
+        const sq = String(m.squad || "");
+        return (r === "قائد فرقة" || r === "نائب قائد فرقة" || r === "عضو فرقة") && !HOMU_SQUADS.includes(sq);
+      })
+      .sort((a, b) => getHomuRankWeight(a[1].rank) - getHomuRankWeight(b[1].rank) || byNameAsc(a, b));
+
+    const trainees = membersEntries
+      .filter(([, m]) => normalizeHomuRank(m.rank) === "عضو متدرب")
+      .sort(byNameAsc);
+
+    return `
+      <div class="pyramid-tier">
+        <div class="pyramid-tier-header">
+          <h3 class="pyramid-tier-title">1. القيادة العليا للكيان</h3>
+          <span class="muted">${topCommand.length}</span>
+        </div>
+        ${topCommand.length ? topCommand.map(([id, m]) => renderMemberCard(id, m, isAdmin)).join("") : `<p class="muted">لا يوجد قادة مسجلون بعد.</p>`}
+      </div>
+
+      <div class="pyramid-tier">
+        <div class="pyramid-tier-header">
+          <h3 class="pyramid-tier-title">2. الفرق الأربعة (حسب التسلسل)</h3>
+          <span class="muted">1 ← 2 ← 3 ← 4</span>
+        </div>
+        ${squadsHtml}
+        ${unassignedSpecial.length ? `
+          <div class="squad-block">
+            <div class="squad-title"><span>أعضاء بانتظار تحديد رقم الفرقة</span></div>
+            ${unassignedSpecial.map(([id, m]) => renderMemberCard(id, m, isAdmin)).join("")}
+          </div>
+        ` : ""}
+      </div>
+
+      <div class="pyramid-tier">
+        <div class="pyramid-tier-header">
+          <h3 class="pyramid-tier-title">3. قاعدة الكيان — الأعضاء المتدربون</h3>
+          <span class="muted">${trainees.length}</span>
+        </div>
+        ${trainees.length ? trainees.map(([id, m]) => renderMemberCard(id, m, isAdmin)).join("") : `<p class="muted">لا يوجد أعضاء متدربون حالياً.</p>`}
+      </div>
+    `;
+  }
+
+  function renderMissionsSection(current, isAdmin) {
+    const sumEl = document.getElementById("missionUserSummary");
+    const listEl = document.getElementById("missionsList");
+    const reviewEl = document.getElementById("adminMissionsReview");
+    const pendingCntEl = document.getElementById("pendingMissionsCount");
+
+    if (current) {
+      const st = calcLevelFromXp(current.xp || 0);
+      sumEl.innerHTML = `حسابك: <strong style="color:var(--cream);">${escapeHtml(current.name)}</strong> — ${renderLevelBox(current.xp || 0)} <span class="muted">(${st.progressPct}% نحو اللفل التالي)</span>`;
+    } else {
+      sumEl.textContent = "سجّل دخولك بحسابك لاستلام المهام وإرسال تقارير الإتمام للإدارة.";
+    }
+
+    const allMissionEntries = Object.entries(appState.missions || {}).reverse();
+
+    // تظهر في قائمة المهام للعضو فقط المهام الموجهة له وغير المكتملة/المرسلة للتأكيد؛ وللإدارة تظهر المهام النشطة مع زر سحبها
+    const visibleMissions = allMissionEntries.filter(([, ms]) => {
+      const status = ms.status || "open";
+      if (status === "pending_review" || status === "completed") return false;
+      if (isAdmin) return true;
+      return isMissionVisibleToMember(ms, current);
+    });
+
+    if (!visibleMissions.length) {
+      listEl.innerHTML = `<p class="muted">لا توجد مهام نشطة متاحة لك حالياً.</p>`;
+    } else {
+      listEl.innerHTML = visibleMissions.map(([id, ms]) => {
+        const audienceText = formatMissionAudienceBadge(ms);
+        const isClaimedByMe = current && ms.claimedBy === current.id;
+        const status = ms.status || "open";
+        const canActOnMission = !isAdmin && isMissionVisibleToMember(ms, current);
+
+        let statusText = "متاحة للاستلام";
+        if (status === "claimed") statusText = `قيد التنفيذ لدى: ${ms.claimedByName || "عضو"}`;
+
+        let actionHtml = "";
+        if (!current) {
+          actionHtml = `<span class="muted" style="font-size:0.8rem;">سجّل دخولك لاستلام المهمة</span>`;
+        } else if (canActOnMission && status === "open") {
+          actionHtml = `<button type="button" class="btn-ok" onclick="claimMission('${id}')">استلام المهمة</button>`;
+        } else if (canActOnMission && status === "claimed" && isClaimedByMe) {
+          actionHtml = `
+            <div style="width:100%; margin-top:8px;">
+              <input type="text" id="proof_${id}" placeholder="اكتب تقرير الإنجاز أو رابط لإرساله للإدارة..." style="margin-bottom:8px;" />
+              <button type="button" class="btn" onclick="submitMissionProof('${id}')">إرسال التقرير للإدارة</button>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="member-item">
+            <div class="member-head" style="justify-content:space-between;">
+              <div>
+                <strong>${escapeHtml(ms.title)}</strong>
+                <span class="lvl-pill">+${Number(ms.xp) || 0} XP</span>
+                <span class="badge-squad">${escapeHtml(audienceText)}</span>
+              </div>
+              <span class="muted" style="font-size:0.8rem;">${escapeHtml(statusText)}</span>
+            </div>
+            <p style="margin:6px 0; line-height:1.6;">${escapeHtml(ms.desc || "")}</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+              ${actionHtml}
+              ${isAdmin ? `<button type="button" class="btn-del" onclick="deleteItem('missions','${id}')">سحب المهمة</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    const pendingReviews = allMissionEntries.filter(([, ms]) => ms.status === "pending_review");
+    if (pendingCntEl) pendingCntEl.textContent = pendingReviews.length;
+
+    if (reviewEl) {
+      reviewEl.innerHTML = pendingReviews.length ? pendingReviews.map(([id, ms]) => `
+        <div class="member-item">
+          <div class="member-head">
+            <strong>${escapeHtml(ms.title)}</strong>
+            <span class="lvl-pill">+${Number(ms.xp) || 0} XP</span>
+            <span class="muted">مُرسل التقرير: <strong>${escapeHtml(ms.claimedByName || "")}</strong></span>
+          </div>
+          <div class="muted" style="margin-bottom:6px;">التقرير: ${escapeHtml(ms.proof || "بدون مرفق")}</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-ok" onclick="confirmMission('${id}')">تأكيد الإتمام ومنح الـ XP</button>
+            <button type="button" class="btn-del" onclick="deleteItem('missions','${id}')">سحب وإغلاق المهمة</button>
+          </div>
+        </div>
+      `).join("") : `<p class="muted">لا توجد تقارير مهام بانتظار التأكيد حالياً.</p>`;
+    }
+  }
+
   function renderAll() {
     const current = getCurrentMember();
     const isAdmin = hasAdminAccess();
@@ -1135,11 +1629,16 @@
     const userBar = document.getElementById("userBar");
     if (current) {
       const titleBadge = current.title ? `<span class="badge-title">الكنية: ${escapeHtml(current.title)}</span>` : "";
+      const sqLabel = formatSquadLabel(current.squad);
+      const squadBadge = sqLabel ? `<span class="badge-squad">${escapeHtml(sqLabel)}</span>` : "";
       const adminBadge = current.isAdmin ? `<span class="badge-admin">إداري</span>` : "";
+      const st = calcLevelFromXp(current.xp || 0);
       userBar.innerHTML = `
         ${renderAvatarHtml(current.avatar, current.name, "avatar-sm")}
         <strong>${escapeHtml(current.name)}</strong>
         ${renderRankBadge(current.rank)}
+        ${squadBadge}
+        <span class="lvl-pill">لفل ${st.level}</span>
         ${titleBadge}
         ${adminBadge}
         <button class="btn-sec" style="padding:4px 9px;" onclick="logoutMember()">خروج</button>
@@ -1164,39 +1663,19 @@
     document.getElementById("introText").textContent = appState.intro || DEFAULT_INTRO;
     document.getElementById("adminIntroInput").value = appState.intro || DEFAULT_INTRO;
 
-    const membersEntries = Object.entries(appState.members || {}).sort((a, b) => {
-      const diff = getHomuRankWeight(a[1].rank) - getHomuRankWeight(b[1].rank);
-      if (diff !== 0) return diff;
-      return String(a[1].name || "").localeCompare(String(b[1].name || ""), "ar");
-    });
-
+    const membersEntries = Object.entries(appState.members || {});
     document.getElementById("membersCount").textContent = membersEntries.length;
+    document.getElementById("membersList").innerHTML = buildHierarchyHtml(membersEntries, isAdmin);
+    syncMissionMembersPicker(membersEntries);
 
-    const membersList = document.getElementById("membersList");
-    if (!membersEntries.length) {
-      membersList.innerHTML = `<p class="muted">لا يوجد أعضاء مسجلون حالياً.</p>`;
-    } else {
-      membersList.innerHTML = membersEntries.map(([id, m]) => `
-        <div class="member-item" style="display:flex; align-items:flex-start; gap:12px;">
-          ${renderAvatarHtml(m.avatar, m.name, "avatar-md")}
-          <div style="flex:1; min-width:0;">
-            <div class="member-head">
-              <strong style="font-size:1rem;">${escapeHtml(m.name)}</strong>
-              ${renderRankBadge(m.rank)}
-              ${m.title ? `<span class="badge-title">الكنية: «${escapeHtml(m.title)}»</span>` : `<span class="muted">(بلا كنية بعد)</span>`}
-              ${m.isAdmin ? `<span class="badge-admin">إداري</span>` : ""}
-            </div>
-            <div class="muted">${escapeHtml(m.bio || "لا توجد نبذة مضافة.")}</div>
-          </div>
-        </div>
-      `).join("");
-    }
+    renderMissionsSection(current, isAdmin);
 
     const chatHint = document.getElementById("chatIdentityHint");
     const chatInput = document.getElementById("chatInput");
     if (current) {
       const t = current.title ? ` (${current.title})` : "";
-      chatHint.innerHTML = `تتحدث بصفتك: <strong style="color:var(--cream);">${escapeHtml(current.name)}${escapeHtml(t)}</strong> — ${renderRankBadge(current.rank)}`;
+      const st = calcLevelFromXp(current.xp || 0);
+      chatHint.innerHTML = `تتحدث بصفتك: <strong style="color:var(--cream);">${escapeHtml(current.name)}${escapeHtml(t)}</strong> — ${renderRankBadge(current.rank)} <span class="lvl-pill">لفل ${st.level}</span>`;
       chatInput.disabled = false;
     } else {
       chatHint.textContent = "يجب تسجيل الدخول بحسابك المعتمد أولاً للكتابة في الدردشة.";
@@ -1208,12 +1687,15 @@
     chatBox.innerHTML = chatEntries.length ? chatEntries.map(([id, c]) => {
       const senderMember = c.authorId && appState.members ? appState.members[c.authorId] : null;
       const avatarSrc = (senderMember && senderMember.avatar) || c.authorAvatar || "";
+      const senderXp = senderMember ? (senderMember.xp || 0) : (c.authorXp || 0);
+      const st = calcLevelFromXp(senderXp);
       return `
         <div class="msg">
           <div class="msg-meta">
             ${renderAvatarHtml(avatarSrc, c.authorName, "avatar-sm")}
             <strong style="color:var(--cream);">${escapeHtml(c.authorName)}</strong>
             ${renderRankBadge(c.authorRank)}
+            <span class="lvl-pill">لفل ${st.level}</span>
             ${c.authorTitle ? `<span class="badge-title">${escapeHtml(c.authorTitle)}</span>` : ""}
             <span>• ${escapeHtml(c.time || "")}</span>
             ${isAdmin ? `<button class="btn-del" style="padding:2px 7px; font-size:0.75rem;" onclick="deleteItem('chat','${id}')">حذف</button>` : ""}
@@ -1261,7 +1743,9 @@
         previewImg.src = displayAvatar;
       }
       document.getElementById("profRank").value = normalizeHomuRank(current.rank);
-      document.getElementById("profTitle").value = current.title || "لم تُمنح كنية بعد";
+      const sqText = formatSquadLabel(current.squad) || "بدون فرقة";
+      const titleText = current.title || "بدون كنية";
+      document.getElementById("profSquadAndTitle").value = `${sqText} | ${titleText}`;
       document.getElementById("profName").value = current.name || "";
       document.getElementById("profContact").value = current.contact || "";
       document.getElementById("profPassword").value = current.password || "";
@@ -1284,9 +1768,16 @@
           </div>
         </div>
         <div class="grid-2">
-          ${buildRankSelectHtml(`approveRank_${id}`, "عضو متدرب")}
-          <input type="text" id="approveTitle_${id}" placeholder="الكنية (اختياري)" />
+          <div>
+            <label>الرتبة المعتمدة</label>
+            ${buildRankSelectHtml(`approveRank_${id}`, "عضو متدرب", `onRankSelectionChange('approveRank_${id}', 'approveSquad_${id}')`)}
+          </div>
+          <div>
+            <label>رقم الفرقة (إجباري لقائد فرقة ونائب قائد فرقة)</label>
+            ${buildSquadSelectHtml(`approveSquad_${id}`, "")}
+          </div>
         </div>
+        <input type="text" id="approveTitle_${id}" placeholder="الكنية (اختياري)" />
         <div style="display:flex; gap:8px;">
           <button class="btn-ok" onclick="approveMember('${id}')">قبول وتفعيل الحساب</button>
           <button class="btn-del" onclick="deleteItem('pending','${id}')">رفض وحذف</button>
@@ -1294,51 +1785,71 @@
       </div>
     `).join("") : `<p class="muted">لا توجد طلبات معلقة.</p>`;
 
-    document.getElementById("adminMembersList").innerHTML = membersEntries.length ? membersEntries.map(([id, m]) => `
-      <div class="member-item">
-        <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
-          ${renderAvatarHtml(m.avatar, m.name, "avatar-md")}
-          <div>
-            <strong>${escapeHtml(m.name)}</strong>
-            <div class="muted" style="font-size:0.78rem;">${escapeHtml(m.contact || "")}</div>
+    const sortedAdminMembers = [...membersEntries].sort((a, b) => {
+      const diff = getHomuRankWeight(a[1].rank) - getHomuRankWeight(b[1].rank);
+      if (diff !== 0) return diff;
+      return String(a[1].name || "").localeCompare(String(b[1].name || ""), "ar");
+    });
+
+    document.getElementById("adminMembersList").innerHTML = sortedAdminMembers.length ? sortedAdminMembers.map(([id, m]) => {
+      const st = calcLevelFromXp(m.xp || 0);
+      return `
+        <div class="member-item">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+            ${renderAvatarHtml(m.avatar, m.name, "avatar-md")}
+            <div>
+              <strong>${escapeHtml(m.name)}</strong>
+              <span class="lvl-pill">لفل ${st.level} / ${MAX_LEVEL} • ${st.xp} XP</span>
+              <div class="muted" style="font-size:0.78rem;">${escapeHtml(m.contact || "")}</div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label>الاسم</label>
+              <input type="text" id="admName_${id}" value="${escapeHtml(m.name)}" />
+            </div>
+            <div>
+              <label>البريد أو الرقم (للدخول)</label>
+              <input type="text" id="admContact_${id}" value="${escapeHtml(m.contact || "")}" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label>الرتبة المعتمدة (تُحدد وتُعدّل من الإدارة فقط)</label>
+              ${buildRankSelectHtml(`admRank_${id}`, m.rank, `onRankSelectionChange('admRank_${id}', 'admSquad_${id}')`)}
+            </div>
+            <div>
+              <label>رقم الفرقة (1–4 — إجباري لقائد ونائب قائد الفرقة)</label>
+              ${buildSquadSelectHtml(`admSquad_${id}`, m.squad || "")}
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label>الكنية / اللقب (صلاحية الإدارة)</label>
+              <input type="text" id="admTitle_${id}" value="${escapeHtml(m.title || "")}" placeholder="مثال: صقر بغداد" />
+            </div>
+            <div>
+              <label>مجموع نقاط الـ XP (الحد الأقصى لفل 75)</label>
+              <input type="number" id="admXp_${id}" min="0" max="${xpRequiredForLevel(MAX_LEVEL)}" value="${st.xp}" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label>كلمة سر العضو</label>
+              <input type="text" id="admPass_${id}" value="${escapeHtml(m.password || "")}" />
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; padding-top:18px;">
+              <input type="checkbox" id="admIsAdmin_${id}" ${m.isAdmin ? "checked" : ""} />
+              <label for="admIsAdmin_${id}" style="margin:0; color:#9be0b9;">منح صلاحية إداري دائمة لهذا الحساب</label>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <button class="btn-ok" onclick="adminUpdateMember('${id}')">حفظ التعديلات</button>
+            <button class="btn-del" onclick="deleteItem('members','${id}')">حذف العضو</button>
           </div>
         </div>
-        <div class="grid-2">
-          <div>
-            <label>الاسم</label>
-            <input type="text" id="admName_${id}" value="${escapeHtml(m.name)}" />
-          </div>
-          <div>
-            <label>البريد أو الرقم (للدخول)</label>
-            <input type="text" id="admContact_${id}" value="${escapeHtml(m.contact || "")}" />
-          </div>
-        </div>
-        <div class="grid-2">
-          <div>
-            <label>الرتبة المعتمدة (تُحدد وتُعدّل من الإدارة فقط)</label>
-            ${buildRankSelectHtml(`admRank_${id}`, m.rank)}
-          </div>
-          <div>
-            <label>الكنية / اللقب (صلاحية الإدارة)</label>
-            <input type="text" id="admTitle_${id}" value="${escapeHtml(m.title || "")}" placeholder="مثال: صقر بغداد" />
-          </div>
-        </div>
-        <div class="grid-2">
-          <div>
-            <label>كلمة سر العضو</label>
-            <input type="text" id="admPass_${id}" value="${escapeHtml(m.password || "")}" />
-          </div>
-          <div style="display:flex; align-items:center; gap:8px; padding-top:18px;">
-            <input type="checkbox" id="admIsAdmin_${id}" ${m.isAdmin ? "checked" : ""} />
-            <label for="admIsAdmin_${id}" style="margin:0; color:#9be0b9;">منح صلاحية إداري دائمة لهذا الحساب</label>
-          </div>
-        </div>
-        <div style="display:flex; gap:8px; margin-top:8px;">
-          <button class="btn-ok" onclick="adminUpdateMember('${id}')">حفظ التعديلات</button>
-          <button class="btn-del" onclick="deleteItem('members','${id}')">حذف العضو</button>
-        </div>
-      </div>
-    `).join("") : `<p class="muted">لا يوجد أعضاء بعد.</p>`;
+      `;
+    }).join("") : `<p class="muted">لا يوجد أعضاء بعد.</p>`;
   }
 
   onValue(stateRef, (snap) => {
@@ -1350,7 +1861,8 @@
         pending: val.pending || {},
         chat: val.chat || {},
         history: val.history || {},
-        news: val.news || {}
+        news: val.news || {},
+        missions: val.missions || {}
       };
     }
     document.getElementById("syncStatus").textContent = "متصل ومُزامَن مع قاعدة بيانات الكيان.";
@@ -1484,7 +1996,13 @@
     const p = appState.pending[id];
     if (!p) return;
     const rank = normalizeHomuRank(document.getElementById(`approveRank_${id}`)?.value || "عضو متدرب");
+    const squad = (document.getElementById(`approveSquad_${id}`)?.value || "").trim();
     const title = (document.getElementById(`approveTitle_${id}`)?.value || "").trim();
+
+    if ((rank === "قائد فرقة" || rank === "نائب قائد فرقة") && !HOMU_SQUADS.includes(squad)) {
+      notify("يجب اختيار رقم الفرقة (من الأولى إلى الرابعة) لقائد الفرقة ونائب قائد الفرقة.", false);
+      return;
+    }
 
     const newMemberRef = push(ref(db, "homu_state/members"));
     await set(newMemberRef, {
@@ -1494,7 +2012,9 @@
       bio: p.bio || "",
       avatar: p.avatar || "",
       rank,
+      squad: rank === "عضو متدرب" && !squad ? "" : squad,
       title,
+      xp: 0,
       isAdmin: false
     });
     await remove(ref(db, `homu_state/pending/${id}`));
@@ -1505,17 +2025,115 @@
     const name = document.getElementById(`admName_${id}`)?.value.trim() || "";
     const contact = normContact(document.getElementById(`admContact_${id}`)?.value || "");
     const rank = normalizeHomuRank(document.getElementById(`admRank_${id}`)?.value || "عضو متدرب");
+    const squad = (document.getElementById(`admSquad_${id}`)?.value || "").trim();
     const title = document.getElementById(`admTitle_${id}`)?.value.trim() || "";
     const password = document.getElementById(`admPass_${id}`)?.value.trim() || "";
+    const maxXp = xpRequiredForLevel(MAX_LEVEL);
+    const xp = Math.max(0, Math.min(maxXp, Number(document.getElementById(`admXp_${id}`)?.value) || 0));
     const isAdmin = Boolean(document.getElementById(`admIsAdmin_${id}`)?.checked);
 
-    await update(ref(db, `homu_state/members/${id}`), { name, contact, rank, title, password, isAdmin });
-    notify(`تم تحديث بيانات العضو ورتبته إلى (${rank}).`);
+    if ((rank === "قائد فرقة" || rank === "نائب قائد فرقة") && !HOMU_SQUADS.includes(squad)) {
+      notify("يجب تحديد رقم الفرقة (من الأولى إلى الرابعة) لقائد الفرقة ونائب قائد الفرقة.", false);
+      return;
+    }
+
+    await update(ref(db, `homu_state/members/${id}`), { name, contact, rank, squad, title, password, xp, isAdmin });
+    notify(`تم تحديث بيانات العضو ورتبته (${rank}) ولفله.`);
+  };
+
+  window.addMission = async (e) => {
+    e.preventDefault();
+    if (!hasAdminAccess()) return;
+    const title = document.getElementById("missionTitle").value.trim();
+    const xp = Math.max(10, Number(document.getElementById("missionXp").value) || 100);
+    const audienceMode = document.getElementById("missionAudienceMode")?.value || "all";
+    const targetSquad = audienceMode === "squad" ? (document.getElementById("missionSquadSelect")?.value || "1") : "";
+
+    let selectedMemberIds = [];
+    let selectedMemberNames = [];
+    if (audienceMode === "selected_members") {
+      const checkedBoxes = Array.from(document.querySelectorAll(".mission-member-opt:checked"));
+      selectedMemberIds = checkedBoxes.map((cb) => cb.value);
+      if (!selectedMemberIds.length) {
+        notify("اختر عضواً واحداً على الأقل عند اختيار «لأعضاء معينين».", false);
+        return;
+      }
+      selectedMemberNames = selectedMemberIds.map((mid) => (appState.members && appState.members[mid] && appState.members[mid].name) || "عضو");
+    }
+
+    const desc = document.getElementById("missionDesc").value.trim();
+    if (!title || !desc) return;
+
+    await set(push(ref(db, "homu_state/missions")), {
+      title,
+      xp,
+      audienceMode,
+      targetSquad,
+      selectedMemberIds,
+      selectedMemberNames,
+      desc,
+      status: "open",
+      claimedBy: "",
+      claimedByName: "",
+      proof: "",
+      createdAt: new Date().toLocaleString("ar-IQ")
+    });
+    e.target.reset();
+    document.getElementById("missionXp").value = "150";
+    onMissionAudienceModeChange();
+    notify("تم نشر المهمة بنجاح.");
+  };
+
+  window.claimMission = async (missionId) => {
+    const current = getCurrentMember();
+    if (!current) {
+      notify("سجّل دخولك أولاً لاستلام المهمة.", false);
+      return;
+    }
+    const ms = appState.missions && appState.missions[missionId];
+    if (!ms || ms.status !== "open" || !isMissionVisibleToMember(ms, current)) return;
+    await update(ref(db, `homu_state/missions/${missionId}`), {
+      status: "claimed",
+      claimedBy: current.id,
+      claimedByName: current.name
+    });
+    notify(`تم استلام المهمة: ${ms.title}`);
+  };
+
+  window.submitMissionProof = async (missionId) => {
+    const current = getCurrentMember();
+    if (!current) return;
+    const ms = appState.missions && appState.missions[missionId];
+    if (!ms || ms.claimedBy !== current.id) return;
+    const proof = (document.getElementById(`proof_${missionId}`)?.value || "").trim() || "تم الإنجاز";
+    // يتحول إلى pending_review فتختفي من قائمة المهام النشطة للأعضاء وتذهب للإدارة
+    await update(ref(db, `homu_state/missions/${missionId}`), {
+      status: "pending_review",
+      proof
+    });
+    notify("تم إرسال تقرير الإنجاز للإدارة؛ المهمة أصبحت بانتظار التأكيد.");
+  };
+
+  window.confirmMission = async (missionId) => {
+    if (!hasAdminAccess()) return;
+    const ms = appState.missions && appState.missions[missionId];
+    if (!ms) return;
+    const memberId = ms.claimedBy;
+    const rewardXp = Math.max(0, Number(ms.xp) || 0);
+    const maxXp = xpRequiredForLevel(MAX_LEVEL);
+
+    if (memberId && appState.members && appState.members[memberId]) {
+      const currentXp = Math.max(0, Number(appState.members[memberId].xp) || 0);
+      const nextXp = Math.min(maxXp, currentXp + rewardXp);
+      await update(ref(db, `homu_state/members/${memberId}`), { xp: nextXp });
+    }
+    await update(ref(db, `homu_state/missions/${missionId}`), { status: "completed" });
+    notify(`تم تأكيد المهمة ومنح +${rewardXp} XP.`);
   };
 
   window.deleteItem = async (area, id) => {
     await remove(ref(db, `homu_state/${area}/${id}`));
-    notify("تم الحذف.");
+    notify("تم الحذف / السحب.");
   };
 
   window.saveIntro = async () => {
@@ -1570,6 +2188,7 @@
       authorRank: normalizeHomuRank(current.rank),
       authorTitle: current.title || "",
       authorAvatar: current.avatar || "",
+      authorXp: Number(current.xp) || 0,
       text,
       time: new Date().toLocaleTimeString("ar-IQ", { hour: "2-digit", minute: "2-digit" })
     });
