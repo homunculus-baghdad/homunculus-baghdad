@@ -56,6 +56,22 @@
     }
     .brand h1 { margin: 0; font-size: 1.1rem; color: var(--cream); }
     .brand small { color: var(--muted); font-size: 0.78rem; }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .nav-btn {
+      display: inline-block;
+      text-decoration: none;
+      background: var(--panel-2);
+      color: var(--cream);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+    }
+    .nav-btn:hover { border-color: var(--gold); }
     .back-link {
       display: inline-block;
       text-decoration: none;
@@ -172,6 +188,11 @@
       background: rgba(140, 74, 50, 0.25);
       color: var(--cream);
     }
+    .tag-rules {
+      border-color: rgba(207, 165, 99, 0.75);
+      background: rgba(207, 165, 99, 0.20);
+      color: var(--gold);
+    }
   </style>
 </head>
 <body>
@@ -183,7 +204,10 @@
         <small>صفحة مستقلة لحفظ المهام وتواريخ الأعضاء والتغييرات — Homunculus Baghdad</small>
       </div>
     </div>
-    <a href="./index.html" class="back-link">العودة إلى الرئيسية</a>
+    <div class="nav-links">
+      <a href="./rules.html" class="nav-btn">القوانين</a>
+      <a href="./index.html" class="back-link">العودة إلى الرئيسية</a>
+    </div>
   </header>
 
   <main>
@@ -208,7 +232,8 @@
         <button type="button" class="filter-btn" data-filter="missions">أرشيف المهمات</button>
         <button type="button" class="filter-btn" data-filter="members">تواريخ دخول الأعضاء</button>
         <button type="button" class="filter-btn" data-filter="changes">التغييرات وتاريخ هومو</button>
-        <input type="search" id="archiveSearch" placeholder="ابحث باسم عضو، مهمة، رتبة، أو تاريخ..." />
+        <button type="button" class="filter-btn" data-filter="rules">قسم القوانين</button>
+        <input type="search" id="archiveSearch" placeholder="ابحث باسم عضو، مهمة، رتبة، قانون، أو تاريخ..." />
       </div>
 
       <div id="archiveFeed">
@@ -224,6 +249,25 @@
     const firebaseConfig = {
       databaseURL: "https://homu-1f92a-default-rtdb.europe-west1.firebasedatabase.app"
     };
+
+    const DEFAULT_RULES = [
+      {
+        title: "1. احترام التسلسل الهرمي والقيادة",
+        body: "يُلتزم باحترام التسلسل الإداري المعتمد داخل كيان Homu: القيادة العليا، ثم قادة ونواب وأعضاء الفرق الأربعة، ثم الأعضاء المتدربين."
+      },
+      {
+        title: "2. الالتزام بالفرق والمهام والـ XP",
+        body: "تُنفَّذ المهام الموكلة بجدية وتُرسل تقارير الإنجاز بصدق لتأكيدها من الإدارة ومنح نقاط الخبرة (XP) وتطوير المستوى (0–75)، ويُستثنى القائد العام من نظام المستويات."
+      },
+      {
+        title: "3. حفظ السرية والانضباط في الدردشة واللقاءات",
+        body: "يُمنع تسريب أي نقاشات أو مواعيد لقاءات خاصة بالكيان، ويُحافظ على الاحترام والجدية داخل غرفة الدردشة وأيام التجمع."
+      },
+      {
+        title: "4. الأخوّة والوفاء داخل الكيان",
+        body: "الكيان قائم على الأخوّة الحقيقية والانضباط والوقوف مع الإخوة؛ وأي إخلال متكرر بالالتزام يخضع لمراجعة الإدارة."
+      }
+    ];
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
@@ -297,7 +341,7 @@
         }
       }
 
-      // 4. تدوينات تاريخ هومو والأخبار
+      // 4. تدوينات تاريخ هومو
       const history = state.history || {};
       for (const [id, h] of Object.entries(history)) {
         if (h) {
@@ -312,6 +356,25 @@
             sortKey: 100
           });
         }
+      }
+
+      // 5. قسم القوانين (يعرض القوانين الحالية مع رابط لصفحة القوانين المستقلة)
+      const rulesEntries = Object.entries(state.rules || {});
+      const ruleItems = rulesEntries.length
+        ? rulesEntries.map(([id, r]) => ({ id: "rule_" + id, title: r.title || "قانون", body: r.body || "", date: r.date || "دستور هومو" }))
+        : DEFAULT_RULES.map((r, i) => ({ id: "def_rule_" + i, title: r.title, body: r.body, date: "دستور هومو" }));
+
+      for (const rl of ruleItems) {
+        entries.push({
+          id: rl.id,
+          group: "rules",
+          badgeText: "قوانين هومو",
+          badgeClass: "tag tag-rules",
+          title: rl.title,
+          detail: `${rl.body} — (صفحة القوانين الكاملة: rules.html)`,
+          time: rl.date,
+          sortKey: 90
+        });
       }
 
       return entries.sort((a, b) => (b.sortKey || 0) - (a.sortKey || 0));
@@ -343,7 +406,14 @@
         return;
       }
 
-      feed.innerHTML = filtered.map((item) => `
+      const rulesBanner = activeFilter === "rules"
+        ? `<div style="margin-bottom:12px; padding:10px 12px; background:var(--panel-2); border:1px solid var(--border); border-radius:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+             <span class="muted">عرض القوانين من الأرشيف — لفتح صفحة القوانين المستقلة وتعديل البنود:</span>
+             <a href="./rules.html" style="text-decoration:none; background:var(--accent); color:#fff8f0; padding:6px 12px; border-radius:7px; font-size:0.84rem; font-weight:bold;">فتح صفحة القوانين</a>
+           </div>`
+        : "";
+
+      feed.innerHTML = rulesBanner + filtered.map((item) => `
         <div class="archive-item">
           <div class="archive-head">
             <div>
