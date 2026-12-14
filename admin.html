@@ -1,0 +1,159 @@
+<!-- admin.html -->
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة الإدارة | Homu</title>
+  <link rel="stylesheet" href="./homu-style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand-wrap">
+      <button type="button" id="menuToggleBtn" class="menu-toggle-btn">☰ قائمة Homu</button>
+      <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
+      <div class="brand-title"><h1>لوحة الإدارة</h1><small>Homunculus Baghdad</small></div>
+    </div>
+    <div class="user-bar" id="userBar"></div>
+  </header>
+  <main>
+    <div id="notice" class="status-banner"></div>
+    <div class="card">
+      <h3>تفعيل الإدارة</h3>
+      <div style="display:flex; gap:8px;">
+        <input type="password" id="admCode" placeholder="رمز الإدارة" style="margin:0;" />
+        <button type="button" class="btn" id="unlockBtn">تفعيل</button>
+      </div>
+    </div>
+    <div id="admPanel" style="display:none;">
+      <div class="card">
+        <h3>نشر خبر جديد</h3>
+        <input type="text" id="nTitle" placeholder="عنوان الخبر" />
+        <textarea id="nBody" rows="2" placeholder="نص الخبر"></textarea>
+        <button type="button" class="btn" id="pubNewsBtn">نشر</button>
+      </div>
+      <div class="card">
+        <h3>إضافة مهمة</h3>
+        <input type="text" id="mTitle" placeholder="عنوان المهمة" />
+        <input type="number" id="mXp" value="150" />
+        <textarea id="mDesc" rows="2" placeholder="وصف المهمة"></textarea>
+        <button type="button" class="btn" id="pubMisBtn">نشر المهمة</button>
+      </div>
+      <div class="card">
+        <h3>طلبات الانضمام</h3>
+        <div id="pendBox"></div>
+      </div>
+      <div class="card">
+        <h3>تأكيد المهام</h3>
+        <div id="revBox"></div>
+      </div>
+    </div>
+  </main>
+  <script type="module">
+    import {
+      db, stateRef, ref, push, set, update, remove, onValue, ADMIN_PASS, ADMIN_LOCAL_KEY,
+      MAX_LEVEL, xpRequiredForLevel, isRankExemptFromLevels, escapeHtml,
+      resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell, recordHomuArchiveLog
+    } from "./homu-core.js";
+
+    let stateData = {};
+    function notify(msg) {
+      const el = document.getElementById("notice");
+      el.textContent = msg;
+      el.className = "status-banner show status-ok";
+      setTimeout(() => { el.className = "status-banner"; }, 3000);
+    }
+
+    function render() {
+      const c = resolveCurrentMember(stateData.members || {});
+      const isAdmin = resolveAdminAccess(c);
+      mountDrawerAndShell({ activePage: "admin", currentMember: c, isAdmin });
+      document.getElementById("admPanel").style.display = isAdmin ? "block" : "none";
+      if (!isAdmin) return;
+
+      const pend = Object.entries(stateData.pending || {});
+      document.getElementById("pendBox").innerHTML = pend.length ? pend.map(([id, p]) => `
+        <div class="law-box">
+          <strong>${escapeHtml(p.name)}</strong> — <span class="muted">${escapeHtml(p.contact || "")}</span>
+          <div style="margin-top:8px; display:flex; gap:8px;">
+            <button class="btn-ok" onclick="appMem('${id}')">قبول</button>
+            <button class="btn-del" onclick="delPend('${id}')">رفض</button>
+          </div>
+        </div>
+      `).join("") : `<p class="muted">لا توجد طلبات معلقة.</p>`;
+
+      const revs = Object.entries(stateData.missions || {}).filter(([, m]) => m.status === "pending_review");
+      document.getElementById("revBox").innerHTML = revs.length ? revs.map(([id, m]) => `
+        <div class="law-box">
+          <strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.claimedByName || "")}) — +${Number(m.xp) || 0} XP
+          <div class="muted">التقرير: ${escapeHtml(m.proof || "")}</div>
+          <button class="btn-ok" style="margin-top:6px;" onclick="confMis('${id}')">تأكيد ومنح XP</button>
+        </div>
+      `).join("") : `<p class="muted">لا توجد مهام بانتظار التأكيد.</p>`;
+    }
+
+    document.getElementById("unlockBtn").onclick = async () => {
+      if (document.getElementById("admCode").value.trim() !== ADMIN_PASS) return;
+      localStorage.setItem(ADMIN_LOCAL_KEY, "1");
+      const c = resolveCurrentMember(stateData.members || {});
+      if (c) await update(ref(db, `homu_state/members/${c.id}`), { isAdmin: true });
+      notify("تم تفعيل الإدارة.");
+      render();
+    };
+
+    document.getElementById("pubNewsBtn").onclick = async () => {
+      const title = document.getElementById("nTitle").value.trim();
+      const body = document.getElementById("nBody").value.trim();
+      if (!title || !body) return;
+      await set(push(ref(db, "homu_state/news")), { title, body, date: new Date().toLocaleString("ar-IQ") });
+      document.getElementById("nTitle").value = ""; document.getElementById("nBody").value = "";
+      notify("تم نشر الخبر.");
+    };
+
+    document.getElementById("pubMisBtn").onclick = async () => {
+      const title = document.getElementById("mTitle").value.trim();
+      const xp = Number(document.getElementById("mXp").value) || 100;
+      const desc = document.getElementById("mDesc").value.trim();
+      if (!title || !desc) return;
+      await set(push(ref(db, "homu_state/missions")), {
+        title, xp, desc, audienceMode: "all", status: "open", createdAt: new Date().toLocaleString("ar-IQ")
+      });
+      document.getElementById("mTitle").value = ""; document.getElementById("mDesc").value = "";
+      notify("تم نشر المهمة.");
+    };
+
+    window.appMem = async (id) => {
+      const p = stateData.pending?.[id];
+      if (!p) return;
+      await set(push(ref(db, "homu_state/members")), {
+        name: p.name, contact: p.contact, password: p.password || "",
+        bio: p.bio || "", rank: "عضو متدرب", xp: 0, isAdmin: false
+      });
+      await remove(ref(db, `homu_state/pending/${id}`));
+      await recordHomuArchiveLog("الأعضاء", "اعتماد عضو", `تم اعتماد ${p.name}`);
+      notify("تم قبول العضو.");
+    };
+
+    window.delPend = async (id) => { await remove(ref(db, `homu_state/pending/${id}`)); };
+
+    window.confMis = async (id) => {
+      const ms = stateData.missions?.[id];
+      if (!ms) return;
+      const maxXp = xpRequiredForLevel(MAX_LEVEL);
+      if (ms.claimedBy && stateData.members?.[ms.claimedBy]) {
+        const tm = stateData.members[ms.claimedBy];
+        if (!isRankExemptFromLevels(tm.rank)) {
+          await update(ref(db, `homu_state/members/${ms.claimedBy}`), {
+            xp: Math.min(maxXp, (Number(tm.xp) || 0) + (Number(ms.xp) || 0))
+          });
+        }
+      }
+      await update(ref(db, `homu_state/missions/${id}`), { status: "completed" });
+      await recordHomuArchiveLog("المهام", "إتمام مهمة", `${ms.title} (+${Number(ms.xp) || 0} XP)`);
+      notify("تم تأكيد المهمة.");
+    };
+
+    onValue(stateRef, (s) => { stateData = s.val() || {}; render(); });
+  </script>
+</body>
+</html>
