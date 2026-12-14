@@ -1,9 +1,11 @@
-const CACHE_NAME = "homu-pwa-v3";
+const CACHE_NAME = "homu-pwa-v4";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./homunculus.jpg",
+  "./homu-meet-banner.jpg",
+  "./.well-known/assetlinks.json",
   "./android/launchericon-192x192.png",
   "./android/launchericon-512x512.png"
 ];
