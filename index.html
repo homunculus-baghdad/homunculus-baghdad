@@ -95,6 +95,57 @@
       font-size: 0.85rem;
     }
 
+    /* صور الأعضاء الشخصية */
+    .avatar-sm {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--gold);
+      background: #1a1210;
+      flex-shrink: 0;
+    }
+    .avatar-md {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid rgba(207, 165, 99, 0.65);
+      background: #1a1210;
+      flex-shrink: 0;
+    }
+    .avatar-lg {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--gold);
+      background: #1a1210;
+      display: block;
+    }
+    .avatar-fallback {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #33221d;
+      color: var(--gold);
+      font-weight: bold;
+      border: 1px solid rgba(207, 165, 99, 0.45);
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .avatar-picker-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
     .rank-badge {
       display: inline-flex;
       align-items: center;
@@ -107,15 +158,35 @@
       background: rgba(140, 74, 50, 0.28);
       color: var(--cream);
     }
-    .rank-leader {
-      border-color: rgba(207, 165, 99, 0.8);
-      background: rgba(207, 165, 99, 0.18);
+    .rank-1 {
+      border-color: rgba(207, 165, 99, 0.85);
+      background: rgba(207, 165, 99, 0.20);
       color: var(--gold);
     }
-    .rank-senior {
-      border-color: rgba(214, 158, 102, 0.65);
-      background: rgba(166, 110, 62, 0.24);
-      color: #ebd0a7;
+    .rank-2 {
+      border-color: rgba(226, 174, 108, 0.75);
+      background: rgba(186, 126, 66, 0.26);
+      color: #f3d6a8;
+    }
+    .rank-3 {
+      border-color: rgba(207, 212, 220, 0.55);
+      background: rgba(150, 158, 170, 0.20);
+      color: #e4e8ef;
+    }
+    .rank-4 {
+      border-color: rgba(184, 62, 68, 0.65);
+      background: rgba(142, 36, 40, 0.25);
+      color: #f0b8bb;
+    }
+    .rank-5 {
+      border-color: rgba(185, 134, 92, 0.45);
+      background: rgba(140, 74, 50, 0.22);
+      color: var(--cream);
+    }
+    .rank-6 {
+      border-color: rgba(155, 145, 138, 0.4);
+      background: rgba(70, 62, 58, 0.35);
+      color: #cfc4ba;
     }
     .badge-title {
       background: rgba(207, 165, 99, 0.14);
@@ -245,6 +316,25 @@
       border-radius: 999px;
       font-size: 0.73rem;
     }
+    .rank-selector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+    .rank-check-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.84rem;
+      color: var(--text);
+      margin: 0;
+      cursor: pointer;
+    }
     .rsvp-row {
       display: flex;
       flex-wrap: wrap;
@@ -275,6 +365,22 @@
       color: #ffc2c5;
       font-weight: 700;
     }
+    .admin-rsvp-details {
+      margin-top: 6px;
+      padding: 9px 10px;
+      background: rgba(14, 14, 18, 0.92);
+      border: 1px dashed rgba(207, 165, 99, 0.45);
+      border-radius: 8px;
+      font-size: 0.78rem;
+      line-height: 1.55;
+      color: #dce1e8;
+    }
+    .admin-rsvp-details-title {
+      color: var(--gold);
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: block;
+    }
 
     .grid-2 {
       display: grid;
@@ -302,7 +408,11 @@
       margin: 0;
       transform: scale(1.15);
     }
-    input:disabled {
+    input[type="file"] {
+      padding: 7px 10px;
+      margin-bottom: 0;
+    }
+    input:disabled, select:disabled {
       opacity: 0.65;
       cursor: not-allowed;
       background: #1a1210;
@@ -457,7 +567,7 @@
   <section id="tab-members">
     <div class="card">
       <h2>أعضاء كيان Homu</h2>
-      <p class="muted">مرتّبون حسب تسلسل الرتب والكنية المعتمدة من الإدارة.</p>
+      <p class="muted">مرتّبون حسب تسلسل الرتب المعتمدة من الإدارة.</p>
       <div id="membersList"></div>
     </div>
   </section>
@@ -547,9 +657,21 @@
         <p class="muted">لم تقم بتسجيل الدخول بعد. انتقل إلى تبويب <strong>الدخول / الانضمام</strong> لتسجيل الدخول أو إنشاء حساب.</p>
       </div>
       <form id="profileForm" style="display:none;" onsubmit="saveOwnProfile(event)">
+        <label>الصورة الشخصية لحسابك (متاحة لجميع الأعضاء)</label>
+        <div class="avatar-picker-row">
+          <img id="profAvatarPreview" src="./homunculus.jpg" alt="صورتك الشخصية" class="avatar-lg" />
+          <div style="flex:1; min-width:200px;">
+            <input type="file" id="profAvatarFile" accept="image/*" />
+            <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+              <button type="button" class="btn-sec" onclick="clearProfileAvatar()">إزالة الصورة</button>
+              <span class="muted" style="font-size:0.78rem;">تُضغط الصورة تلقائياً لتعمل بسرعة في الموقع والتطبيق.</span>
+            </div>
+          </div>
+        </div>
+
         <div class="grid-2">
           <div>
-            <label>الرتبة (تُحدد من الإدارة فقط)</label>
+            <label>الرتبة (تُحدد وتُعدّل من الإدارة فقط)</label>
             <input type="text" id="profRank" disabled />
           </div>
           <div>
@@ -596,8 +718,16 @@
 
       <div class="card">
         <h3>طلب انضمام عضو جديد</h3>
-        <p class="muted">أدخل معلوماتك وكلمة سر لحسابك مع رمز الانضمام المعتمد.</p>
+        <p class="muted">أدخل معلوماتك وصورتك الشخصية وكلمة سر لحسابك مع رمز الانضمام المعتمد.</p>
         <form onsubmit="registerRequest(event)">
+          <label>صورتك الشخصية (اختياري — وتقدر تضيفها أو تعدلها بعد التسجيل)</label>
+          <div class="avatar-picker-row">
+            <img id="regAvatarPreview" src="./homunculus.jpg" alt="معاينة الصورة" class="avatar-md" />
+            <div style="flex:1; min-width:180px;">
+              <input type="file" id="regAvatarFile" accept="image/*" />
+            </div>
+          </div>
+
           <label>الاسم الكامل أو اللقب المعروف</label>
           <input type="text" id="regName" required />
           <label>البريد الإلكتروني أو رقم الهاتف</label>
@@ -628,9 +758,9 @@
           <label>الوقت والتاريخ بالضبط</label>
           <input id="meetTime" type="datetime-local" required style="margin-bottom:0;" />
         </div>
-        <div>
-          <label>المدعوون حسب الرتبة</label>
-          <input id="meetRanks" type="text" required placeholder="مثال: القيادة، الرتب العليا، أو رتبة محددة" style="margin-bottom:0;" />
+        <div style="grid-column:1 / -1;">
+          <label>الرتب المدعوة للقاء (يمكن اختيار أكثر من رتبة أو الكل)</label>
+          <div id="meetRanksBox" class="rank-selector-grid"></div>
         </div>
         <div style="grid-column:1 / -1;">
           <label>الهدف من اللقاء</label>
@@ -664,13 +794,137 @@
 
     <div class="card">
       <h2>إدارة الأعضاء والرتب والكنيات والصلاحيات</h2>
-      <p class="muted">يمكنك من هنا تعديل رتبة أي عضو، منح أو تغيير كنيته، أو منحه صلاحية الإدارة.</p>
+      <p class="muted">تحديد وتعديل رتبة أي عضو متاح للإدارة فقط من القائمة المعتمدة.</p>
       <div id="adminMembersList"></div>
     </div>
   </section>
 </main>
 
 <script>
+  // التسلسل الرسمي المعتمد لرتب Homunculus Baghdad (من الأعلى إلى الأدنى)
+  const HOMU_RANKS = [
+    "القائد العام/المؤسس",
+    "نائب القائد",
+    "قائد فرقة",
+    "نائب قائد فرقة",
+    "عضو فرقة",
+    "عضو متدرب"
+  ];
+
+  function normalizeHomuRank(rank) {
+    const raw = String(rank || "").trim();
+    if (!raw) return "عضو متدرب";
+    const exact = HOMU_RANKS.find((r) => r === raw);
+    if (exact) return exact;
+
+    const lower = raw.toLowerCase();
+    if (lower.includes("قائد عام") || lower.includes("مؤسس") || lower.includes("زعيم") || lower.includes("رئيس")) {
+      return "القائد العام/المؤسس";
+    }
+    if (lower.includes("نائب القائد") || lower.includes("نائب قائد")) {
+      return "نائب القائد";
+    }
+    if (lower.includes("نائب قائد فرقة") || lower.includes("نائب فرقة")) {
+      return "نائب قائد فرقة";
+    }
+    if (lower.includes("قائد فرقة") || (lower.includes("فرقة") && lower.includes("قائد"))) {
+      return "قائد فرقة";
+    }
+    if (lower.includes("عضو فرقة") || lower.includes("عضو")) {
+      return "عضو فرقة";
+    }
+    if (lower.includes("متدرب")) {
+      return "عضو متدرب";
+    }
+    return "عضو متدرب";
+  }
+
+  function getHomuRankWeight(rank) {
+    const normalized = normalizeHomuRank(rank);
+    const idx = HOMU_RANKS.indexOf(normalized);
+    return idx === -1 ? HOMU_RANKS.length + 1 : idx + 1;
+  }
+
+  function buildRankSelectHtml(id, selectedRank) {
+    const current = normalizeHomuRank(selectedRank || "عضو متدرب");
+    return `<select id="${id}">${HOMU_RANKS.map((r) => `
+      <option value="${r}" ${r === current ? "selected" : ""}>${r}</option>
+    `).join("")}</select>`;
+  }
+
+  // ضغط وتصغير الصورة الشخصية في المتصفح لحفظها بسرعة في قاعدة البيانات
+  function compressAvatarFile(file, maxDim = 160, quality = 0.78) {
+    return new Promise((resolve, reject) => {
+      if (!file) {
+        resolve("");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("تعذر قراءة الصورة"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("ملف الصورة غير صالح"));
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          let w = img.width;
+          let h = img.height;
+          if (w > h) {
+            if (w > maxDim) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            }
+          } else if (h > maxDim) {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  (function mountMeetupRankCheckboxes() {
+    const box = document.getElementById("meetRanksBox");
+    if (!box) return;
+    box.innerHTML = `
+      <label class="rank-check-item">
+        <input type="checkbox" id="meetRankAll" value="الكل" checked />
+        <span>الكل (جميع الرتب)</span>
+      </label>
+      ${HOMU_RANKS.map((r, i) => `
+        <label class="rank-check-item">
+          <input type="checkbox" class="meet-rank-opt" id="meetRankOpt_${i}" value="${r}" />
+          <span>${r}</span>
+        </label>
+      `).join("")}
+    `;
+
+    const allCb = document.getElementById("meetRankAll");
+    const optCbs = Array.from(box.querySelectorAll(".meet-rank-opt"));
+
+    allCb.addEventListener("change", () => {
+      if (allCb.checked) {
+        optCbs.forEach((cb) => { cb.checked = false; });
+      }
+    });
+
+    optCbs.forEach((cb) => {
+      cb.addEventListener("change", () => {
+        if (cb.checked) {
+          allCb.checked = false;
+        } else if (!optCbs.some((x) => x.checked)) {
+          allCb.checked = true;
+        }
+      });
+    });
+  })();
+
   (function resolveEmblem() {
     const img = document.getElementById("emblemImg");
     const statusEl = document.getElementById("emblemStatus");
@@ -730,6 +984,9 @@
     news: {}
   };
 
+  let regAvatarDataUrl = "";
+  let profAvatarDataUrl = null; // null يعني لم يُعدَّل في هذه الجلسة، "" يعني أُزيلت الصورة
+
   function notify(msg, ok = true) {
     const el = document.getElementById("globalNotice");
     el.textContent = msg;
@@ -780,7 +1037,7 @@
       return {
         id: m.id,
         name: m.name || "عضو",
-        rank: (m.rank || "عضو").trim(),
+        rank: normalizeHomuRank(m.rank),
         isAdmin: Boolean(m.isAdmin) || localStorage.getItem(ADMIN_LOCAL_KEY) === "1"
       };
     }
@@ -803,21 +1060,21 @@
     return localStorage.getItem(ADMIN_LOCAL_KEY) === "1";
   }
 
-  function getRankWeight(rank) {
-    const r = (rank || "").trim().toLowerCase();
-    if (r.includes("مؤسس") || r.includes("قائد") || r.includes("زعيم") || r.includes("رئيس")) return 1;
-    if (r.includes("نائب") || r.includes("مشرف") || r.includes("إداري") || r.includes("اداري")) return 2;
-    if (r.includes("أقدم") || r.includes("اقدم") || r.includes("نخبة") || r.includes("خاص")) return 3;
-    if (r.includes("عضو")) return 4;
-    return 5;
+  function renderAvatarHtml(avatarUrl, name, sizeClass = "avatar-md") {
+    const cleanUrl = String(avatarUrl || "").trim();
+    if (cleanUrl && (cleanUrl.startsWith("data:image/") || cleanUrl.startsWith("http://") || cleanUrl.startsWith("https://") || cleanUrl.startsWith("./"))) {
+      return `<img src="${escapeHtml(cleanUrl)}" alt="${escapeHtml(name || "عضو")}" class="${sizeClass}" />`;
+    }
+    const letter = escapeHtml((String(name || "H").trim().charAt(0) || "H").toUpperCase());
+    const dim = sizeClass === "avatar-sm" ? "30px" : sizeClass === "avatar-lg" ? "78px" : "46px";
+    const font = sizeClass === "avatar-sm" ? "0.85rem" : sizeClass === "avatar-lg" ? "1.6rem" : "1.1rem";
+    return `<span class="avatar-fallback" style="width:${dim};height:${dim};font-size:${font};">${letter}</span>`;
   }
 
   function renderRankBadge(rank) {
-    const label = (rank || "عضو").trim();
-    const w = getRankWeight(label);
-    let cls = "rank-badge";
-    if (w === 1) cls += " rank-leader";
-    else if (w === 2 || w === 3) cls += " rank-senior";
+    const label = normalizeHomuRank(rank);
+    const w = getHomuRankWeight(label);
+    const cls = `rank-badge rank-${w}`;
     return `<span class="${cls}">الرتبة: ${escapeHtml(label)}</span>`;
   }
 
@@ -829,6 +1086,48 @@
       .replace(/"/g, "&quot;");
   }
 
+  // مستمعات اختيار الصور عند التسجيل أو تعديل الملف الشخصي
+  const regAvatarInput = document.getElementById("regAvatarFile");
+  if (regAvatarInput) {
+    regAvatarInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) {
+        regAvatarDataUrl = "";
+        document.getElementById("regAvatarPreview").src = "./homunculus.jpg";
+        return;
+      }
+      try {
+        regAvatarDataUrl = await compressAvatarFile(file);
+        document.getElementById("regAvatarPreview").src = regAvatarDataUrl;
+      } catch (err) {
+        notify(err.message || "تعذر معالجة الصورة.", false);
+      }
+    });
+  }
+
+  const profAvatarInput = document.getElementById("profAvatarFile");
+  if (profAvatarInput) {
+    profAvatarInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        profAvatarDataUrl = await compressAvatarFile(file);
+        document.getElementById("profAvatarPreview").src = profAvatarDataUrl;
+        notify("تم تجهيز الصورة الجديدة — اضغط «حفظ التعديلات» لتثبيتها.");
+      } catch (err) {
+        notify(err.message || "تعذر معالجة الصورة.", false);
+      }
+    });
+  }
+
+  window.clearProfileAvatar = () => {
+    profAvatarDataUrl = "";
+    const fileInput = document.getElementById("profAvatarFile");
+    if (fileInput) fileInput.value = "";
+    document.getElementById("profAvatarPreview").src = "./homunculus.jpg";
+    notify("تمت إزالة الصورة — اضغط «حفظ التعديلات» لتأكيد التغيير.");
+  };
+
   function renderAll() {
     const current = getCurrentMember();
     const isAdmin = hasAdminAccess();
@@ -838,8 +1137,9 @@
       const titleBadge = current.title ? `<span class="badge-title">الكنية: ${escapeHtml(current.title)}</span>` : "";
       const adminBadge = current.isAdmin ? `<span class="badge-admin">إداري</span>` : "";
       userBar.innerHTML = `
+        ${renderAvatarHtml(current.avatar, current.name, "avatar-sm")}
         <strong>${escapeHtml(current.name)}</strong>
-        ${renderRankBadge(current.rank || "عضو")}
+        ${renderRankBadge(current.rank)}
         ${titleBadge}
         ${adminBadge}
         <button class="btn-sec" style="padding:4px 9px;" onclick="logoutMember()">خروج</button>
@@ -865,7 +1165,7 @@
     document.getElementById("adminIntroInput").value = appState.intro || DEFAULT_INTRO;
 
     const membersEntries = Object.entries(appState.members || {}).sort((a, b) => {
-      const diff = getRankWeight(a[1].rank) - getRankWeight(b[1].rank);
+      const diff = getHomuRankWeight(a[1].rank) - getHomuRankWeight(b[1].rank);
       if (diff !== 0) return diff;
       return String(a[1].name || "").localeCompare(String(b[1].name || ""), "ar");
     });
@@ -877,14 +1177,17 @@
       membersList.innerHTML = `<p class="muted">لا يوجد أعضاء مسجلون حالياً.</p>`;
     } else {
       membersList.innerHTML = membersEntries.map(([id, m]) => `
-        <div class="member-item">
-          <div class="member-head">
-            <strong style="font-size:1rem;">${escapeHtml(m.name)}</strong>
-            ${renderRankBadge(m.rank || "عضو")}
-            ${m.title ? `<span class="badge-title">الكنية: «${escapeHtml(m.title)}»</span>` : `<span class="muted">(بلا كنية بعد)</span>`}
-            ${m.isAdmin ? `<span class="badge-admin">إداري</span>` : ""}
+        <div class="member-item" style="display:flex; align-items:flex-start; gap:12px;">
+          ${renderAvatarHtml(m.avatar, m.name, "avatar-md")}
+          <div style="flex:1; min-width:0;">
+            <div class="member-head">
+              <strong style="font-size:1rem;">${escapeHtml(m.name)}</strong>
+              ${renderRankBadge(m.rank)}
+              ${m.title ? `<span class="badge-title">الكنية: «${escapeHtml(m.title)}»</span>` : `<span class="muted">(بلا كنية بعد)</span>`}
+              ${m.isAdmin ? `<span class="badge-admin">إداري</span>` : ""}
+            </div>
+            <div class="muted">${escapeHtml(m.bio || "لا توجد نبذة مضافة.")}</div>
           </div>
-          <div class="muted">${escapeHtml(m.bio || "لا توجد نبذة مضافة.")}</div>
         </div>
       `).join("");
     }
@@ -893,7 +1196,7 @@
     const chatInput = document.getElementById("chatInput");
     if (current) {
       const t = current.title ? ` (${current.title})` : "";
-      chatHint.innerHTML = `تتحدث بصفتك: <strong style="color:var(--cream);">${escapeHtml(current.name)}${escapeHtml(t)}</strong> — ${renderRankBadge(current.rank || "عضو")}`;
+      chatHint.innerHTML = `تتحدث بصفتك: <strong style="color:var(--cream);">${escapeHtml(current.name)}${escapeHtml(t)}</strong> — ${renderRankBadge(current.rank)}`;
       chatInput.disabled = false;
     } else {
       chatHint.textContent = "يجب تسجيل الدخول بحسابك المعتمد أولاً للكتابة في الدردشة.";
@@ -902,18 +1205,23 @@
 
     const chatEntries = Object.entries(appState.chat || {});
     const chatBox = document.getElementById("chatBox");
-    chatBox.innerHTML = chatEntries.length ? chatEntries.map(([id, c]) => `
-      <div class="msg">
-        <div class="msg-meta">
-          <strong style="color:var(--cream);">${escapeHtml(c.authorName)}</strong>
-          ${renderRankBadge(c.authorRank || "عضو")}
-          ${c.authorTitle ? `<span class="badge-title">${escapeHtml(c.authorTitle)}</span>` : ""}
-          <span>• ${escapeHtml(c.time || "")}</span>
-          ${isAdmin ? `<button class="btn-del" style="padding:2px 7px; font-size:0.75rem;" onclick="deleteItem('chat','${id}')">حذف</button>` : ""}
+    chatBox.innerHTML = chatEntries.length ? chatEntries.map(([id, c]) => {
+      const senderMember = c.authorId && appState.members ? appState.members[c.authorId] : null;
+      const avatarSrc = (senderMember && senderMember.avatar) || c.authorAvatar || "";
+      return `
+        <div class="msg">
+          <div class="msg-meta">
+            ${renderAvatarHtml(avatarSrc, c.authorName, "avatar-sm")}
+            <strong style="color:var(--cream);">${escapeHtml(c.authorName)}</strong>
+            ${renderRankBadge(c.authorRank)}
+            ${c.authorTitle ? `<span class="badge-title">${escapeHtml(c.authorTitle)}</span>` : ""}
+            <span>• ${escapeHtml(c.time || "")}</span>
+            ${isAdmin ? `<button class="btn-del" style="padding:2px 7px; font-size:0.75rem;" onclick="deleteItem('chat','${id}')">حذف</button>` : ""}
+          </div>
+          <div>${escapeHtml(c.text)}</div>
         </div>
-        <div>${escapeHtml(c.text)}</div>
-      </div>
-    `).join("") : `<p class="muted">لا توجد رسائل بعد.</p>`;
+      `;
+    }).join("") : `<p class="muted">لا توجد رسائل بعد.</p>`;
     chatBox.scrollTop = chatBox.scrollHeight;
 
     const historyEntries = Object.entries(appState.history || {}).reverse();
@@ -945,7 +1253,14 @@
     if (current) {
       profOut.style.display = "none";
       profForm.style.display = "block";
-      document.getElementById("profRank").value = current.rank || "عضو";
+      const previewImg = document.getElementById("profAvatarPreview");
+      if (previewImg) {
+        const displayAvatar = profAvatarDataUrl !== null
+          ? (profAvatarDataUrl || "./homunculus.jpg")
+          : (current.avatar || "./homunculus.jpg");
+        previewImg.src = displayAvatar;
+      }
+      document.getElementById("profRank").value = normalizeHomuRank(current.rank);
       document.getElementById("profTitle").value = current.title || "لم تُمنح كنية بعد";
       document.getElementById("profName").value = current.name || "";
       document.getElementById("profContact").value = current.contact || "";
@@ -954,16 +1269,22 @@
     } else {
       profOut.style.display = "block";
       profForm.style.display = "none";
+      profAvatarDataUrl = null;
     }
 
     const pendingEntries = Object.entries(appState.pending || {});
     document.getElementById("pendingCount").textContent = pendingEntries.length;
     document.getElementById("pendingList").innerHTML = pendingEntries.length ? pendingEntries.map(([id, p]) => `
       <div class="member-item">
-        <div><strong>${escapeHtml(p.name)}</strong> — <span class="muted">${escapeHtml(p.contact || "بلا بريد/رقم")}</span></div>
-        <div class="muted" style="margin:4px 0 8px;">${escapeHtml(p.bio || "")}</div>
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+          ${renderAvatarHtml(p.avatar, p.name, "avatar-md")}
+          <div>
+            <div><strong>${escapeHtml(p.name)}</strong> — <span class="muted">${escapeHtml(p.contact || "بلا بريد/رقم")}</span></div>
+            <div class="muted">${escapeHtml(p.bio || "")}</div>
+          </div>
+        </div>
         <div class="grid-2">
-          <input type="text" id="approveRank_${id}" value="عضو" placeholder="الرتبة" />
+          ${buildRankSelectHtml(`approveRank_${id}`, "عضو متدرب")}
           <input type="text" id="approveTitle_${id}" placeholder="الكنية (اختياري)" />
         </div>
         <div style="display:flex; gap:8px;">
@@ -975,6 +1296,13 @@
 
     document.getElementById("adminMembersList").innerHTML = membersEntries.length ? membersEntries.map(([id, m]) => `
       <div class="member-item">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+          ${renderAvatarHtml(m.avatar, m.name, "avatar-md")}
+          <div>
+            <strong>${escapeHtml(m.name)}</strong>
+            <div class="muted" style="font-size:0.78rem;">${escapeHtml(m.contact || "")}</div>
+          </div>
+        </div>
         <div class="grid-2">
           <div>
             <label>الاسم</label>
@@ -987,8 +1315,8 @@
         </div>
         <div class="grid-2">
           <div>
-            <label>الرتبة (صلاحية الإدارة)</label>
-            <input type="text" id="admRank_${id}" value="${escapeHtml(m.rank || "عضو")}" />
+            <label>الرتبة المعتمدة (تُحدد وتُعدّل من الإدارة فقط)</label>
+            ${buildRankSelectHtml(`admRank_${id}`, m.rank)}
           </div>
           <div>
             <label>الكنية / اللقب (صلاحية الإدارة)</label>
@@ -1086,9 +1414,13 @@
       contact,
       password,
       bio,
+      avatar: regAvatarDataUrl || "",
       createdAt: new Date().toLocaleString("ar-IQ")
     });
     e.target.reset();
+    regAvatarDataUrl = "";
+    const prev = document.getElementById("regAvatarPreview");
+    if (prev) prev.src = "./homunculus.jpg";
     notify("تم إرسال طلب الانضمام بنجاح. بعد قبول الإدارة يمكنك الدخول ببريدك/رقمك وكلمة سرك.");
   };
 
@@ -1107,6 +1439,7 @@
     }
 
     const [id, m] = found;
+    profAvatarDataUrl = null;
     saveSession(id, m.contact, m.password);
     if (m.isAdmin) {
       localStorage.setItem(ADMIN_LOCAL_KEY, "1");
@@ -1117,6 +1450,7 @@
   };
 
   window.logoutMember = () => {
+    profAvatarDataUrl = null;
     clearSession();
     renderAll();
     notify("تم تسجيل الخروج.");
@@ -1130,16 +1464,26 @@
     const contact = normContact(document.getElementById("profContact").value);
     const password = document.getElementById("profPassword").value.trim();
     const bio = document.getElementById("profBio").value.trim();
+    const nextAvatar = profAvatarDataUrl !== null ? profAvatarDataUrl : (current.avatar || "");
 
-    await update(ref(db, `homu_state/members/${current.id}`), { name, contact, password, bio });
+    await update(ref(db, `homu_state/members/${current.id}`), {
+      name,
+      contact,
+      password,
+      bio,
+      avatar: nextAvatar
+    });
+    profAvatarDataUrl = null;
+    const fileInput = document.getElementById("profAvatarFile");
+    if (fileInput) fileInput.value = "";
     saveSession(current.id, contact, password);
-    notify("تم حفظ بيانات ملفك الشخصي.");
+    notify("تم حفظ بيانات وصورة ملفك الشخصي.");
   };
 
   window.approveMember = async (id) => {
     const p = appState.pending[id];
     if (!p) return;
-    const rank = (document.getElementById(`approveRank_${id}`)?.value || "عضو").trim() || "عضو";
+    const rank = normalizeHomuRank(document.getElementById(`approveRank_${id}`)?.value || "عضو متدرب");
     const title = (document.getElementById(`approveTitle_${id}`)?.value || "").trim();
 
     const newMemberRef = push(ref(db, "homu_state/members"));
@@ -1148,6 +1492,7 @@
       contact: p.contact,
       password: p.password,
       bio: p.bio || "",
+      avatar: p.avatar || "",
       rank,
       title,
       isAdmin: false
@@ -1159,13 +1504,13 @@
   window.adminUpdateMember = async (id) => {
     const name = document.getElementById(`admName_${id}`)?.value.trim() || "";
     const contact = normContact(document.getElementById(`admContact_${id}`)?.value || "");
-    const rank = document.getElementById(`admRank_${id}`)?.value.trim() || "عضو";
+    const rank = normalizeHomuRank(document.getElementById(`admRank_${id}`)?.value || "عضو متدرب");
     const title = document.getElementById(`admTitle_${id}`)?.value.trim() || "";
     const password = document.getElementById(`admPass_${id}`)?.value.trim() || "";
     const isAdmin = Boolean(document.getElementById(`admIsAdmin_${id}`)?.checked);
 
     await update(ref(db, `homu_state/members/${id}`), { name, contact, rank, title, password, isAdmin });
-    notify("تم تحديث بيانات العضو والرتبة والكنية.");
+    notify(`تم تحديث بيانات العضو ورتبته إلى (${rank}).`);
   };
 
   window.deleteItem = async (area, id) => {
@@ -1220,9 +1565,11 @@
     const text = document.getElementById("chatInput").value.trim();
     if (!text) return;
     await set(push(ref(db, "homu_state/chat")), {
+      authorId: current.id,
       authorName: current.name,
-      authorRank: current.rank || "عضو",
+      authorRank: normalizeHomuRank(current.rank),
       authorTitle: current.title || "",
+      authorAvatar: current.avatar || "",
       text,
       time: new Date().toLocaleTimeString("ar-IQ", { hour: "2-digit", minute: "2-digit" })
     });
@@ -1234,7 +1581,7 @@
 (function initHomuMeetupsPlanner() {
   const MEET_DB_BASE = "https://homu-1f92a-default-rtdb.europe-west1.firebasedatabase.app/meetups";
   const MEET_DB_URL = MEET_DB_BASE + ".json";
-  const LOCAL_KEY = "homu_planned_meetups_v2";
+  const LOCAL_KEY = "homu_planned_meetups_v3";
   const SESSION_KEY = "homu_member_session_v1";
   const ADMIN_LOCAL_KEY = "homu_admin_unlocked_v1";
 
@@ -1263,6 +1610,22 @@
     } catch (_) {
       return false;
     }
+  }
+
+  function getSelectedMeetupRanks() {
+    const allCb = document.getElementById("meetRankAll");
+    if (allCb && allCb.checked) return ["الكل"];
+    const selected = Array.from(document.querySelectorAll(".meet-rank-opt:checked"))
+      .map((el) => el.value)
+      .filter(Boolean);
+    return selected.length ? selected : ["الكل"];
+  }
+
+  function formatRanksLabel(ranksField) {
+    if (Array.isArray(ranksField)) {
+      return ranksField.join(" ، ");
+    }
+    return String(ranksField || "الكل");
   }
 
   function loadLocal() {
@@ -1305,14 +1668,25 @@
     return diffMs >= 0 && diffMs <= 24 * 60 * 60 * 1000;
   }
 
-  function isRankMatched(ranksText, userRank) {
-    const r = String(userRank || "").trim().toLowerCase();
-    const target = String(ranksText || "").trim().toLowerCase();
-    if (!r || !target) return false;
-    if (target.includes("الكل") || target.includes("جميع") || target.includes("الاعضاء") || target.includes("الأعضاء")) {
+  function isRankMatched(ranksField, userRank) {
+    const cleanUserRank = String(userRank || "").trim();
+    if (!cleanUserRank) return false;
+    const normalizedUser = typeof normalizeHomuRank === "function"
+      ? normalizeHomuRank(cleanUserRank)
+      : cleanUserRank;
+
+    const list = Array.isArray(ranksField)
+      ? ranksField
+      : String(ranksField || "").split(/[،,]/).map((s) => s.trim()).filter(Boolean);
+
+    if (!list.length) return false;
+    if (list.some((r) => r === "الكل" || r.toLowerCase().includes("الكل") || r.includes("جميع"))) {
       return true;
     }
-    return target.includes(r);
+    return list.some((r) => {
+      const nr = typeof normalizeHomuRank === "function" ? normalizeHomuRank(r) : r;
+      return nr === normalizedUser || r.trim() === cleanUserRank;
+    });
   }
 
   function getRsvpStats(rsvpObj, userId) {
@@ -1320,13 +1694,25 @@
     let going = 0;
     let declined = 0;
     let myStatus = "";
+    const goingList = [];
+    const declinedList = [];
+
     for (const [uid, info] of entries) {
       const st = info && info.status;
-      if (st === "going") going++;
-      else if (st === "declined") declined++;
+      const personName = (info && info.name) || "عضو";
+      const personRank = (info && info.rank) || "";
+      const label = personRank ? `${personName} (${personRank})` : personName;
+
+      if (st === "going") {
+        going++;
+        goingList.push(label);
+      } else if (st === "declined") {
+        declined++;
+        declinedList.push(label);
+      }
       if (uid === userId) myStatus = st || "";
     }
-    return { going, declined, myStatus };
+    return { going, declined, myStatus, goingList, declinedList };
   }
 
   function renderMeetups(items) {
@@ -1353,6 +1739,18 @@
       const matched = isRankMatched(m.ranks, ctx.rank);
       const rsvp = getRsvpStats(m.rsvp, ctx.id);
 
+      const adminDetailsHtml = allowed ? `
+        <div class="admin-rsvp-details">
+          <span class="admin-rsvp-details-title">سجل الحضور والاعتذار (للإدارة فقط):</span>
+          <div style="color:#9be0b9;">
+            <strong>الحاضرون (${rsvp.going}):</strong> ${rsvp.goingList.length ? escapeHtml(rsvp.goingList.join(" ، ")) : "لا يوجد أحد بعد"}
+          </div>
+          <div style="color:#f3b5ab; margin-top:2px;">
+            <strong>المعتذرون (${rsvp.declined}):</strong> ${rsvp.declinedList.length ? escapeHtml(rsvp.declinedList.join(" ، ")) : "لا يوجد أحد بعد"}
+          </div>
+        </div>
+      ` : "";
+
       return `
         <div class="meetup-card ${soon ? "urgent-soon" : ""}">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
@@ -1375,7 +1773,7 @@
             <span style="color:#d95358;">الوقت:</span> ${escapeHtml(formatDateTime(m.time))}
           </div>
           <div style="font-size:0.84rem;color:#c9d0d9;">
-            <span style="color:#d95358;">المدعوون (حسب الرتبة):</span> ${escapeHtml(m.ranks)}
+            <span style="color:#d95358;">الرتب المدعوة:</span> ${escapeHtml(formatRanksLabel(m.ranks))}
           </div>
           <div style="font-size:0.86rem;color:#eef1f6;line-height:1.5;border-top:1px solid rgba(207,212,220,0.14);padding-top:8px;">
             <span style="color:#cfd4dc;font-weight:700;">الهدف:</span> ${escapeHtml(m.goal)}
@@ -1388,6 +1786,7 @@
               معتذر (${rsvp.declined})
             </button>
           </div>
+          ${adminDetailsHtml}
         </div>
       `;
     }).join("");
@@ -1461,7 +1860,7 @@
         id: key,
         place: val.place || "",
         time: val.time || "",
-        ranks: val.ranks || "",
+        ranks: val.ranks || ["الكل"],
         goal: val.goal || "",
         rsvp: val.rsvp || {},
         createdAt: val.createdAt || 0
@@ -1492,9 +1891,9 @@
 
     const place = document.getElementById("meetPlace").value.trim();
     const time = document.getElementById("meetTime").value.trim();
-    const ranks = document.getElementById("meetRanks").value.trim();
+    const ranks = getSelectedMeetupRanks();
     const goal = document.getElementById("meetGoal").value.trim();
-    if (!place || !time || !ranks || !goal) return;
+    if (!place || !time || !ranks.length || !goal) return;
 
     const id = "meet_" + Date.now();
     const item = { id, place, time, ranks, goal, rsvp: {}, createdAt: Date.now() };
@@ -1502,6 +1901,8 @@
     saveLocal(updated);
     renderMeetups(updated);
     form.reset();
+    const allCb = document.getElementById("meetRankAll");
+    if (allCb) allCb.checked = true;
 
     try {
       await fetch(`${MEET_DB_BASE}/${encodeURIComponent(id)}.json`, {
@@ -1514,7 +1915,7 @@
     if (typeof window.homuNotifyAdmin === "function") {
       window.homuNotifyAdmin(
         `موعد لقاء جديد: ${place}`,
-        `المدعوون: ${ranks} | الهدف: ${goal}`
+        `الرتب المدعوة: ${formatRanksLabel(ranks)} | الهدف: ${goal}`
       );
     }
   });
@@ -1759,8 +2160,11 @@
         if (!seen.has(uniqueId)) {
           markSeen(uniqueId);
           if (path === "/meetups.json" && latest.item && typeof latest.item === "object") {
+            const ranksText = Array.isArray(latest.item.ranks)
+              ? latest.item.ranks.join(" ، ")
+              : (latest.item.ranks || "الكل");
             const mTitle = `موعد لقاء جديد: ${latest.item.place || "Homunculus Baghdad"}`;
-            const mBody = `المدعوون: ${latest.item.ranks || "الكل"} | الهدف: ${latest.item.goal || "تجمع المجموعة"}`;
+            const mBody = `الرتب المدعوة: ${ranksText} | الهدف: ${latest.item.goal || "تجمع المجموعة"}`;
             await triggerSystemNotification(mTitle, mBody, uniqueId);
             continue;
           }
