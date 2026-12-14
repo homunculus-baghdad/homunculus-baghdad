@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>أرشيف وتاريخ هومو | Homunculus Baghdad</title>
+  <style>
+    :root {
+      --bg: #17100e;
+      --panel: #221714;
+      --panel-2: #2c1e1a;
+      --border: #432f28;
+      --accent: #8c4a32;
+      --accent-hover: #a6593d;
+      --cream: #efe4d8;
+      --gold: #cfa563;
+      --text: #f3ece4;
+      --muted: #b8a69a;
+      --ok: #4ea876;
+      --danger: #c95b4b;
+    }
+    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top, rgba(140, 74, 50, 0.16), transparent 55%),
+        #17100e;
+      color: var(--text);
+    }
+    header {
+      background: rgba(25, 17, 15, 0.96);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .emblem-img {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid rgba(207, 165, 99, 0.45);
+      background: #2c1e1a;
+    }
+    .brand h1 { margin: 0; font-size: 1.1rem; color: var(--cream); }
+    .brand small { color: var(--muted); font-size: 0.78rem; }
+    .back-link {
+      display: inline-block;
+      text-decoration: none;
+      background: var(--accent);
+      color: #fff8f0;
+      border: 1px solid rgba(207, 165, 99, 0.4);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: bold;
+    }
+    .back-link:hover { background: var(--accent-hover); }
+
+    main {
+      max-width: 1020px;
+      margin: 22px auto;
+      padding: 0 16px 50px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card h2, .card h3 { margin-top: 0; color: var(--cream); }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .stat-box strong {
+      display: block;
+      font-size: 1.3rem;
+      color: var(--gold);
+      margin-top: 4px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .filter-btn {
+      background: var(--panel-2);
+      color: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--accent);
+      border-color: var(--gold);
+      color: #fff8f0;
+      font-weight: bold;
+    }
+    input[type="search"] {
+      flex: 1;
+      min-width: 200px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+
+    .archive-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-right: 3px solid var(--gold);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .archive-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: bold;
+      border: 1px solid rgba(207, 165, 99, 0.45);
+      background: rgba(207, 165, 99, 0.14);
+      color: var(--gold);
+    }
+    .tag-done {
+      border-color: rgba(78, 168, 118, 0.55);
+      background: rgba(78, 168, 118, 0.16);
+      color: #9be0b9;
+    }
+    .tag-members {
+      border-color: rgba(207, 165, 99, 0.55);
+      background: rgba(140, 74, 50, 0.25);
+      color: var(--cream);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
+      <div>
+        <h1>أرشيف وسجل تاريخ Homu</h1>
+        <small>صفحة مستقلة لحفظ المهام وتواريخ الأعضاء والتغييرات — Homunculus Baghdad</small>
+      </div>
+    </div>
+    <a href="./index.html" class="back-link">العودة إلى الرئيسية</a>
+  </header>
+
+  <main>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <span class="muted">المهام المكتملة</span>
+        <strong id="statCompletedMissions">0</strong>
+      </div>
+      <div class="stat-box">
+        <span class="muted">الأعضاء المسجلون</span>
+        <strong id="statMembers">0</strong>
+      </div>
+      <div class="stat-box">
+        <span class="muted">سجلات التغييرات</span>
+        <strong id="statLogs">0</strong>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar" id="filterBar">
+        <button type="button" class="filter-btn active" data-filter="all">الكل</button>
+        <button type="button" class="filter-btn" data-filter="missions">أرشيف المهمات</button>
+        <button type="button" class="filter-btn" data-filter="members">تواريخ دخول الأعضاء</button>
+        <button type="button" class="filter-btn" data-filter="changes">التغييرات وتاريخ هومو</button>
+        <input type="search" id="archiveSearch" placeholder="ابحث باسم عضو، مهمة، رتبة، أو تاريخ..." />
+      </div>
+
+      <div id="archiveFeed">
+        <p class="muted">جاري تحميل الأرشيف من قاعدة البيانات...</p>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      databaseURL: "https://homu-1f92a-default-rtdb.europe-west1.firebasedatabase.app"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const stateRef = ref(db, "homu_state");
+
+    let latestState = {};
+    let activeFilter = "all";
+    let searchQuery = "";
+
+    function esc(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function buildArchiveEntries(state) {
+      const entries = [];
+
+      // 1. أرشيف المهمات المكتملة
+      const missions = state.missions || {};
+      for (const [id, m] of Object.entries(missions)) {
+        if (m && m.status === "completed") {
+          entries.push({
+            id: "ms_" + id,
+            group: "missions",
+            badgeText: "مهمة مكتملة",
+            badgeClass: "tag tag-done",
+            title: m.title || "مهمة",
+            detail: `المنفّذ: ${m.claimedByName || "غير محدد"} | النقاط: +${Number(m.xp) || 0} XP | التقرير: ${m.proof || "تم الإنجاز"}`,
+            time: m.createdAt || "سجل المهام",
+            sortKey: 200
+          });
+        }
+      }
+
+      // 2. تواريخ دخول الأعضاء المسجلين
+      const members = state.members || {};
+      for (const [id, mem] of Object.entries(members)) {
+        if (mem) {
+          entries.push({
+            id: "mem_" + id,
+            group: "members",
+            badgeText: "عضو معتمد",
+            badgeClass: "tag tag-members",
+            title: mem.name || "عضو",
+            detail: `الرتبة: ${mem.rank || "عضو متدرب"}${mem.squad ? " — الفرقة " + mem.squad : ""}${mem.title ? " — الكنية: " + mem.title : ""}`,
+            time: mem.joinedAt || mem.createdAt || "عضو في الكيان",
+            sortKey: 150
+          });
+        }
+      }
+
+      // 3. سجل التغييرات المسجلة لحظياً
+      const logs = state.archive_logs || {};
+      for (const [id, log] of Object.entries(logs)) {
+        if (log) {
+          const cat = String(log.category || "تغيير");
+          const grp = cat.includes("مهم") ? "missions" : cat.includes("عضو") ? "members" : "changes";
+          entries.push({
+            id: "log_" + id,
+            group: grp,
+            badgeText: cat,
+            badgeClass: "tag",
+            title: log.title || "تحديث",
+            detail: log.detail || "",
+            time: log.time || "",
+            sortKey: Number(log.ts) || 300
+          });
+        }
+      }
+
+      // 4. تدوينات تاريخ هومو والأخبار
+      const history = state.history || {};
+      for (const [id, h] of Object.entries(history)) {
+        if (h) {
+          entries.push({
+            id: "hist_" + id,
+            group: "changes",
+            badgeText: "تاريخ هومو",
+            badgeClass: "tag",
+            title: h.title || "حدث",
+            detail: h.body || "",
+            time: h.date || "",
+            sortKey: 100
+          });
+        }
+      }
+
+      return entries.sort((a, b) => (b.sortKey || 0) - (a.sortKey || 0));
+    }
+
+    function renderArchive() {
+      const state = latestState || {};
+      const allEntries = buildArchiveEntries(state);
+
+      const completedCount = Object.values(state.missions || {}).filter((m) => m && m.status === "completed").length;
+      const membersCount = Object.keys(state.members || {}).length;
+      const logsCount = Object.keys(state.archive_logs || {}).length + Object.keys(state.history || {}).length;
+
+      document.getElementById("statCompletedMissions").textContent = completedCount;
+      document.getElementById("statMembers").textContent = membersCount;
+      document.getElementById("statLogs").textContent = logsCount;
+
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = allEntries.filter((item) => {
+        if (activeFilter !== "all" && item.group !== activeFilter) return false;
+        if (!q) return true;
+        const hay = `${item.title} ${item.detail} ${item.badgeText} ${item.time}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      const feed = document.getElementById("archiveFeed");
+      if (!filtered.length) {
+        feed.innerHTML = `<p class="muted">لا توجد سجلات مطابقة للفلتر أو البحث الحالي.</p>`;
+        return;
+      }
+
+      feed.innerHTML = filtered.map((item) => `
+        <div class="archive-item">
+          <div class="archive-head">
+            <div>
+              <span class="${item.badgeClass}">${esc(item.badgeText)}</span>
+              <strong style="margin-right:6px; color:var(--cream);">${esc(item.title)}</strong>
+            </div>
+            <span class="muted">${esc(item.time)}</span>
+          </div>
+          <div style="font-size:0.88rem; line-height:1.6; color:var(--text);">${esc(item.detail)}</div>
+        </div>
+      `).join("");
+    }
+
+    document.querySelectorAll("#filterBar .filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#filterBar .filter-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.dataset.filter || "all";
+        renderArchive();
+      });
+    });
+
+    document.getElementById("archiveSearch").addEventListener("input", (e) => {
+      searchQuery = e.target.value || "";
+      renderArchive();
+    });
+
+    onValue(stateRef, (snap) => {
+      latestState = snap.val() || {};
+      renderArchive();
+    });
+  </script>
+</body>
+</html>
