@@ -1192,7 +1192,18 @@
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
   const stateRef = ref(db, "homu_state");
-
+window.recordHomuArchiveLog = async function (category, title, detail) {
+  try {
+    const newRef = push(ref(db, "homu_state/archive_logs"));
+    await set(newRef, {
+      category: category || "تغيير",
+      title: title || "",
+      detail: detail || "",
+      time: new Date().toLocaleString("ar-IQ"),
+      ts: Date.now()
+    });
+  } catch (_) {}
+};
   const INVITE_PASS = "قلب";
   const ADMIN_PASS = "#Homuadmin";
   const SESSION_KEY = "homu_member_session_v1";
