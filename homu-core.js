@@ -237,8 +237,8 @@ export function mountDrawerAndShell({ activePage, currentMember, isAdmin, onLogo
   const navItems = [
     { href: "./index.html", label: "الرئيسية (الأخبار واللقاءات والقوانين والهرم)", id: "home" },
     { href: "./missions.html", label: "المهام واللفل (0–75)", id: "missions" },
-    { href: "./chat.html", label: "غرفة الدردشة", id: "chat" },
-    { href: "./history.html", label: "سجل وتاريخ هومو", id: "history" },
+    { href: "./members.html", label: "أعضاء عصابة هومو", id: "members" },
+    { href: "./history.html", label: "سجل وتاريخ العصابة", id: "history" },
     { href: "./archive.html", label: "الأرشيف الكامل", id: "archive" },
     { href: "./rules.html", label: "صفحة القوانين السبعة", id: "rules" },
     { href: "./profile.html", label: "ملفي الشخصي", id: "profile" },
@@ -265,7 +265,7 @@ export function mountDrawerAndShell({ activePage, currentMember, isAdmin, onLogo
 
   drawer.innerHTML = `
     <div class="drawer-head">
-      <strong>أقسام كيان Homu</strong>
+      <strong>أقسام عصابة Homu</strong>
       <button type="button" id="closeDrawerBtn" class="drawer-close">✕</button>
     </div>
     <div class="drawer-links">
