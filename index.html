@@ -148,6 +148,61 @@
       margin-bottom: 16px;
     }
     .card h2, .card h3 { margin-top: 0; color: var(--cream); }
+
+    /* خلفية وألوان قسم الأخبار واللقاءات المستوحاة من homu-meet-banner.jpg */
+    .news-meet-banner-card {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(207, 212, 220, 0.32);
+      background: #121214 url("./homu-meet-banner.jpg") center/cover no-repeat;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      color: #e8ecf2;
+      margin-bottom: 16px;
+    }
+    .news-meet-banner-overlay {
+      background: linear-gradient(
+        180deg,
+        rgba(14, 14, 17, 0.83) 0%,
+        rgba(18, 18, 21, 0.90) 60%,
+        rgba(14, 14, 17, 0.95) 100%
+      );
+      padding: 20px;
+    }
+    .news-meet-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid rgba(207, 212, 220, 0.22);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .news-meet-header h2 {
+      margin: 0;
+      color: #e4e8f0;
+      font-size: 1.25rem;
+    }
+    .news-meet-tag {
+      background: rgba(142, 36, 40, 0.34);
+      border: 1px solid #b83338;
+      color: #f5b8bc;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+    }
+    .meetup-card {
+      background: rgba(19, 19, 23, 0.88);
+      border: 1px solid rgba(207, 212, 220, 0.22);
+      border-top: 3px solid #9e292e;
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -288,7 +343,6 @@
     <button data-tab="chat">الدردشة</button>
     <button data-tab="history">تاريخ هومو</button>
     <button data-tab="news">الأخبار</button>
-    <button data-tab="meetups">أيام اللقاء</button>
     <button data-tab="profile">ملفي الشخصي</button>
     <button data-tab="auth">الدخول / الانضمام</button>
     <button data-tab="admin" id="adminTabBtn" style="display:none;">الإدارة</button>
@@ -363,116 +417,46 @@
     </div>
   </section>
 
-  <!-- الأخبار -->
+  <!-- الأخبار واللقاءات المنشورة -->
   <section id="tab-news">
-    <div class="card">
-      <h2>أخبار وإعلانات الكيان</h2>
-      <div id="newsAdminBox" style="display:none; margin-bottom:16px; border-bottom:1px solid var(--border); padding-bottom:14px;">
-        <label>عنوان الخبر</label>
-        <input type="text" id="newsTitle" placeholder="عنوان الإعلان" />
-        <label>نص الخبر</label>
-        <textarea id="newsBody" rows="3" placeholder="تفاصيل الإعلان..."></textarea>
-        <button class="btn" onclick="addNews()">نشر الخبر</button>
-      </div>
-      <div id="newsList"></div>
-    </div>
-  </section>
-
-  <!-- تخطيط أيام اللقاء -->
-  <section id="tab-meetups">
-    <div id="homuMeetupsSection" dir="rtl" style="
-      position:relative;
-      border-radius:14px;
-      overflow:hidden;
-      border:1px solid rgba(207,212,220,0.32);
-      background:#121214 url('./homu-meet-banner.jpg') center/cover no-repeat;
-      box-shadow:0 12px 32px rgba(0,0,0,0.65);
-      color:#e8ecf2;
-    ">
-      <div style="
-        background:linear-gradient(180deg, rgba(14,14,17,0.82) 0%, rgba(18,18,21,0.90) 60%, rgba(14,14,17,0.95) 100%);
-        padding:22px;
-      ">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(207,212,220,0.2);padding-bottom:14px;margin-bottom:18px;">
+    <div class="news-meet-banner-card">
+      <div class="news-meet-banner-overlay">
+        <div class="news-meet-header">
           <div>
-            <h2 style="margin:0;font-size:1.3rem;color:#e2e6ed;">
-              تخطيط أيام اللقاء — HOMUNCULUS BAGHDAD
-            </h2>
-            <p style="margin:4px 0 0;font-size:0.88rem;color:#aeb5c0;">
-              جدولة مواعيد التجمع، المكان الدقيق، الفئات المدعوة حسب الرتبة، وأهداف كل لقاء.
+            <h2>أخبار الكيان وأيام اللقاء — HOMUNCULUS BAGHDAD</h2>
+            <p style="margin:4px 0 0;font-size:0.86rem;color:#b8c0cc;">
+              الإعلانات الرسمية ومواعيد اللقاءات المجدولة وأهدافها والرتب المدعوة.
             </p>
           </div>
-          <span style="background:rgba(142,36,40,0.32);border:1px solid #b83338;color:#f3b5b8;padding:5px 12px;border-radius:999px;font-size:0.8rem;">
-            سجل اللقاءات والانضباط
-          </span>
+          <span class="news-meet-tag">سجل الأخبار واللقاءات</span>
         </div>
-<div id="homuMeetupAdminNotice" style="
-          display:none;
-          background:rgba(20,20,24,0.82);
-          border:1px solid rgba(207,212,220,0.22);
-          border-radius:10px;
-          padding:12px 14px;
-          margin-bottom:16px;
-          color:#cfd4dc;
-          font-size:0.88rem;
-        ">
-          نشر وتنظيم مواعيد اللقاءات متاح للإدارة فقط. يمكنك الاطلاع على المواعيد المعتمدة والرتب المدعوة أدناه.
+
+        <div id="newsAdminBox" style="display:none; margin-bottom:18px; border-bottom:1px solid rgba(207,212,220,0.2); padding-bottom:14px;">
+          <label style="color:#cfd4dc;">عنوان الخبر</label>
+          <input type="text" id="newsTitle" placeholder="عنوان الإعلان" style="background:rgba(20,20,24,0.85);border-color:rgba(207,212,220,0.25);" />
+          <label style="color:#cfd4dc;">نص الخبر</label>
+          <textarea id="newsBody" rows="3" placeholder="تفاصيل الإعلان..." style="background:rgba(20,20,24,0.85);border-color:rgba(207,212,220,0.25);"></textarea>
+          <button type="button" onclick="addNews()" style="
+            background:linear-gradient(135deg, #8e2428 0%, #631619 100%);
+            color:#f7f8fa;
+            border:1px solid #c43b40;
+            border-radius:8px;
+            padding:9px 16px;
+            font-size:0.88rem;
+            font-weight:700;
+            cursor:pointer;
+          ">نشر الخبر</button>
         </div>
-        <form id="homuMeetupForm" style="
-          display:grid;
-          grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));
-          gap:12px;
-          background:rgba(20,20,24,0.82);
-          border:1px solid rgba(207,212,220,0.2);
-          border-radius:10px;
-          padding:14px;
-          margin-bottom:20px;
-        ">
-          <div>
-            <label style="color:#cfd4dc;">مكان الالتقاء</label>
-            <input id="meetPlace" type="text" required placeholder="مثال: بغداد - الكرخ / موقع التجمع..." style="
-              margin-bottom:0;border-color:rgba(207,212,220,0.25);background:#17171b;color:#f1f3f7;
-            " />
-          </div>
 
-          <div>
-            <label style="color:#cfd4dc;">الوقت والتاريخ بالضبط</label>
-            <input id="meetTime" type="datetime-local" required style="
-              margin-bottom:0;border-color:rgba(207,212,220,0.25);background:#17171b;color:#f1f3f7;
-            " />
-          </div>
+        <div style="margin-bottom:20px;">
+          <h3 style="margin:0 0 10px;color:#e6eaf2;font-size:1.05rem;">مواعيد اللقاءات المجدولة</h3>
+          <div id="homuMeetupsList" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:14px;"></div>
+        </div>
 
-          <div>
-            <label style="color:#cfd4dc;">المدعوون حسب الرتبة</label>
-            <input id="meetRanks" type="text" required placeholder="مثال: القيادة، الرتب العليا، أو رتبة محددة" style="
-              margin-bottom:0;border-color:rgba(207,212,220,0.25);background:#17171b;color:#f1f3f7;
-            " />
-          </div>
-
-          <div style="grid-column:1 / -1;">
-            <label style="color:#cfd4dc;">الهدف من اللقاء</label>
-            <textarea id="meetGoal" rows="2" required placeholder="اكتب الهدف الرئيسي من اللقاء ومحاور النقاش..." style="
-              margin-bottom:0;border-color:rgba(207,212,220,0.25);background:#17171b;color:#f1f3f7;
-            "></textarea>
-          </div>
-
-          <div style="grid-column:1 / -1;display:flex;justify-content:flex-end;">
-            <button type="submit" style="
-              background:linear-gradient(135deg, #8e2428 0%, #631619 100%);
-              color:#f7f8fa;
-              border:1px solid #c43b40;
-              border-radius:8px;
-              padding:9px 18px;
-              font-size:0.9rem;
-              font-weight:700;
-              cursor:pointer;
-            ">
-              نشر موعد اللقاء
-            </button>
-          </div>
-        </form>
-
-        <div id="homuMeetupsList" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:14px;"></div>
+        <div>
+          <h3 style="margin:0 0 10px;color:#e6eaf2;font-size:1.05rem;">الأخبار والإعلانات</h3>
+          <div id="newsList"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -554,6 +538,41 @@
 
   <!-- لوحة الإدارة -->
   <section id="tab-admin">
+    <div class="card">
+      <h2>تخطيط ونشر أيام اللقاء (للإدارة فقط)</h2>
+      <p class="muted">المواعيد المنشورة تظهر مباشرة في قسم الأخبار للأعضاء والزوار.</p>
+      <form id="homuMeetupForm" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:12px;">
+        <div>
+          <label>مكان الالتقاء</label>
+          <input id="meetPlace" type="text" required placeholder="مثال: بغداد - الكرخ / موقع التجمع..." style="margin-bottom:0;" />
+        </div>
+        <div>
+          <label>الوقت والتاريخ بالضبط</label>
+          <input id="meetTime" type="datetime-local" required style="margin-bottom:0;" />
+        </div>
+        <div>
+          <label>المدعوون حسب الرتبة</label>
+          <input id="meetRanks" type="text" required placeholder="مثال: القيادة، الرتب العليا، أو رتبة محددة" style="margin-bottom:0;" />
+        </div>
+        <div style="grid-column:1 / -1;">
+          <label>الهدف من اللقاء</label>
+          <textarea id="meetGoal" rows="2" required placeholder="اكتب الهدف الرئيسي من اللقاء ومحاور النقاش..." style="margin-bottom:0;"></textarea>
+        </div>
+        <div style="grid-column:1 / -1;display:flex;justify-content:flex-end;">
+          <button type="submit" style="
+            background:linear-gradient(135deg, #8e2428 0%, #631619 100%);
+            color:#f7f8fa;
+            border:1px solid #c43b40;
+            border-radius:8px;
+            padding:9px 18px;
+            font-size:0.9rem;
+            font-weight:700;
+            cursor:pointer;
+          ">نشر موعد اللقاء</button>
+        </div>
+      </form>
+    </div>
+
     <div class="card">
       <h2>تعديل رسالة البداية</h2>
       <textarea id="adminIntroInput" rows="5"></textarea>
@@ -810,15 +829,15 @@
 
     const newsEntries = Object.entries(appState.news || {}).reverse();
     document.getElementById("newsList").innerHTML = newsEntries.length ? newsEntries.map(([id, n]) => `
-      <div class="member-item">
+      <div class="member-item" style="background:rgba(20,20,24,0.86);border-color:rgba(207,212,220,0.22);">
         <div class="member-head" style="justify-content:space-between;">
-          <strong>${escapeHtml(n.title)}</strong>
-          <span class="muted">${escapeHtml(n.date || "")}</span>
+          <strong style="color:#e6eaf0;">${escapeHtml(n.title)}</strong>
+          <span style="color:#aeb5c0;font-size:0.82rem;">${escapeHtml(n.date || "")}</span>
         </div>
-        <p style="margin:6px 0 0; line-height:1.7; white-space:pre-line;">${escapeHtml(n.body)}</p>
+        <p style="margin:6px 0 0; line-height:1.7; white-space:pre-line;color:#eef1f6;">${escapeHtml(n.body)}</p>
         ${isAdmin ? `<button class="btn-del" style="margin-top:8px;" onclick="deleteItem('news','${id}')">حذف</button>` : ""}
       </div>
-    `).join("") : `<p class="muted">لا توجد أخبار حالياً.</p>`;
+    `).join("") : `<p style="color:#b4bac4;">لا توجد أخبار حالياً.</p>`;
 
     const profOut = document.getElementById("profileLoggedOut");
     const profForm = document.getElementById("profileForm");
@@ -1111,18 +1130,181 @@
 </script>
 
 <script>
-<div id="homuMeetupAdminNotice" style="
-          display:none;
-          background:rgba(20,20,24,0.82);
-          border:1px solid rgba(207,212,220,0.22);
-          border-radius:10px;
-          padding:12px 14px;
-          margin-bottom:16px;
-          color:#cfd4dc;
-          font-size:0.88rem;
-        ">
-          نشر وتنظيم مواعيد اللقاءات متاح للإدارة فقط. يمكنك الاطلاع على المواعيد المعتمدة والرتب المدعوة أدناه.
+(function initHomuMeetupsPlanner() {
+  const MEET_DB_URL = "https://homu-1f92a-default-rtdb.europe-west1.firebasedatabase.app/meetups.json";
+  const LOCAL_KEY = "homu_planned_meetups_v1";
+  const SESSION_KEY = "homu_member_session_v1";
+  const ADMIN_LOCAL_KEY = "homu_admin_unlocked_v1";
+
+  const form = document.getElementById("homuMeetupForm");
+  const listEl = document.getElementById("homuMeetupsList");
+  if (!form || !listEl) return;
+
+  function canManageMeetups() {
+    if (localStorage.getItem(ADMIN_LOCAL_KEY) === "1") return true;
+    try {
+      const sess = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+      if (!sess) return false;
+      const adminTabBtn = document.getElementById("adminTabBtn");
+      return Boolean(adminTabBtn && adminTabBtn.style.display !== "none");
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function loadLocal() {
+    try {
+      return JSON.parse(localStorage.getItem(LOCAL_KEY) || "[]");
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveLocal(items) {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(items));
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatDateTime(val) {
+    if (!val) return "غير محدد";
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return val;
+    return d.toLocaleString("ar-IQ", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  }
+
+  function renderMeetups(items) {
+    const allowed = canManageMeetups();
+
+    if (!items.length) {
+      listEl.innerHTML = `
+        <div style="grid-column:1 / -1;background:rgba(20,20,24,0.82);border:1px dashed rgba(207,212,220,0.25);border-radius:10px;padding:16px;text-align:center;color:#b4bac4;">
+          لا توجد مواعيد لقاء مجدولة حالياً.
         </div>
+      `;
+      return;
+    }
+
+    listEl.innerHTML = items.map((m) => `
+      <div class="meetup-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <strong style="color:#e6eaf0;font-size:1rem;">${escapeHtml(m.place)}</strong>
+          ${allowed ? `<button type="button" data-del-id="${escapeHtml(m.id)}" style="
+            background:rgba(142,36,40,0.26);
+            color:#f2a7ab;
+            border:1px solid rgba(196,59,64,0.55);
+            border-radius:6px;
+            padding:3px 8px;
+            font-size:0.75rem;
+            cursor:pointer;
+          ">حذف</button>` : ""}
+        </div>
+        <div style="font-size:0.84rem;color:#c9d0d9;">
+          <span style="color:#d95358;">الوقت:</span> ${escapeHtml(formatDateTime(m.time))}
+        </div>
+        <div style="font-size:0.84rem;color:#c9d0d9;">
+          <span style="color:#d95358;">المدعوون (حسب الرتبة):</span> ${escapeHtml(m.ranks)}
+        </div>
+        <div style="font-size:0.86rem;color:#eef1f6;line-height:1.5;border-top:1px solid rgba(207,212,220,0.14);padding-top:8px;">
+          <span style="color:#cfd4dc;font-weight:700;">الهدف:</span> ${escapeHtml(m.goal)}
+        </div>
+      </div>
+    `).join("");
+
+    if (allowed) {
+      listEl.querySelectorAll("[data-del-id]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!canManageMeetups()) return;
+          const id = btn.getAttribute("data-del-id");
+          const next = loadLocal().filter((x) => x.id !== id);
+          saveLocal(next);
+          renderMeetups(next);
+          try {
+            await fetch(`https://homu-1f92a-default-rtdb.europe-west1.firebasedatabase.app/meetups/${encodeURIComponent(id)}.json`, {
+              method: "DELETE"
+            });
+          } catch (_) {}
+        });
+      });
+    }
+  }
+
+  async function syncFromFirebase() {
+    const localItems = loadLocal();
+    renderMeetups(localItems);
+    try {
+      const res = await fetch(MEET_DB_URL, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data || typeof data !== "object") return;
+      const remoteList = Object.entries(data).map(([key, val]) => ({
+        id: key,
+        place: val.place || "",
+        time: val.time || "",
+        ranks: val.ranks || "",
+        goal: val.goal || "",
+        createdAt: val.createdAt || 0
+      })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      saveLocal(remoteList);
+      renderMeetups(remoteList);
+    } catch (_) {}
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!canManageMeetups()) {
+      alert("عذراً، نشر وتنظيم اللقاءات مخصص للإدارة فقط.");
+      return;
+    }
+
+    const place = document.getElementById("meetPlace").value.trim();
+    const time = document.getElementById("meetTime").value.trim();
+    const ranks = document.getElementById("meetRanks").value.trim();
+    const goal = document.getElementById("meetGoal").value.trim();
+    if (!place || !time || !ranks || !goal) return;
+
+    const id = "meet_" + Date.now();
+    const item = { id, place, time, ranks, goal, createdAt: Date.now() };
+    const updated = [item, ...loadLocal()];
+    saveLocal(updated);
+    renderMeetups(updated);
+    form.reset();
+
+    try {
+      await fetch(`https://homu-1f92a-default-rtdb.europe-west1.firebasedatabase.app/meetups/${encodeURIComponent(id)}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(item)
+      });
+    } catch (_) {}
+
+    if (typeof window.homuNotifyAdmin === "function") {
+      window.homuNotifyAdmin(
+        `موعد لقاء جديد: ${place}`,
+        `المدعوون: ${ranks} | الهدف: ${goal}`
+      );
+    }
+  });
+
+  window.addEventListener("load", () => {
+    syncFromFirebase();
+    setInterval(() => renderMeetups(loadLocal()), 1500);
+  });
+})();
+</script>
 
 <script>
 (function initHomuAdminNotifications() {
