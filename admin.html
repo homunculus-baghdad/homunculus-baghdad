@@ -1,10 +1,9 @@
-<!-- admin.html -->
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>لوحة الإدارة | Homu</title>
+  <title>لوحة الإدارة | عصابة هومو</title>
   <link rel="stylesheet" href="./homu-style.css" />
 </head>
 <body>
@@ -12,7 +11,7 @@
     <div class="brand-wrap">
       <button type="button" id="menuToggleBtn" class="menu-toggle-btn">☰ قائمة Homu</button>
       <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
-      <div class="brand-title"><h1>لوحة الإدارة</h1><small>Homunculus Baghdad</small></div>
+      <div class="brand-title"><h1>لوحة الإدارة</h1><small>عصابة هومو — Homunculus Baghdad</small></div>
     </div>
     <div class="user-bar" id="userBar"></div>
   </header>
@@ -33,6 +32,20 @@
         <button type="button" class="btn" id="pubNewsBtn">نشر</button>
       </div>
       <div class="card">
+        <h3>إضافة لقاء مهم</h3>
+        <input type="text" id="meetPlace" placeholder="مكان الالتقاء" />
+        <input type="text" id="meetTime" placeholder="الوقت والتاريخ (مثال: الجمعة 8:00 مساءً)" />
+        <input type="text" id="meetRanks" placeholder="الرتب المدعوة (مثال: الكل أو قادة الفرق)" />
+        <textarea id="meetGoal" rows="2" placeholder="الهدف من اللقاء"></textarea>
+        <button type="button" class="btn" id="pubMeetBtn">نشر اللقاء</button>
+      </div>
+      <div class="card">
+        <h3>إضافة تدوينة إلى تاريخ عصابة هومو</h3>
+        <input type="text" id="hTitle" placeholder="عنوان الحدث" />
+        <textarea id="hBody" rows="2" placeholder="تفاصيل الحدث"></textarea>
+        <button type="button" class="btn" id="pubHistBtn">إضافة للتاريخ</button>
+      </div>
+      <div class="card">
         <h3>إضافة مهمة</h3>
         <input type="text" id="mTitle" placeholder="عنوان المهمة" />
         <input type="number" id="mXp" value="150" />
@@ -51,23 +64,32 @@
   </main>
   <script type="module">
     import {
-      db, stateRef, ref, push, set, update, remove, onValue, ADMIN_PASS, ADMIN_LOCAL_KEY,
-      MAX_LEVEL, xpRequiredForLevel, isRankExemptFromLevels, escapeHtml,
-      resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell, recordHomuArchiveLog
+      db, stateRef, ref, push, set, update, remove, onValue, DB_URL,
+      ADMIN_PASS, ADMIN_LOCAL_KEY, MAX_LEVEL, xpRequiredForLevel,
+      isRankExemptFromLevels, escapeHtml, resolveCurrentMember,
+      resolveAdminAccess, mountDrawerAndShell, recordHomuArchiveLog, clearSession
     } from "./homu-core.js";
 
     let stateData = {};
-    function notify(msg) {
+    function notify(msg, ok = true) {
       const el = document.getElementById("notice");
       el.textContent = msg;
-      el.className = "status-banner show status-ok";
+      el.className = "status-banner show " + (ok ? "status-ok" : "status-err");
       setTimeout(() => { el.className = "status-banner"; }, 3000);
     }
 
     function render() {
       const c = resolveCurrentMember(stateData.members || {});
       const isAdmin = resolveAdminAccess(c);
-      mountDrawerAndShell({ activePage: "admin", currentMember: c, isAdmin });
+      mountDrawerAndShell({
+        activePage: "admin",
+        currentMember: c,
+        isAdmin,
+        onLogout: () => {
+          clearSession();
+          render();
+        }
+      });
       document.getElementById("admPanel").style.display = isAdmin ? "block" : "none";
       if (!isAdmin) return;
 
@@ -93,8 +115,9 @@
     }
 
     document.getElementById("unlockBtn").onclick = async () => {
-      if (document.getElementById("admCode").value.trim() !== ADMIN_PASS) return;
+      if (document.getElementById("admCode").value.trim() !== ADMIN_PASS) return notify("رمز الإدارة غير صحيح.", false);
       localStorage.setItem(ADMIN_LOCAL_KEY, "1");
+      document.getElementById("admCode").value = "";
       const c = resolveCurrentMember(stateData.members || {});
       if (c) await update(ref(db, `homu_state/members/${c.id}`), { isAdmin: true });
       notify("تم تفعيل الإدارة.");
@@ -106,8 +129,38 @@
       const body = document.getElementById("nBody").value.trim();
       if (!title || !body) return;
       await set(push(ref(db, "homu_state/news")), { title, body, date: new Date().toLocaleString("ar-IQ") });
-      document.getElementById("nTitle").value = ""; document.getElementById("nBody").value = "";
+      document.getElementById("nTitle").value = "";
+      document.getElementById("nBody").value = "";
       notify("تم نشر الخبر.");
+    };
+
+    document.getElementById("pubMeetBtn").onclick = async () => {
+      const place = document.getElementById("meetPlace").value.trim();
+      const time = document.getElementById("meetTime").value.trim();
+      const ranks = (document.getElementById("meetRanks").value.trim() || "الكل").split(/[،,]/).map((s) => s.trim()).filter(Boolean);
+      const goal = document.getElementById("meetGoal").value.trim();
+      if (!place || !time || !goal) return;
+      const id = "meet_" + Date.now();
+      await fetch(`${DB_URL}/meetups/${encodeURIComponent(id)}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, place, time, ranks, goal, createdAt: Date.now() })
+      });
+      document.getElementById("meetPlace").value = "";
+      document.getElementById("meetTime").value = "";
+      document.getElementById("meetRanks").value = "";
+      document.getElementById("meetGoal").value = "";
+      notify("تم نشر موعد اللقاء.");
+    };
+
+    document.getElementById("pubHistBtn").onclick = async () => {
+      const title = document.getElementById("hTitle").value.trim();
+      const body = document.getElementById("hBody").value.trim();
+      if (!title || !body) return;
+      await set(push(ref(db, "homu_state/history")), { title, body, date: new Date().toLocaleString("ar-IQ") });
+      document.getElementById("hTitle").value = "";
+      document.getElementById("hBody").value = "";
+      notify("تمت الإضافة إلى تاريخ عصابة هومو.");
     };
 
     document.getElementById("pubMisBtn").onclick = async () => {
@@ -118,7 +171,8 @@
       await set(push(ref(db, "homu_state/missions")), {
         title, xp, desc, audienceMode: "all", status: "open", createdAt: new Date().toLocaleString("ar-IQ")
       });
-      document.getElementById("mTitle").value = ""; document.getElementById("mDesc").value = "";
+      document.getElementById("mTitle").value = "";
+      document.getElementById("mDesc").value = "";
       notify("تم نشر المهمة.");
     };
 
@@ -127,7 +181,8 @@
       if (!p) return;
       await set(push(ref(db, "homu_state/members")), {
         name: p.name, contact: p.contact, password: p.password || "",
-        bio: p.bio || "", rank: "عضو متدرب", xp: 0, isAdmin: false
+        bio: p.bio || "", rank: "عضو متدرب", xp: 0, isAdmin: false,
+        joinedAt: new Date().toLocaleString("ar-IQ")
       });
       await remove(ref(db, `homu_state/pending/${id}`));
       await recordHomuArchiveLog("الأعضاء", "اعتماد عضو", `تم اعتماد ${p.name}`);
