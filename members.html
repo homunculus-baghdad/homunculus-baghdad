@@ -18,6 +18,7 @@
     .member-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
     .member-main { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
     .member-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+    .member-xp-wrap { margin-top: 6px; max-width: 260px; }
     .member-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .edit-modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); z-index: 120; display: none; align-items: center; justify-content: center; padding: 14px; }
     .edit-modal-backdrop.open { display: flex; }
@@ -95,7 +96,7 @@
 
   <script type="module">
     import {
-      db, stateRef, ref, update, onValue,
+      app, db, stateRef, ref, update, onValue,
       HOMU_RANKS, HOMU_SQUADS, MAX_LEVEL, xpRequiredForLevel,
       escapeHtml, normalizeHomuRank, isRankExemptFromLevels,
       formatSquadLabel, calcLevelFromXp, resolveCurrentMember,
@@ -118,6 +119,10 @@
       setTimeout(() => { el.className = "status-banner"; }, 3500);
     }
 
+    function sortByXpDesc(arr) {
+      return [...arr].sort((a, b) => (Number(b.xp) || 0) - (Number(a.xp) || 0));
+    }
+
     function matchesSearchAndFilter(m) {
       if (activeFilter === "command") {
         const r = normalizeHomuRank(m.rank);
@@ -135,12 +140,20 @@
     }
 
     function renderMemberCard(m) {
+      const exempt = isRankExemptFromLevels(m.rank);
       const st = calcLevelFromXp(m.xp || 0);
-      const lvlHtml = isRankExemptFromLevels(m.rank) ? "" : `<span class="lvl-pill">لفل ${st.level} (${st.xp} XP)</span>`;
+      const lvlHtml = exempt ? "" : `<span class="lvl-pill">لفل ${st.level} (${st.xp} XP)</span>`;
       const sqLabel = formatSquadLabel(m.squad);
       const sqHtml = sqLabel ? `<span class="badge-squad">${escapeHtml(sqLabel)}</span>` : "";
       const titleHtml = m.title ? `<span class="badge-title">${escapeHtml(m.title)}</span>` : "";
       const adminHtml = m.isAdmin ? `<span class="badge-admin">إدارة</span>` : "";
+      const xpBarHtml = exempt
+        ? `<div class="muted" style="font-size:0.76rem; margin-top:4px;">معفى من نظام المستويات (0–75)</div>`
+        : `<div class="member-xp-wrap">
+             <div class="muted" style="font-size:0.75rem; margin-bottom:3px;">${escapeHtml(st.tierTag)} • تقدم المستوى: ${st.progressPct}%</div>
+             <div class="xp-track"><div class="xp-fill" style="width:${st.progressPct}%;"></div></div>
+           </div>`;
+
       const adminActionsHtml = isAdminUser
         ? `<div class="member-actions">
              <button type="button" class="btn-sec" onclick="openEditMemberModal('${escapeHtml(m.id)}')">تعديل</button>
@@ -161,6 +174,7 @@
                 ${lvlHtml}
                 ${adminHtml}
               </div>
+              ${xpBarHtml}
               ${m.bio ? `<div class="muted" style="margin-top:4px;">${escapeHtml(m.bio)}</div>` : ""}
             </div>
           </div>
@@ -175,14 +189,14 @@
       document.getElementById("totalMembersCount").textContent = `${allMembers.length} عضو`;
 
       const filtered = allMembers.filter(matchesSearchAndFilter);
-      const commanders = filtered.filter((m) => normalizeHomuRank(m.rank) === "القائد العام/المؤسس");
-      const deputies = filtered.filter((m) => normalizeHomuRank(m.rank) === "نائب القائد");
-      const squadLeadersAndDeputies = filtered.filter((m) => {
+      const commanders = sortByXpDesc(filtered.filter((m) => normalizeHomuRank(m.rank) === "القائد العام/المؤسس"));
+      const deputies = sortByXpDesc(filtered.filter((m) => normalizeHomuRank(m.rank) === "نائب القائد"));
+      const squadLeadersAndDeputies = sortByXpDesc(filtered.filter((m) => {
         const r = normalizeHomuRank(m.rank);
         return r === "قائد فرقة" || r === "نائب قائد فرقة";
-      });
-      const squadMembers = filtered.filter((m) => normalizeHomuRank(m.rank) === "عضو فرقة");
-      const trainees = filtered.filter((m) => normalizeHomuRank(m.rank) === "عضو متدرب");
+      }));
+      const squadMembers = sortByXpDesc(filtered.filter((m) => normalizeHomuRank(m.rank) === "عضو فرقة"));
+      const trainees = sortByXpDesc(filtered.filter((m) => normalizeHomuRank(m.rank) === "عضو متدرب"));
 
       const blocks = [
         `<div class="section-block"><div class="section-heading"><span>1. القائد العام / المؤسس</span><span class="muted">${commanders.length}</span></div>${commanders.length ? commanders.map(renderMemberCard).join("") : `<p class="muted">لا يوجد أعضاء في هذا القسم.</p>`}</div>`,
@@ -243,8 +257,16 @@
       document.getElementById("editMemberModal").classList.add("open");
     };
 
-    document.getElementById("cancelEditBtn").addEventListener("click", () => {
+    function closeEditMemberModal() {
       document.getElementById("editMemberModal").classList.remove("open");
+    }
+
+    document.getElementById("cancelEditBtn").addEventListener("click", closeEditMemberModal);
+    document.getElementById("editMemberModal").addEventListener("click", (e) => {
+      if (e.target.id === "editMemberModal") closeEditMemberModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeEditMemberModal();
     });
 
     document.getElementById("editMemberForm").addEventListener("submit", async (e) => {
@@ -264,7 +286,7 @@
 
       await update(ref(db, `homu_state/members/${id}`), { name, title, rank, squad, xp, isAdmin });
       await recordHomuArchiveLog("الأعضاء", "تعديل بيانات عضو", `تم تحديث ${name} — الرتبة: ${rank}${squad ? " (الفرقة " + squad + ")" : ""}${title ? " — الكنية: " + title : ""}`);
-      document.getElementById("editMemberModal").classList.remove("open");
+      closeEditMemberModal();
       notify(`تم حفظ تعديلات العضو ${name}.`);
     });
 
@@ -290,7 +312,12 @@
         activePage: "members",
         currentMember: current,
         isAdmin: isAdminUser,
-        onLogout: () => {
+        onLogout: async () => {
+          try {
+            const authMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+            const authInst = authMod.getAuth(app);
+            if (authInst.currentUser) await authMod.signOut(authInst);
+          } catch (_) {}
           clearSession();
           isAdminUser = false;
           renderHierarchy();
