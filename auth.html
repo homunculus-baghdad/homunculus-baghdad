@@ -42,7 +42,7 @@
     <div id="notice" class="status-banner"></div>
     <div class="grid-2">
       <div class="card">
-        <h3>تسجيل الدخول (Firebase Auth)</h3>
+        <h3>تسجيل الدخول</h3>
         <form id="loginForm">
           <label>البريد الإلكتروني</label>
           <input type="email" id="loginEmail" placeholder="name@example.com" required />
@@ -85,28 +85,16 @@
       getRedirectResult, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-    const auth = getAuth(app);
-    const googleProvider = new GoogleAuthProvider();
-    googleProvider.setCustomParameters({ prompt: "select_account" });
-
     let stateData = {};
-
-    mountDrawerAndShell({
-      activePage: "auth",
-      currentMember: null,
-      isAdmin: false,
-      onLogout: async () => {
-        try { await signOut(auth); } catch (_) {}
-        clearSession();
-        syncShell();
-      }
-    });
+    let auth = null;
+    let googleProvider = null;
 
     function notify(msg, ok = true) {
       const el = document.getElementById("notice");
+      if (!el) return;
       el.textContent = msg;
       el.className = "status-banner show " + (ok ? "status-ok" : "status-err");
-      setTimeout(() => { el.className = "status-banner"; }, 4500);
+      setTimeout(() => { el.className = "status-banner"; }, 5000);
     }
 
     function syncShell() {
@@ -116,11 +104,24 @@
         currentMember: c,
         isAdmin: resolveAdminAccess(c),
         onLogout: async () => {
-          try { await signOut(auth); } catch (_) {}
+          try { if (auth) await signOut(auth); } catch (_) {}
           clearSession();
           syncShell();
         }
       });
+    }
+
+    // تفعيل القائمة والهيدر فوراً
+    syncShell();
+
+    // تهيئة Firebase Auth بأمان حتى لو صار خطأ بالإعدادات يظهر برسالة واضحة
+    try {
+      auth = getAuth(app);
+      googleProvider = new GoogleAuthProvider();
+      googleProvider.setCustomParameters({ prompt: "select_account" });
+    } catch (initErr) {
+      console.error("Auth init error:", initErr);
+      notify("خطأ في تهيئة Firebase Auth: " + (initErr.message || initErr), false);
     }
 
     async function handleAuthenticatedFirebaseUser(fbUser, { createPendingIfMissing = true, defaultBio = "عضو جديد عبر Firebase Auth" } = {}) {
@@ -170,18 +171,22 @@
       }
     }
 
-    // التقاط نتيجة التحويل إذا تم الدخول عبر Redirect
-    getRedirectResult(auth).then((res) => {
-      if (res && res.user) {
-        handleAuthenticatedFirebaseUser(res.user, {
-          createPendingIfMissing: true,
-          defaultBio: "طلب انضمام عبر حساب Google"
-        });
-      }
-    }).catch(() => {});
+    if (auth) {
+      getRedirectResult(auth).then((res) => {
+        if (res && res.user) {
+          handleAuthenticatedFirebaseUser(res.user, {
+            createPendingIfMissing: true,
+            defaultBio: "طلب انضمام عبر حساب Google"
+          });
+        }
+      }).catch((err) => {
+        console.error("Redirect result error:", err);
+      });
+    }
 
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!auth) return notify("Firebase Auth غير مهيأ.", false);
       const btn = document.getElementById("emailLoginBtn");
       const email = normContact(document.getElementById("loginEmail").value);
       const pass = document.getElementById("loginPass").value;
@@ -191,17 +196,22 @@
         const cred = await signInWithEmailAndPassword(auth, email, pass);
         await handleAuthenticatedFirebaseUser(cred.user, { createPendingIfMissing: false });
       } catch (err) {
-        notify("فشل تسجيل الدخول: تحقق من البريد الإلكتروني وكلمة السر.", false);
+        console.error("Email login error:", err);
+        notify("فشل تسجيل الدخول (" + (err.code || err.message || "خطأ") + ")", false);
       } finally {
         btn.disabled = false;
         btn.textContent = "دخول بالبريد الإلكتروني";
       }
     });
 
-    document.getElementById("googleLoginBtn").addEventListener("click", async () => {
-      const btn = document.getElementById("googleLoginBtn");
-      btn.disabled = true;
-      btn.textContent = "جاري فتح Google...";
+    const googleBtn = document.getElementById("googleLoginBtn");
+    googleBtn.addEventListener("click", async () => {
+      notify("تم الضغط على زر Google — جاري البدء...", true);
+      if (!auth || !googleProvider) {
+        return notify("تعذر تشغيل خدمة Google Auth في هذه الصفحة.", false);
+      }
+      googleBtn.disabled = true;
+      googleBtn.textContent = "جاري فتح Google...";
       try {
         const result = await signInWithPopup(auth, googleProvider);
         await handleAuthenticatedFirebaseUser(result.user, {
@@ -209,20 +219,32 @@
           defaultBio: "طلب انضمام عبر حساب Google"
         });
       } catch (err) {
-        if (err && (err.code === "auth/popup-blocked" || err.code === "auth/cancelled-popup-request" || err.code === "auth/operation-not-supported-in-this-environment")) {
+        console.error("Google sign-in error:", err);
+        const code = err && err.code ? err.code : "";
+        if (
+          code === "auth/popup-blocked" ||
+          code === "auth/cancelled-popup-request" ||
+          code === "auth/operation-not-supported-in-this-environment"
+        ) {
           notify("جاري التحويل إلى صفحة Google...", true);
-          await signInWithRedirect(auth, googleProvider);
-          return;
+          try {
+            await signInWithRedirect(auth, googleProvider);
+            return;
+          } catch (redErr) {
+            notify("فشل التحويل إلى Google (" + (redErr.code || redErr.message || "خطأ") + ")", false);
+          }
+        } else {
+          notify("تعذر الدخول عبر Google (" + (code || err.message || "خطأ غير معروف") + ")", false);
         }
-        notify("تعذر الدخول عبر Google: " + (err.code || err.message || "تحقق من إعدادات Firebase"), false);
       } finally {
-        btn.disabled = false;
-        btn.textContent = "الدخول عبر Google";
+        googleBtn.disabled = false;
+        googleBtn.textContent = "الدخول عبر Google";
       }
     });
 
     document.getElementById("regForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!auth) return notify("Firebase Auth غير مهيأ.", false);
       const btn = document.getElementById("regSubmitBtn");
       if (document.getElementById("regInvite").value.trim() !== INVITE_PASS) {
         return notify("رمز الانضمام غير صحيح.", false);
@@ -246,9 +268,10 @@
         e.target.reset();
         notify("تم إنشاء الحساب وإرسال طلب الانضمام بنجاح.");
       } catch (err) {
+        console.error("Register error:", err);
         const msg = err && err.code === "auth/email-already-in-use"
           ? "هذا البريد مسجل مسبقاً في Firebase Auth — جرّب تسجيل الدخول."
-          : "تعذر إنشاء الحساب: تحقق من صحة البريد وكلمة السر (6 أحرف فأكثر).";
+          : "تعذر إنشاء الحساب (" + (err.code || err.message || "خطأ") + ")";
         notify(msg, false);
       } finally {
         btn.disabled = false;
