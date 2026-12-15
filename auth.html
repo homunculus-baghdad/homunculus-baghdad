@@ -18,7 +18,8 @@
       font-size: 0.9rem;
       font-weight: bold;
     }
-    .google-btn:hover { background: var(--accent); color: #fff8f0; }
+    .google-btn:hover:not(:disabled) { background: var(--accent); color: #fff8f0; }
+    .google-btn:disabled { opacity: 0.65; cursor: not-allowed; }
     .divider {
       text-align: center;
       color: var(--muted);
@@ -41,13 +42,13 @@
     <div id="notice" class="status-banner"></div>
     <div class="grid-2">
       <div class="card">
-        <h3>تسجيل الدخول</h3>
+        <h3>تسجيل الدخول (Firebase Auth)</h3>
         <form id="loginForm">
-          <label>البريد الإلكتروني أو رقم الهاتف</label>
-          <input type="text" id="loginContact" required />
+          <label>البريد الإلكتروني</label>
+          <input type="email" id="loginEmail" placeholder="name@example.com" required />
           <label>كلمة السر</label>
           <input type="password" id="loginPass" required />
-          <button type="submit" class="btn">دخول</button>
+          <button type="submit" class="btn" id="emailLoginBtn">دخول بالبريد الإلكتروني</button>
         </form>
 
         <div class="divider">أو عبر حساب Google</div>
@@ -59,15 +60,15 @@
         <form id="regForm">
           <label>الاسم</label>
           <input type="text" id="regName" required />
-          <label>البريد الإلكتروني أو رقم الهاتف</label>
-          <input type="text" id="regContact" required />
-          <label>كلمة السر</label>
-          <input type="password" id="regPass" required />
+          <label>البريد الإلكتروني</label>
+          <input type="email" id="regEmail" placeholder="name@example.com" required />
+          <label>كلمة السر (6 أحرف أو أكثر)</label>
+          <input type="password" id="regPass" minlength="6" required />
           <label>نبذة</label>
           <textarea id="regBio" rows="2"></textarea>
           <label>رمز الانضمام</label>
           <input type="password" id="regInvite" required />
-          <button type="submit" class="btn">إرسال الطلب</button>
+          <button type="submit" class="btn" id="regSubmitBtn">إنشاء حساب وإرسال الطلب</button>
         </form>
       </div>
     </div>
@@ -75,21 +76,27 @@
 
   <script type="module">
     import {
-      app, db, stateRef, ref, push, set, update, onValue, INVITE_PASS, ADMIN_LOCAL_KEY,
-      normContact, hashPassword, matchesStoredPassword, saveSession, clearSession,
-      resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell
+      app, db, stateRef, ref, push, set, update, onValue,
+      INVITE_PASS, ADMIN_LOCAL_KEY, normContact, saveSession,
+      clearSession, resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell
     } from "./homu-core.js";
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
+      getRedirectResult, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    const auth = getAuth(app);
+    const googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: "select_account" });
 
     let stateData = {};
-    let firebaseAuthMod = null;
-    let authInstance = null;
 
-    // تركيب القائمة والهيدر فوراً حتى لا يتأخر الزر لأي سبب
     mountDrawerAndShell({
       activePage: "auth",
       currentMember: null,
       isAdmin: false,
-      onLogout: () => {
+      onLogout: async () => {
+        try { await signOut(auth); } catch (_) {}
         clearSession();
         syncShell();
       }
@@ -99,7 +106,7 @@
       const el = document.getElementById("notice");
       el.textContent = msg;
       el.className = "status-banner show " + (ok ? "status-ok" : "status-err");
-      setTimeout(() => { el.className = "status-banner"; }, 4000);
+      setTimeout(() => { el.className = "status-banner"; }, 4500);
     }
 
     function syncShell() {
@@ -108,137 +115,145 @@
         activePage: "auth",
         currentMember: c,
         isAdmin: resolveAdminAccess(c),
-        onLogout: () => {
+        onLogout: async () => {
+          try { await signOut(auth); } catch (_) {}
           clearSession();
           syncShell();
         }
       });
     }
 
-    async function ensureFirebaseAuth() {
-      if (firebaseAuthMod && authInstance) return { mod: firebaseAuthMod, auth: authInstance };
-      const mod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
-      firebaseAuthMod = mod;
-      authInstance = mod.getAuth(app);
-      return { mod, auth: authInstance };
-    }
+    async function handleAuthenticatedFirebaseUser(fbUser, { createPendingIfMissing = true, defaultBio = "عضو جديد عبر Firebase Auth" } = {}) {
+      if (!fbUser) return;
+      const emailNorm = normContact(fbUser.email || "");
+      const uid = fbUser.uid || "";
+      const membersMap = stateData.members || {};
 
-    async function completeMemberLogin(id, m, finalHash) {
-      saveSession(id, m.contact, finalHash);
-      if (m.isAdmin) localStorage.setItem(ADMIN_LOCAL_KEY, "1");
-      notify(`أهلاً بك يا ${m.name} في عصابة هومو`);
-      syncShell();
-    }
-
-    document.getElementById("loginForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const contact = normContact(document.getElementById("loginContact").value);
-      const raw = document.getElementById("loginPass").value.trim();
-      const h = await hashPassword(raw);
-
-      const found = Object.entries(stateData.members || {}).find(
-        ([, m]) => normContact(m.contact) === contact && matchesStoredPassword(m.password, raw, h)
+      const matchedMember = Object.entries(membersMap).find(
+        ([, m]) => m && ((uid && m.authUid === uid) || (emailNorm && normContact(m.contact) === emailNorm))
       );
 
-      if (found) {
-        const [id, m] = found;
-        const finalHash = m.password === h ? m.password : h;
-        if (finalHash !== m.password) await update(ref(db, `homu_state/members/${id}`), { password: finalHash });
-        if (contact.includes("@")) {
-          try {
-            const { mod, auth } = await ensureFirebaseAuth();
-            await mod.signInWithEmailAndPassword(auth, contact, raw);
-          } catch (_) {}
+      if (matchedMember) {
+        const [memberId, m] = matchedMember;
+        const nextAvatar = m.avatar || fbUser.photoURL || "";
+        const patch = {};
+        if (uid && m.authUid !== uid) patch.authUid = uid;
+        if (nextAvatar && !m.avatar) patch.avatar = nextAvatar;
+        if (Object.keys(patch).length) {
+          await update(ref(db, `homu_state/members/${memberId}`), patch);
         }
-        return completeMemberLogin(id, m, finalHash);
+        saveSession(memberId, m.contact || emailNorm, uid);
+        if (m.isAdmin) localStorage.setItem(ADMIN_LOCAL_KEY, "1");
+        notify(`أهلاً بك يا ${m.name} — تم الدخول بنجاح.`);
+        syncShell();
+        return;
       }
 
-      if (contact.includes("@")) {
-        try {
-          const { mod, auth } = await ensureFirebaseAuth();
-          const cred = await mod.signInWithEmailAndPassword(auth, contact, raw);
-          const emailNorm = normContact(cred.user.email || contact);
-          const matchedMember = Object.entries(stateData.members || {}).find(([, m]) => normContact(m.contact) === emailNorm);
-          if (matchedMember) {
-            const [id, m] = matchedMember;
-            await update(ref(db, `homu_state/members/${id}`), { authUid: cred.user.uid, password: h });
-            return completeMemberLogin(id, m, h);
-          }
-          return notify("تم التحقق من البريد، لكن الحساب غير معتمد بعد في قائمة الأعضاء.", false);
-        } catch (_) {}
-      }
-
-      notify("بيانات الدخول غير صحيحة أو الحساب غير معتمد.", false);
-    });
-
-    document.getElementById("googleLoginBtn").addEventListener("click", async () => {
-      try {
-        const { mod, auth } = await ensureFirebaseAuth();
-        const provider = new mod.GoogleAuthProvider();
-        const result = await mod.signInWithPopup(auth, provider);
-        const gUser = result.user;
-        const emailNorm = normContact(gUser.email || "");
-        const matched = Object.entries(stateData.members || {}).find(
-          ([, m]) => m.authUid === gUser.uid || (emailNorm && normContact(m.contact) === emailNorm)
+      if (createPendingIfMissing && emailNorm) {
+        const pendingMap = stateData.pending || {};
+        const alreadyPending = Object.values(pendingMap).some(
+          (p) => p && ((uid && p.authUid === uid) || normContact(p.contact) === emailNorm)
         );
-
-        if (matched) {
-          const [id, m] = matched;
-          const nextHash = m.password || (await hashPassword("google:" + gUser.uid));
-          await update(ref(db, `homu_state/members/${id}`), {
-            authUid: gUser.uid,
-            avatar: m.avatar || gUser.photoURL || "",
-            password: nextHash
-          });
-          return completeMemberLogin(id, m, nextHash);
-        }
-
-        const alreadyPending = Object.values(stateData.pending || {}).some(
-          (p) => normContact(p.contact) === emailNorm
-        );
-        if (!alreadyPending && emailNorm) {
+        if (!alreadyPending) {
           await set(push(ref(db, "homu_state/pending")), {
-            name: gUser.displayName || emailNorm.split("@")[0],
+            name: fbUser.displayName || emailNorm.split("@")[0],
             contact: emailNorm,
-            authUid: gUser.uid,
-            password: await hashPassword("google:" + gUser.uid),
-            bio: "طلب انضمام عبر حساب Google",
-            avatar: gUser.photoURL || "",
+            authUid: uid,
+            bio: defaultBio,
+            avatar: fbUser.photoURL || "",
             createdAt: new Date().toLocaleString("ar-IQ")
           });
         }
-        notify("تم تسجيل الدخول عبر Google وإرسال طلبك للمراجعة من الإدارة.", true);
+        notify("تم توثيق حسابك وإرسال طلب الانضمام إلى الإدارة للموافقة.", true);
+      } else {
+        notify("حسابك موثّق لكنه غير معتمد في قائمة أعضاء عصابة هومو بعد.", false);
+      }
+    }
+
+    // التقاط نتيجة التحويل إذا تم الدخول عبر Redirect
+    getRedirectResult(auth).then((res) => {
+      if (res && res.user) {
+        handleAuthenticatedFirebaseUser(res.user, {
+          createPendingIfMissing: true,
+          defaultBio: "طلب انضمام عبر حساب Google"
+        });
+      }
+    }).catch(() => {});
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("emailLoginBtn");
+      const email = normContact(document.getElementById("loginEmail").value);
+      const pass = document.getElementById("loginPass").value;
+      btn.disabled = true;
+      btn.textContent = "جاري التحقق...";
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email, pass);
+        await handleAuthenticatedFirebaseUser(cred.user, { createPendingIfMissing: false });
       } catch (err) {
-        notify("تعذر الدخول عبر Google: " + (err.message || "تحقق من إعدادات الدومين"), false);
+        notify("فشل تسجيل الدخول: تحقق من البريد الإلكتروني وكلمة السر.", false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "دخول بالبريد الإلكتروني";
+      }
+    });
+
+    document.getElementById("googleLoginBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("googleLoginBtn");
+      btn.disabled = true;
+      btn.textContent = "جاري فتح Google...";
+      try {
+        const result = await signInWithPopup(auth, googleProvider);
+        await handleAuthenticatedFirebaseUser(result.user, {
+          createPendingIfMissing: true,
+          defaultBio: "طلب انضمام عبر حساب Google"
+        });
+      } catch (err) {
+        if (err && (err.code === "auth/popup-blocked" || err.code === "auth/cancelled-popup-request" || err.code === "auth/operation-not-supported-in-this-environment")) {
+          notify("جاري التحويل إلى صفحة Google...", true);
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        }
+        notify("تعذر الدخول عبر Google: " + (err.code || err.message || "تحقق من إعدادات Firebase"), false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "الدخول عبر Google";
       }
     });
 
     document.getElementById("regForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const btn = document.getElementById("regSubmitBtn");
       if (document.getElementById("regInvite").value.trim() !== INVITE_PASS) {
         return notify("رمز الانضمام غير صحيح.", false);
       }
       const name = document.getElementById("regName").value.trim();
-      const contact = normContact(document.getElementById("regContact").value);
-      const rawPass = document.getElementById("regPass").value.trim();
+      const email = normContact(document.getElementById("regEmail").value);
+      const pass = document.getElementById("regPass").value;
       const bio = document.getElementById("regBio").value.trim();
-      const passwordHash = await hashPassword(rawPass);
 
-      let authUid = "";
-      if (contact.includes("@")) {
-        try {
-          const { mod, auth } = await ensureFirebaseAuth();
-          const cred = await mod.createUserWithEmailAndPassword(auth, contact, rawPass);
-          authUid = cred.user.uid;
-        } catch (_) {}
+      btn.disabled = true;
+      btn.textContent = "جاري إنشاء الحساب...";
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, pass);
+        await set(push(ref(db, "homu_state/pending")), {
+          name,
+          contact: email,
+          authUid: cred.user.uid,
+          bio,
+          createdAt: new Date().toLocaleString("ar-IQ")
+        });
+        e.target.reset();
+        notify("تم إنشاء الحساب وإرسال طلب الانضمام بنجاح.");
+      } catch (err) {
+        const msg = err && err.code === "auth/email-already-in-use"
+          ? "هذا البريد مسجل مسبقاً في Firebase Auth — جرّب تسجيل الدخول."
+          : "تعذر إنشاء الحساب: تحقق من صحة البريد وكلمة السر (6 أحرف فأكثر).";
+        notify(msg, false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "إنشاء حساب وإرسال الطلب";
       }
-
-      await set(push(ref(db, "homu_state/pending")), {
-        name, contact, authUid, password: passwordHash, bio,
-        createdAt: new Date().toLocaleString("ar-IQ")
-      });
-      e.target.reset();
-      notify("تم إرسال طلب الانضمام بنجاح.");
     });
 
     onValue(stateRef, (s) => {
