@@ -6,33 +6,12 @@
   <title>ملفي الشخصي | عصابة هومو</title>
   <link rel="stylesheet" href="./homu-style.css" />
   <style>
-    .profile-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 14px;
-      margin-bottom: 14px;
-    }
-    .profile-badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      margin-top: 6px;
-    }
-    .xp-track {
-      width: 100%;
-      height: 12px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      overflow: hidden;
-      margin: 8px 0 6px;
-    }
-    .xp-fill {
-      height: 100%;
-      background: linear-gradient(90deg, var(--accent), var(--gold));
-      transition: width 0.25s ease;
-    }
+    .profile-top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .profile-badges { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 6px; }
+    .xp-track { width: 100%; height: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; margin: 8px 0 6px; }
+    .xp-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--gold)); transition: width 0.25s ease; }
+    .google-btn { margin-top: 8px; background: #2c1e1a; color: var(--cream); border: 1px solid var(--gold); padding: 9px 14px; border-radius: 8px; cursor: pointer; font-size: 0.88rem; font-weight: bold; }
+    .google-btn:hover { background: var(--accent); color: #fff8f0; }
   </style>
 </head>
 <body>
@@ -40,10 +19,7 @@
     <div class="brand-wrap">
       <button type="button" id="menuToggleBtn" class="menu-toggle-btn">☰ قائمة Homu</button>
       <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
-      <div class="brand-title">
-        <h1>ملفي الشخصي</h1>
-        <small>عصابة هومو — Homunculus Baghdad</small>
-      </div>
+      <div class="brand-title"><h1>ملفي الشخصي</h1><small>عصابة هومو — Homunculus Baghdad</small></div>
     </div>
     <div class="user-bar" id="userBar"></div>
   </header>
@@ -65,6 +41,7 @@
             <h2 id="pNameTitle" style="margin:0;"></h2>
             <div id="pBadges" class="profile-badges"></div>
             <p id="pBioText" class="muted" style="margin:8px 0 0; line-height:1.6;"></p>
+            <div id="pAuthStatus" class="muted" style="margin-top:6px;"></div>
           </div>
         </div>
 
@@ -80,17 +57,28 @@
       </section>
 
       <section class="card">
+        <h3>ربط الحساب بالتسجيل الجديد (Firebase Auth)</h3>
+        <p class="muted">اربط حسابك الحالي بحساب Google أو أنشئ/اربط بريد إلكتروني وكلمة سر للدخول من النظام الجديد.</p>
+        <button type="button" id="linkGoogleBtn" class="google-btn">ربط حسابي بحساب Google</button>
+
+        <form id="linkEmailForm" style="margin-top:14px;">
+          <label>البريد الإلكتروني للربط</label>
+          <input type="email" id="linkEmailInput" placeholder="name@example.com" required />
+          <label>كلمة السر (6 أحرف أو أكثر)</label>
+          <input type="password" id="linkPassInput" minlength="6" required />
+          <button type="submit" class="btn" id="linkEmailBtn">ربط البريد وكلمة السر</button>
+        </form>
+      </section>
+
+      <section class="card">
         <h3>تعديل بياناتي</h3>
         <form id="profileForm">
           <label>الاسم</label>
           <input type="text" id="editName" required />
-
           <label>نبذة شخصية</label>
           <textarea id="editBio" rows="3" placeholder="اكتب نبذة قصيرة عنك..."></textarea>
-
           <label>تغيير الصورة الشخصية</label>
           <input type="file" id="editAvatarFile" accept="image/*" />
-
           <button type="submit" class="btn" id="saveProfileBtn">حفظ التعديلات</button>
         </form>
       </section>
@@ -99,22 +87,34 @@
 
   <script type="module">
     import {
-      db, stateRef, ref, update, onValue,
-      escapeHtml, formatSquadLabel, calcLevelFromXp, isRankExemptFromLevels,
-      resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell,
-      renderAvatarHtml, renderRankBadge, compressAvatarFile,
-      recordHomuArchiveLog, clearSession
+      app, db, stateRef, ref, update, onValue,
+      escapeHtml, normContact, formatSquadLabel, calcLevelFromXp,
+      isRankExemptFromLevels, resolveCurrentMember, resolveAdminAccess,
+      mountDrawerAndShell, renderAvatarHtml, renderRankBadge,
+      compressAvatarFile, recordHomuArchiveLog, saveSession, clearSession
     } from "./homu-core.js";
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup,
+      createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
     let stateData = {};
     let pendingAvatarDataUrl = "";
+    let auth = null;
+    let googleProvider = null;
+
+    try {
+      auth = getAuth(app);
+      googleProvider = new GoogleAuthProvider();
+      googleProvider.setCustomParameters({ prompt: "select_account" });
+    } catch (_) {}
 
     function notify(msg, ok = true) {
       const el = document.getElementById("notice");
       if (!el) return;
       el.textContent = msg;
       el.className = "status-banner show " + (ok ? "status-ok" : "status-err");
-      setTimeout(() => { el.className = "status-banner"; }, 3500);
+      setTimeout(() => { el.className = "status-banner"; }, 4500);
     }
 
     function renderProfile() {
@@ -126,7 +126,8 @@
         activePage: "profile",
         currentMember: current,
         isAdmin,
-        onLogout: () => {
+        onLogout: async () => {
+          try { if (auth) await signOut(auth); } catch (_) {}
           clearSession();
           pendingAvatarDataUrl = "";
           renderProfile();
@@ -150,15 +151,17 @@
       document.getElementById("pNameTitle").textContent = current.name || "عضو";
 
       const sqText = formatSquadLabel(current.squad);
-      const badges = [
+      document.getElementById("pBadges").innerHTML = [
         renderRankBadge(current.rank),
         sqText ? `<span class="badge-squad">${escapeHtml(sqText)}</span>` : "",
         current.title ? `<span class="badge-title">${escapeHtml(current.title)}</span>` : "",
         current.isAdmin ? `<span class="badge-admin">إدارة</span>` : ""
       ].filter(Boolean).join(" ");
-      document.getElementById("pBadges").innerHTML = badges;
 
       document.getElementById("pBioText").textContent = current.bio || "لا توجد نبذة مضافة حالياً.";
+      document.getElementById("pAuthStatus").textContent = current.authUid
+        ? `حالة الربط: مرتبط بـ Firebase Auth (${current.email || current.contact || ""})`
+        : "حالة الربط: حساب قديم غير مرتبط بـ Firebase Auth بعد — يُنصح بربطه الآن.";
 
       const levelSection = document.getElementById("levelSection");
       if (isRankExemptFromLevels(current.rank)) {
@@ -173,23 +176,85 @@
 
       const nameInput = document.getElementById("editName");
       const bioInput = document.getElementById("editBio");
+      const linkEmailInput = document.getElementById("linkEmailInput");
       if (document.activeElement !== nameInput && !nameInput.dataset.dirty) {
         nameInput.value = current.name || "";
       }
       if (document.activeElement !== bioInput && !bioInput.dataset.dirty) {
         bioInput.value = current.bio || "";
       }
+      if (document.activeElement !== linkEmailInput && !linkEmailInput.value && current.email) {
+        linkEmailInput.value = current.email;
+      }
     }
 
-    // تفعيل القائمة والهيدر فوراً عند التحميل
     renderProfile();
 
-    document.getElementById("editName").addEventListener("input", (e) => {
-      e.target.dataset.dirty = "1";
+    document.getElementById("linkGoogleBtn").addEventListener("click", async () => {
+      const current = resolveCurrentMember(stateData.members || {});
+      if (!current || !current.id) return notify("سجّل دخولك أولاً.", false);
+      if (!auth || !googleProvider) return notify("خدمة Google Auth غير متوفرة.", false);
+
+      try {
+        const res = await signInWithPopup(auth, googleProvider);
+        const gUser = res.user;
+        const gEmail = normContact(gUser.email || "");
+        await update(ref(db, `homu_state/members/${current.id}`), {
+          authUid: gUser.uid,
+          email: gEmail || current.email || "",
+          avatar: current.avatar || gUser.photoURL || "",
+          password: null
+        });
+        saveSession(current.id, current.contact || gEmail, gUser.uid);
+        await recordHomuArchiveLog("الأعضاء", "ربط حساب Google", `ربط ${current.name} حسابه بحساب Google.`);
+        notify("تم ربط حسابك بحساب Google بنجاح.");
+      } catch (err) {
+        notify("تعذر ربط Google (" + (err.code || err.message || "خطأ") + ")", false);
+      }
     });
-    document.getElementById("editBio").addEventListener("input", (e) => {
-      e.target.dataset.dirty = "1";
+
+    document.getElementById("linkEmailForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const current = resolveCurrentMember(stateData.members || {});
+      if (!current || !current.id) return notify("سجّل دخولك أولاً.", false);
+      if (!auth) return notify("خدمة Firebase Auth غير متوفرة.", false);
+
+      const email = normContact(document.getElementById("linkEmailInput").value);
+      const pass = document.getElementById("linkPassInput").value;
+      const btn = document.getElementById("linkEmailBtn");
+      btn.disabled = true;
+      btn.textContent = "جاري الربط...";
+
+      try {
+        let cred;
+        try {
+          cred = await createUserWithEmailAndPassword(auth, email, pass);
+        } catch (createErr) {
+          if (createErr && createErr.code === "auth/email-already-in-use") {
+            cred = await signInWithEmailAndPassword(auth, email, pass);
+          } else {
+            throw createErr;
+          }
+        }
+
+        await update(ref(db, `homu_state/members/${current.id}`), {
+          authUid: cred.user.uid,
+          email,
+          password: null
+        });
+        saveSession(current.id, current.contact || email, cred.user.uid);
+        await recordHomuArchiveLog("الأعضاء", "ربط بريد إلكتروني", `ربط ${current.name} حسابه بالبريد ${email}.`);
+        notify("تم ربط البريد الإلكتروني وكلمة السر بحسابك بنجاح.");
+      } catch (err) {
+        notify("تعذر الربط (" + (err.code || err.message || "خطأ") + ")", false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "ربط البريد وكلمة السر";
+      }
     });
+
+    document.getElementById("editName").addEventListener("input", (e) => { e.target.dataset.dirty = "1"; });
+    document.getElementById("editBio").addEventListener("input", (e) => { e.target.dataset.dirty = "1"; });
 
     document.getElementById("editAvatarFile").addEventListener("change", async (e) => {
       const file = e.target.files && e.target.files[0];
@@ -212,13 +277,8 @@
       const newBio = document.getElementById("editBio").value.trim();
       if (!newName) return notify("الاسم مطلوب.", false);
 
-      const patch = {
-        name: newName,
-        bio: newBio
-      };
-      if (pendingAvatarDataUrl) {
-        patch.avatar = pendingAvatarDataUrl;
-      }
+      const patch = { name: newName, bio: newBio };
+      if (pendingAvatarDataUrl) patch.avatar = pendingAvatarDataUrl;
 
       const btn = document.getElementById("saveProfileBtn");
       btn.disabled = true;
