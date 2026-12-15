@@ -36,19 +36,19 @@
     }
     .id-cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
       gap: 18px;
     }
 
-    /* البطاقة الكاملة بنسبة 3:2 مع خلفية membership.jpg */
+    /* البطاقة الكاملة مع خلفية membership.jpg */
     .homu-id-card {
       position: relative;
       width: 100%;
       aspect-ratio: 3 / 2;
-      border-radius: 12px;
+      border-radius: 10px;
       overflow: hidden;
-      border: 2px solid rgba(207, 165, 99, 0.55);
-      background: #0b0909 url("./membership.jpg") center / cover no-repeat;
+      border: 1.5px solid rgba(207, 165, 99, 0.55);
+      background: #0b0909 url("./membership.jpg") center / 100% 100% no-repeat;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
     }
     .homu-id-card::before {
@@ -57,29 +57,29 @@
       inset: 0;
       background: linear-gradient(
         180deg,
-        rgba(10, 8, 8, 0.25) 0%,
-        rgba(10, 8, 8, 0.58) 55%,
-        rgba(10, 8, 8, 0.88) 100%
+        rgba(0, 0, 0, 0.05) 0%,
+        rgba(0, 0, 0, 0.18) 65%,
+        rgba(0, 0, 0, 0.48) 100%
       );
       pointer-events: none;
+      z-index: 1;
     }
 
-    /* الصورة الشخصية الصغيرة بداخل الهوية (محسوبة بدقة داخل بطاقة 3:2) */
+    /* المستطيل الطولي للصورة الشخصية داخل الهوية */
     .id-small-photo-box {
       position: absolute;
-      left: 11.5%;
-      top: 53.5%;
-      width: 24%;
-      aspect-ratio: 3 / 2;
+      left: 14.4%;
+      top: 53.6%;
+      width: 17.6%;
+      height: 34.4%;
       background: #050505;
-      border: 1.5px solid #c9c2b8;
-      border-radius: 5px;
+      border: 1px solid rgba(220, 214, 205, 0.7);
+      border-radius: 3px;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 2;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75);
     }
     .id-small-photo-box img.id-real-photo {
       width: 100%;
@@ -91,52 +91,53 @@
       width: 100%;
       height: 100%;
       background: #040404;
-      color: #e4ded3;
+      color: #e8e2d7;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: clamp(1.15rem, 3.2vw, 2rem);
+      font-size: clamp(1.1rem, 2.8vw, 1.85rem);
       font-weight: 900;
+      line-height: 1;
       user-select: none;
     }
     .homu-verified-seal {
       position: absolute;
       bottom: 3px;
-      left: 3px;
+      left: 50%;
+      transform: translateX(-50%);
       background: rgba(16, 11, 10, 0.92);
       border: 1px solid var(--gold);
       color: var(--gold);
       border-radius: 999px;
       padding: 1px 6px;
-      font-size: clamp(0.55rem, 1.15vw, 0.72rem);
+      font-size: clamp(0.5rem, 1vw, 0.68rem);
       font-weight: 800;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
+      white-space: nowrap;
       z-index: 3;
       pointer-events: none;
     }
-    .homu-verified-seal::before {
-      content: "⚔";
-    }
 
-    /* حقول البيانات على يمين البطاقة */
+    /* حقول الاسم والعمر والرتبة على يمين البطاقة */
     .id-card-fields-overlay {
       position: absolute;
-      right: 19.5%;
-      top: 53%;
-      width: 44%;
+      right: 17.2%;
+      top: 52.8%;
+      width: 42.5%;
+      height: 36%;
       display: flex;
       flex-direction: column;
-      gap: clamp(3px, 0.8vw, 8px);
+      justify-content: space-between;
       z-index: 2;
     }
     .id-overlay-line {
-      background: rgba(18, 14, 13, 0.86);
-      border: 1px solid rgba(207, 165, 99, 0.42);
-      border-radius: 4px;
-      padding: clamp(2px, 0.5vw, 5px) clamp(5px, 1vw, 9px);
-      font-size: clamp(0.62rem, 1.45vw, 0.92rem);
+      background: rgba(18, 14, 13, 0.78);
+      border-radius: 3px;
+      padding: 0 clamp(4px, 0.8vw, 8px);
+      height: 29%;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: clamp(0.58rem, 1.35vw, 0.86rem);
       color: #ffffff;
       font-weight: 700;
       white-space: nowrap;
@@ -146,25 +147,26 @@
     .id-overlay-line span {
       color: var(--gold);
       font-weight: 800;
+      flex-shrink: 0;
     }
 
     .id-card-bottom-bar {
       position: absolute;
-      left: 3.5%;
-      right: 3.5%;
+      left: 14.4%;
+      right: 17.2%;
       bottom: 3.2%;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
       z-index: 3;
-      font-size: clamp(0.58rem, 1.25vw, 0.78rem);
+      font-size: clamp(0.54rem, 1.1vw, 0.72rem);
     }
     .status-pill-verified {
       color: #9be7b5;
       border: 1px solid rgba(93, 184, 122, 0.65);
       background: rgba(15, 42, 24, 0.88);
-      padding: 2px 7px;
+      padding: 1px 6px;
       border-radius: 999px;
       font-weight: 700;
     }
@@ -172,7 +174,7 @@
       color: #f6d08a;
       border: 1px solid rgba(207, 165, 99, 0.65);
       background: rgba(54, 30, 18, 0.88);
-      padding: 2px 7px;
+      padding: 1px 6px;
       border-radius: 999px;
       font-weight: 700;
     }
@@ -180,7 +182,7 @@
       color: #f3b5ab;
       border: 1px solid rgba(201, 91, 75, 0.65);
       background: rgba(58, 20, 16, 0.88);
-      padding: 2px 7px;
+      padding: 1px 6px;
       border-radius: 999px;
       font-weight: 700;
     }
@@ -199,9 +201,8 @@
       font-size: 0.82rem;
     }
     .crop-preview-box {
-      width: 240px;
-      max-width: 100%;
-      aspect-ratio: 3 / 2;
+      width: 140px;
+      height: 210px;
       background: #050505;
       border: 1.5px solid var(--gold);
       border-radius: 6px;
@@ -235,9 +236,9 @@
     <div id="notice" class="status-banner"></div>
 
     <section class="card" id="verifyCard">
-      <h3>توثيق هويتي بالصورة الشخصية (3:2)</h3>
+      <h3>توثيق هويتي بالصورة الشخصية</h3>
       <p class="muted" style="line-height:1.65;">
-        خلفية البطاقة هي <strong>membership.jpg</strong>، والصورة الشخصية التي ترفعها هي أداة التوثيق وتظهر داخل خانة الصورة الصغيرة بنسبة <strong>3:2</strong> مع <strong>ختم شعار العصابة</strong> بعد التوثيق. ما لم تُوثّق الهوية، تبقى خانة الصورة <strong>خلفية سوداء مع علامة استفهام (?)</strong>.
+        خلفية البطاقة هي <strong>membership.jpg</strong>، والصورة الشخصية التي ترفعها تظهر داخل المستطيل الطولي على يسار البطاقة مع <strong>ختم شعار العصابة</strong> بعد التوثيق. ما لم تُوثّق الهوية، يبقى المستطيل <strong>أسود مع علامة استفهام (?)</strong>.
       </p>
 
       <div id="verifyGuestNotice" class="muted" style="display:none; margin-bottom:10px;">
@@ -251,12 +252,12 @@
             <input type="number" id="idAgeInput" min="10" max="99" placeholder="مثال: 19" required />
           </div>
           <div>
-            <label>الصورة الشخصية لتوثيق الهوية (نسبة 3:2)</label>
+            <label>الصورة الشخصية لتوثيق الهوية</label>
             <input type="file" id="idPhotoFile" accept="image/*" />
           </div>
         </div>
 
-        <label>معاينة الصورة الشخصية (3:2)</label>
+        <label>معاينة الصورة الشخصية (المستطيل الطولي)</label>
         <div class="crop-preview-box" id="idPreviewBox">
           <span class="id-unverified-q">?</span>
         </div>
@@ -310,8 +311,8 @@
       setTimeout(() => { el.className = "status-banner"; }, 4000);
     }
 
-    // قص وضغط الصورة الشخصية بنسبة 3:2
-    function processIdPhoto3x2(file, outW = 480, outH = 320, quality = 0.82) {
+    // قص وضغط الصورة الشخصية بأبعاد طولية مناسبة للمستطيل داخل الهوية
+    function processIdPhotoPortrait(file, outW = 320, outH = 480, quality = 0.82) {
       return new Promise((resolve, reject) => {
         if (!file) return resolve("");
         const reader = new FileReader();
@@ -320,7 +321,7 @@
           const img = new Image();
           img.onerror = () => reject(new Error("ملف الصورة غير صالح."));
           img.onload = () => {
-            const targetRatio = 3 / 2;
+            const targetRatio = outW / outH;
             const imgRatio = img.width / img.height;
             let sx = 0, sy = 0, sw = img.width, sh = img.height;
             if (imgRatio > targetRatio) {
@@ -355,7 +356,7 @@
       if (!box) return;
       const src = stagedIdPhotoDataUrl || (currentMember && currentMember.idPhoto) || "";
       if (src) {
-        box.innerHTML = `<img src="${escapeHtml(src)}" alt="معاينة الصورة 3:2" />`;
+        box.innerHTML = `<img src="${escapeHtml(src)}" alt="معاينة الصورة الشخصية" />`;
       } else {
         box.innerHTML = `<span class="id-unverified-q">?</span>`;
       }
@@ -418,7 +419,7 @@
 
         const photoInnerHtml = isVerified && m.idPhoto
           ? `<img src="${escapeHtml(m.idPhoto)}" alt="صورة ${escapeHtml(m.name || "عضو")}" class="id-real-photo" />
-             <span class="homu-verified-seal">مُوثّق</span>`
+             <span class="homu-verified-seal">⚔ مُوثّق</span>`
           : `<span class="id-unverified-q">?</span>`;
 
         const rankLabel = normalizeHomuRank(m.rank);
@@ -428,9 +429,9 @@
           : `لفل ${calcLevelFromXp(m.xp || 0).level} / 75`;
 
         const statusBadge = isVerified
-          ? `<span class="status-pill-verified">✓ موثّق بختم العصابة</span>`
+          ? `<span class="status-pill-verified">✓ موثّق</span>`
           : isPending
-            ? `<span class="status-pill-pending">⏳ بانتظار ختم الإدارة</span>`
+            ? `<span class="status-pill-pending">⏳ بانتظار الختم</span>`
             : `<span class="status-pill-unverified">✕ غير موثّق</span>`;
 
         let adminBtnHtml = "";
@@ -459,7 +460,7 @@
 
               <div class="id-card-bottom-bar">
                 ${statusBadge}
-                <span style="color:#e6dfd5; background:rgba(15,12,11,0.82); padding:2px 7px; border-radius:999px; border:1px solid rgba(207,165,99,0.35);">
+                <span style="color:#e6dfd5; background:rgba(15,12,11,0.82); padding:1px 6px; border-radius:999px; border:1px solid rgba(207,165,99,0.35);">
                   #${escapeHtml(serialCode)}
                 </span>
               </div>
@@ -484,10 +485,10 @@
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       try {
-        stagedIdPhotoDataUrl = await processIdPhoto3x2(file, 480, 320, 0.82);
+        stagedIdPhotoDataUrl = await processIdPhotoPortrait(file, 320, 480, 0.82);
         const current = resolveCurrentMember(stateData.members || {});
         renderPreviewBox(current);
-        notify("تم تجهيز الصورة الشخصية بنسبة 3:2 — اضغط إرسال وطلب توثيق الهوية.");
+        notify("تم ضبط الصورة الشخصية بالمستطيل الطولي — اضغط إرسال وطلب توثيق الهوية.");
       } catch (err) {
         notify(err.message || "تعذر معالجة الصورة الشخصية.", false);
       }
@@ -503,7 +504,7 @@
           idVerified: false,
           idPending: false
         });
-        notify("تمت إزالة الصورة الشخصية وعادت الخانة إلى علامة الاستفهام (?).");
+        notify("تمت إزالة الصورة الشخصية وعاد المستطيل إلى علامة الاستفهام (?).");
       }
       renderPreviewBox(null);
     });
@@ -520,7 +521,7 @@
 
       const photoToSave = stagedIdPhotoDataUrl || current.idPhoto || "";
       if (!photoToSave) {
-        return notify("يجب رفع صورة شخصية (3:2) لتوثيق هويتك.", false);
+        return notify("يجب رفع صورة شخصية لتوثيق هويتك.", false);
       }
 
       const btn = document.getElementById("submitIdVerifyBtn");
@@ -541,7 +542,7 @@
         await recordHomuArchiveLog(
           "الهويات",
           autoVerifyAdmin ? "توثيق وختم هوية" : "طلب توثيق هوية",
-          `قدم ${current.name} (العمر: ${ageVal}) صورة شخصية 3:2 ${autoVerifyAdmin ? "وتم ختمها" : "بانتظار ختم الإدارة"}.`
+          `قدم ${current.name} (العمر: ${ageVal}) صورة شخصية طولية ${autoVerifyAdmin ? "وتم ختمها" : "بانتظار ختم الإدارة"}.`
         );
         notify(
           autoVerifyAdmin
