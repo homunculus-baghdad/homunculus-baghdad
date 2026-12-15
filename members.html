@@ -18,6 +18,7 @@
     .member-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
     .member-main { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
     .member-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+    .member-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .edit-modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); z-index: 120; display: none; align-items: center; justify-content: center; padding: 14px; }
     .edit-modal-backdrop.open { display: flex; }
     .edit-modal { background: var(--panel); border: 1px solid var(--gold); border-radius: 12px; width: 100%; max-width: 470px; padding: 18px; max-height: 90vh; overflow-y: auto; }
@@ -99,7 +100,7 @@
       escapeHtml, normalizeHomuRank, isRankExemptFromLevels,
       formatSquadLabel, calcLevelFromXp, resolveCurrentMember,
       resolveAdminAccess, mountDrawerAndShell, renderAvatarHtml,
-      renderRankBadge, recordHomuArchiveLog, clearSession
+      renderRankBadge, recordHomuArchiveLog, deleteMemberAccount, clearSession
     } from "./homu-core.js";
 
     let stateData = {};
@@ -140,7 +141,12 @@
       const sqHtml = sqLabel ? `<span class="badge-squad">${escapeHtml(sqLabel)}</span>` : "";
       const titleHtml = m.title ? `<span class="badge-title">${escapeHtml(m.title)}</span>` : "";
       const adminHtml = m.isAdmin ? `<span class="badge-admin">إدارة</span>` : "";
-      const editBtnHtml = isAdminUser ? `<button type="button" class="btn-sec" onclick="openEditMemberModal('${escapeHtml(m.id)}')">تعديل</button>` : "";
+      const adminActionsHtml = isAdminUser
+        ? `<div class="member-actions">
+             <button type="button" class="btn-sec" onclick="openEditMemberModal('${escapeHtml(m.id)}')">تعديل</button>
+             <button type="button" class="btn-del" onclick="kickMemberAccount('${escapeHtml(m.id)}')">حذف / طرد</button>
+           </div>`
+        : "";
 
       return `
         <div class="member-card">
@@ -158,7 +164,7 @@
               ${m.bio ? `<div class="muted" style="margin-top:4px;">${escapeHtml(m.bio)}</div>` : ""}
             </div>
           </div>
-          ${editBtnHtml}
+          ${adminActionsHtml}
         </div>
       `;
     }
@@ -208,6 +214,20 @@
 
       document.getElementById("membersHierarchyContainer").innerHTML = blocks.join("");
     }
+
+    window.kickMemberAccount = async (memberId) => {
+      if (!isAdminUser) return notify("صلاحية الإدارة مطلوبة لحذف أو طرد عضو.", false);
+      const m = stateData.members?.[memberId];
+      if (!m) return;
+      const ok = confirm(`هل أنت متأكد من طرد وحذف حساب العضو (${m.name || memberId}) نهائياً من عصابة هومو؟`);
+      if (!ok) return;
+      try {
+        await deleteMemberAccount(memberId, m, { removedByAdmin: true });
+        notify(`تم حذف وطرد حساب ${m.name || "العضو"} نهائياً.`);
+      } catch (err) {
+        notify("تعذر حذف العضو: " + (err.message || "خطأ"), false);
+      }
+    };
 
     window.openEditMemberModal = (memberId) => {
       if (!isAdminUser) return;
