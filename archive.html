@@ -8,7 +8,7 @@
   <style>
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 12px;
       margin-bottom: 16px;
     }
@@ -56,8 +56,12 @@
       border: 1px solid var(--border);
       border-right: 3px solid var(--gold);
       border-radius: 10px;
-      padding: 12px 14px;
-      margin-bottom: 10px;
+      padding: 13px 15px;
+      margin-bottom: 11px;
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+    .archive-item:hover {
+      border-color: rgba(207, 165, 99, 0.75);
     }
     .archive-head {
       display: flex;
@@ -65,7 +69,25 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-bottom: 5px;
+      margin-bottom: 6px;
+    }
+    .archive-detail-text {
+      font-size: 0.9rem;
+      line-height: 1.65;
+      color: var(--text);
+      white-space: pre-line;
+    }
+    .archive-img-below {
+      display: block;
+      max-width: 100%;
+      width: auto;
+      max-height: 290px;
+      border-radius: 9px;
+      border: 1px solid rgba(207, 165, 99, 0.48);
+      margin-top: 10px;
+      object-fit: cover;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
     }
     .tag {
       display: inline-block;
@@ -92,6 +114,39 @@
       background: rgba(207, 165, 99, 0.20);
       color: var(--gold);
     }
+    .archive-lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 9999;
+    }
+    .archive-lightbox.show {
+      display: flex;
+    }
+    .archive-lightbox-inner {
+      position: relative;
+      max-width: 92vw;
+      max-height: 88vh;
+      background: var(--panel);
+      border: 1.5px solid var(--gold);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .archive-lightbox-inner img {
+      max-width: 100%;
+      max-height: 78vh;
+      border-radius: 8px;
+      display: block;
+      margin: 0 auto;
+    }
+    .archive-lightbox-close {
+      margin-top: 8px;
+    }
   </style>
 </head>
 <body>
@@ -101,7 +156,7 @@
       <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
       <div class="brand-title">
         <h1>أرشيف وسجل تاريخ Homu</h1>
-        <small>سجل المهام والأعضاء والتغييرات — Homunculus Baghdad</small>
+        <small>سجل المهام والأعضاء والتغييرات والصور التاريخية — Homunculus Baghdad</small>
       </div>
     </div>
     <div class="user-bar" id="userBar"></div>
@@ -118,8 +173,12 @@
         <strong id="statMembers">0</strong>
       </div>
       <div class="stat-box">
-        <span class="muted">سجلات التغييرات</span>
+        <span class="muted">سجلات التغييرات والتاريخ</span>
         <strong id="statLogs">0</strong>
+      </div>
+      <div class="stat-box">
+        <span class="muted">سجلات مصوّرة</span>
+        <strong id="statWithImages">0</strong>
       </div>
     </div>
 
@@ -139,16 +198,30 @@
     </div>
   </main>
 
+  <div class="archive-lightbox" id="archiveLightbox" role="dialog" aria-modal="true">
+    <div class="archive-lightbox-inner">
+      <img id="archiveLightboxImg" src="" alt="معاينة الصورة التاريخية" />
+      <button type="button" class="btn-sec archive-lightbox-close" id="closeArchiveLightbox">إغلاق المعاينة</button>
+    </div>
+  </div>
+
   <script type="module">
     import {
       stateRef, onValue,
       escapeHtml, HOMU_SEVEN_LAWS,
+      normalizeHomuRank, formatSquadLabel,
       resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell
     } from "./homu-core.js";
 
     let latestState = {};
     let activeFilter = "all";
     let searchQuery = "";
+
+    function extractPostImage(obj) {
+      if (!obj || typeof obj !== "object") return "";
+      const raw = obj.image || obj.imageUrl || obj.photo || "";
+      return String(raw).trim();
+    }
 
     function buildArchiveEntries(state) {
       const entries = [];
@@ -163,6 +236,7 @@
             badgeClass: "tag tag-done",
             title: m.title || "مهمة",
             detail: `المنفّذ: ${m.claimedByName || "غير محدد"} | النقاط: +${Number(m.xp) || 0} XP | التقرير: ${m.proof || "تم الإنجاز"}`,
+            image: extractPostImage(m),
             time: m.createdAt || "سجل المهام",
             sortKey: 200
           });
@@ -172,13 +246,16 @@
       const members = state.members || {};
       for (const [id, mem] of Object.entries(members)) {
         if (mem) {
+          const rankLabel = normalizeHomuRank(mem.rank);
+          const squadLabel = formatSquadLabel(mem.squad);
           entries.push({
             id: "mem_" + id,
             group: "members",
             badgeText: "عضو معتمد",
             badgeClass: "tag tag-members",
             title: mem.name || "عضو",
-            detail: `الرتبة: ${mem.rank || "عضو متدرب"}${mem.squad ? " — الفرقة " + mem.squad : ""}${mem.title ? " — الكنية: " + mem.title : ""}`,
+            detail: `الرتبة: ${rankLabel}${squadLabel ? " — " + squadLabel : ""}${mem.title ? " — الكنية: " + mem.title : ""}`,
+            image: "",
             time: mem.joinedAt || mem.createdAt || "عضو في الكيان",
             sortKey: 150
           });
@@ -188,16 +265,17 @@
       const logs = state.archive_logs || {};
       for (const [id, log] of Object.entries(logs)) {
         if (log) {
-          const cat = String(log.category || "تغيير");
+          const cat = String(log.category || log.action || "تغيير");
           const grp = cat.includes("مهم") ? "missions" : cat.includes("عضو") ? "members" : "changes";
           entries.push({
             id: "log_" + id,
             group: grp,
             badgeText: cat,
             badgeClass: "tag",
-            title: log.title || "تحديث",
-            detail: log.detail || "",
-            time: log.time || "",
+            title: log.title || log.action || "تحديث",
+            detail: log.detail || log.details || "",
+            image: extractPostImage(log),
+            time: log.time || log.createdAt || "",
             sortKey: Number(log.ts) || 300
           });
         }
@@ -209,20 +287,48 @@
           entries.push({
             id: "hist_" + id,
             group: "changes",
-            badgeText: "تاريخ هومو",
+            badgeText: h.category || "تاريخ هومو",
             badgeClass: "tag",
-            title: h.title || "حدث",
-            detail: h.body || "",
-            time: h.date || "",
+            title: h.title || h.action || "حدث",
+            detail: h.body || h.details || "",
+            image: extractPostImage(h),
+            time: h.date || h.createdAt || "",
             sortKey: 100
+          });
+        }
+      }
+
+      const archiveRecords = state.archive || {};
+      for (const [id, a] of Object.entries(archiveRecords)) {
+        if (a) {
+          entries.push({
+            id: "arch_" + id,
+            group: "changes",
+            badgeText: a.category || "سجل التاريخ",
+            badgeClass: "tag",
+            title: a.action || a.title || "حدث تاريخي",
+            detail: a.details || a.detail || a.body || "",
+            image: extractPostImage(a),
+            time: a.createdAt || a.date || a.time || "",
+            sortKey: 120
           });
         }
       }
 
       const rulesEntries = Object.entries(state.rules || {});
       const ruleItems = rulesEntries.length
-        ? rulesEntries.map(([id, r]) => ({ id: "rule_" + id, title: r.title || "قانون", body: r.body || "", date: r.date || "ميثاق هومو" }))
-        : HOMU_SEVEN_LAWS.map((r, i) => ({ id: "def_rule_" + i, title: r.title, body: r.body, date: "ميثاق هومو" }));
+        ? rulesEntries.map(([id, r]) => ({
+            id: "rule_" + id,
+            title: r.title || "قانون",
+            body: r.body || r.text || "",
+            date: r.date || r.updatedAt || "ميثاق هومو"
+          }))
+        : HOMU_SEVEN_LAWS.map((r, i) => ({
+            id: "def_rule_" + i,
+            title: r.title,
+            body: r.body,
+            date: "ميثاق هومو"
+          }));
 
       for (const rl of ruleItems) {
         entries.push({
@@ -232,6 +338,7 @@
           badgeClass: "tag tag-rules",
           title: rl.title,
           detail: rl.body,
+          image: "",
           time: rl.date,
           sortKey: 90
         });
@@ -246,11 +353,16 @@
 
       const completedCount = Object.values(state.missions || {}).filter((m) => m && m.status === "completed").length;
       const membersCount = Object.keys(state.members || {}).length;
-      const logsCount = Object.keys(state.archive_logs || {}).length + Object.keys(state.history || {}).length;
+      const logsCount =
+        Object.keys(state.archive_logs || {}).length +
+        Object.keys(state.history || {}).length +
+        Object.keys(state.archive || {}).length;
+      const withImagesCount = allEntries.filter((e) => Boolean(e.image)).length;
 
       document.getElementById("statCompletedMissions").textContent = completedCount;
       document.getElementById("statMembers").textContent = membersCount;
       document.getElementById("statLogs").textContent = logsCount;
+      document.getElementById("statWithImages").textContent = withImagesCount;
 
       const q = searchQuery.trim().toLowerCase();
       const filtered = allEntries.filter((item) => {
@@ -274,7 +386,7 @@
         : "";
 
       feed.innerHTML = rulesBanner + filtered.map((item) => `
-        <div class="archive-item">
+        <article class="archive-item">
           <div class="archive-head">
             <div>
               <span class="${item.badgeClass}">${escapeHtml(item.badgeText)}</span>
@@ -282,10 +394,28 @@
             </div>
             <span class="muted">${escapeHtml(item.time)}</span>
           </div>
-          <div style="font-size:0.88rem; line-height:1.6; color:var(--text);">${escapeHtml(item.detail)}</div>
-        </div>
+          <div class="archive-detail-text">${escapeHtml(item.detail)}</div>
+          ${item.image ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" class="archive-img-below" onclick="openArchiveLightbox(this.src)" />` : ""}
+        </article>
       `).join("");
     }
+
+    window.openArchiveLightbox = (src) => {
+      if (!src) return;
+      const box = document.getElementById("archiveLightbox");
+      const img = document.getElementById("archiveLightboxImg");
+      img.src = src;
+      box.classList.add("show");
+    };
+
+    document.getElementById("closeArchiveLightbox").addEventListener("click", () => {
+      document.getElementById("archiveLightbox").classList.remove("show");
+    });
+    document.getElementById("archiveLightbox").addEventListener("click", (e) => {
+      if (e.target.id === "archiveLightbox") {
+        e.currentTarget.classList.remove("show");
+      }
+    });
 
     function render() {
       const current = resolveCurrentMember((latestState.members) || {});
