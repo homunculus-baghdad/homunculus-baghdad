@@ -246,14 +246,14 @@ export function renderRankBadge(rank) {
 
 export function mountDrawerAndShell({ activePage, currentMember, isAdmin, onLogout }) {
   const navItems = [
-    { href: "./news.html", label: "الأخبار واللقاءات والحضور", id: "news" },
     { href: "./index.html", label: "الرئيسية (القوانين والهرم)", id: "home" },
+    { href: "./news.html", label: "الأخبار واللقاءات والحضور", id: "news" },
     { href: "./members.html", label: "أعضاء عصابة هومو", id: "members" },
     { href: "./missions.html", label: "المهام واللفل (0–75)", id: "missions" },
     { href: "./history.html", label: "سجل وتاريخ عصابة هومو", id: "history" },
     { href: "./id-card.html", label: "هوية العضوية", id: "idcard" },
     { href: "./archive.html", label: "الأرشيف الكامل", id: "archive" },
-    { href: "./rules.html", label: "صفحة القوانين السبعة", id: "rules" },
+    { href: "./rules.html", label: "صفحة القوانين", id: "rules" },
     { href: "./profile.html", label: "ملفي الشخصي", id: "profile" },
     { href: "./auth.html", label: "الدخول / الانضمام", id: "auth" }
   ];
