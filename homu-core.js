@@ -213,6 +213,20 @@ export async function recordHomuArchiveLog(category, title, detail) {
   } catch (_) {}
 }
 
+export async function deleteMemberAccount(memberId, memberObj = null, { removedByAdmin = false } = {}) {
+  if (!memberId) return false;
+  const labelName = (memberObj && memberObj.name) ? memberObj.name : memberId;
+  await remove(ref(db, `homu_state/members/${memberId}`));
+  await recordHomuArchiveLog(
+    "الأعضاء",
+    removedByAdmin ? "طرد وحذف حساب عضو" : "حذف حساب نهائي",
+    removedByAdmin
+      ? `تم حذف وطرد حساب العضو (${labelName}) نهائياً بواسطة الإدارة.`
+      : `قام العضو (${labelName}) بحذف حسابه نهائياً.`
+  );
+  return true;
+}
+
 export function renderAvatarHtml(avatarUrl, name, sizeClass = "avatar-md") {
   const cleanUrl = String(avatarUrl || "").trim();
   if (cleanUrl && (cleanUrl.startsWith("data:image/") || cleanUrl.startsWith("http://") || cleanUrl.startsWith("https://") || cleanUrl.startsWith("./"))) {
@@ -261,6 +275,10 @@ export function mountDrawerAndShell({ activePage, currentMember, isAdmin, onLogo
     document.body.appendChild(drawer);
   }
 
+  const deleteOwnAccountHtml = currentMember && currentMember.id
+    ? `<button type="button" id="deleteMyAccountBtn" class="drawer-link drawer-link-danger">حذف الحساب نهائياً</button>`
+    : "";
+
   drawer.innerHTML = `
     <div class="drawer-head">
       <strong>أقسام عصابة هومو</strong>
@@ -270,6 +288,7 @@ export function mountDrawerAndShell({ activePage, currentMember, isAdmin, onLogo
       ${navItems.map((it) => `
         <a href="${it.href}" class="drawer-link ${it.id === activePage ? "active" : ""}">${escapeHtml(it.label)}</a>
       `).join("")}
+      ${deleteOwnAccountHtml}
     </div>
   `;
 
@@ -286,6 +305,31 @@ export function mountDrawerAndShell({ activePage, currentMember, isAdmin, onLogo
   if (toggleBtn) toggleBtn.onclick = openDrawer;
   document.getElementById("closeDrawerBtn").onclick = closeDrawer;
   backdrop.onclick = closeDrawer;
+
+  const delBtn = document.getElementById("deleteMyAccountBtn");
+  if (delBtn && currentMember && currentMember.id) {
+    delBtn.onclick = async () => {
+      const ok = confirm("هل أنت متأكد من حذف حسابك نهائياً من عصابة هومو؟ لا يمكن التراجع عن هذا الإجراء.");
+      if (!ok) return;
+      delBtn.disabled = true;
+      delBtn.textContent = "جاري الحذف...";
+      try {
+        await deleteMemberAccount(currentMember.id, currentMember, { removedByAdmin: false });
+        try {
+          const authMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+          const authInst = authMod.getAuth(app);
+          if (authInst.currentUser) await authMod.signOut(authInst);
+        } catch (_) {}
+        clearSession();
+        closeDrawer();
+        location.href = "./auth.html";
+      } catch (_) {
+        delBtn.disabled = false;
+        delBtn.textContent = "حذف الحساب نهائياً";
+        alert("تعذر حذف الحساب حالياً، حاول مرة أخرى.");
+      }
+    };
+  }
 
   const userBar = document.getElementById("userBar");
   if (userBar) {
