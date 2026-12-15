@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Homunculus Baghdad | Homu</title>
+  <title>عصابة هومو | Homunculus Baghdad</title>
   <link rel="stylesheet" href="./homu-style.css" />
 </head>
 <body>
@@ -12,35 +12,31 @@
       <button type="button" id="menuToggleBtn" class="menu-toggle-btn">☰ قائمة Homu</button>
       <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
       <div class="brand-title">
-        <h1>Homunculus Baghdad</h1>
-        <small>كيان Homu — الرئيسية</small>
+        <h1>عصابة هومو</h1>
+        <small>Homunculus Baghdad — الرئيسية</small>
       </div>
     </div>
     <div class="user-bar" id="userBar"></div>
   </header>
 
   <main>
-    <!-- 1. الأخبار -->
     <section class="card">
       <h2>الأخبار والإعلانات</h2>
       <div id="homeNewsBox"></div>
     </section>
 
-    <!-- 2. اللقاءات المهمة -->
     <section class="card">
       <h2>اللقاءات المهمة</h2>
       <div id="homeMeetupsBox" class="grid-2"></div>
     </section>
 
-    <!-- 3. القوانين السبعة -->
     <section class="card">
-      <h2>قوانين كيان هومو</h2>
+      <h2>قوانين عصابة هومو</h2>
       <div id="homeLawsBox"></div>
     </section>
 
-    <!-- 4. هرم الأعضاء المثلث -->
     <section class="card">
-      <h2>هرم أعضاء كيان Homu</h2>
+      <h2>هرم أعضاء عصابة هومو</h2>
       <p class="muted">من القائد العام/المؤسس في القمة وانت نازل إلى قاعدة الأعضاء.</p>
       <div id="homePyramidBox" class="triangle-pyramid"></div>
     </section>
@@ -51,7 +47,7 @@
       db, stateRef, onValue, DB_URL, HOMU_SQUADS, HOMU_SEVEN_LAWS,
       escapeHtml, normalizeHomuRank, formatSquadLabel,
       resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell,
-      renderAvatarHtml, renderRankBadge
+      renderAvatarHtml, renderRankBadge, clearSession
     } from "./homu-core.js";
 
     let stateData = {};
@@ -65,13 +61,11 @@
         currentMember: current,
         isAdmin,
         onLogout: () => {
-          localStorage.removeItem("homu_member_session_v1");
-          localStorage.removeItem("homu_admin_unlocked_v1");
+          clearSession();
           renderHome();
         }
       });
 
-      // الأخبار
       const newsEntries = Object.entries(stateData.news || {}).reverse();
       document.getElementById("homeNewsBox").innerHTML = newsEntries.length
         ? newsEntries.map(([, n]) => `
@@ -82,7 +76,6 @@
         `).join("")
         : `<p class="muted">لا توجد أخبار منشورة حالياً.</p>`;
 
-      // اللقاءات المهمة
       const mList = Object.values(meetupsData || {}).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       document.getElementById("homeMeetupsBox").innerHTML = mList.length
         ? mList.map((m) => `
@@ -95,7 +88,6 @@
         `).join("")
         : `<p class="muted">لا توجد لقاءات مجدولة حالياً.</p>`;
 
-      // القوانين السبعة
       document.getElementById("homeLawsBox").innerHTML = HOMU_SEVEN_LAWS.map((lw) => `
         <div class="law-box">
           <strong style="color:var(--gold);">${escapeHtml(lw.title)}</strong>
@@ -103,7 +95,6 @@
         </div>
       `).join("");
 
-      // هرم الأعضاء المثلث
       const members = Object.values(stateData.members || {});
       const commander = members.filter((m) => normalizeHomuRank(m.rank) === "القائد العام/المؤسس");
       const deputy = members.filter((m) => normalizeHomuRank(m.rank) === "نائب القائد");
