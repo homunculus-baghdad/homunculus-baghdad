@@ -1,30 +1,15 @@
+<!-- auth.html -->
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>الدخول والانضمام | Homu</title>
+  <title>الدخول والانضمام | عصابة هومو</title>
   <link rel="stylesheet" href="./homu-style.css" />
   <style>
-    .google-btn {
-      width: 100%;
-      margin-top: 10px;
-      background: #2c1e1a;
-      color: var(--cream);
-      border: 1px solid var(--gold);
-      padding: 10px 14px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 0.9rem;
-      font-weight: bold;
-    }
+    .google-btn { width: 100%; margin-top: 10px; background: #2c1e1a; color: var(--cream); border: 1px solid var(--gold); padding: 10px 14px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: bold; }
     .google-btn:hover { background: var(--accent); color: #fff8f0; }
-    .divider {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.8rem;
-      margin: 12px 0 6px;
-    }
+    .divider { text-align: center; color: var(--muted); font-size: 0.8rem; margin: 12px 0 6px; }
   </style>
 </head>
 <body>
@@ -32,7 +17,7 @@
     <div class="brand-wrap">
       <button type="button" id="menuToggleBtn" class="menu-toggle-btn">☰ قائمة Homu</button>
       <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
-      <div class="brand-title"><h1>الدخول وطلب الانضمام</h1><small>Homunculus Baghdad</small></div>
+      <div class="brand-title"><h1>الدخول وطلب الانضمام</h1><small>عصابة هومو — Homunculus Baghdad</small></div>
     </div>
     <div class="user-bar" id="userBar"></div>
   </header>
@@ -55,7 +40,7 @@
       </div>
 
       <div class="card">
-        <h3>طلب انضمام</h3>
+        <h3>طلب انضمام إلى عصابة هومو</h3>
         <form id="regForm">
           <label>الاسم</label>
           <input type="text" id="regName" required />
@@ -76,7 +61,7 @@
   <script type="module">
     import {
       app, db, stateRef, ref, push, set, update, onValue, INVITE_PASS, ADMIN_LOCAL_KEY,
-      normContact, hashPassword, matchesStoredPassword, saveSession,
+      normContact, hashPassword, matchesStoredPassword, saveSession, clearSession,
       resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell
     } from "./homu-core.js";
     import {
@@ -94,15 +79,24 @@
       setTimeout(() => { el.className = "status-banner"; }, 4000);
     }
 
+    function syncShell() {
+      const c = resolveCurrentMember(stateData.members || {});
+      mountDrawerAndShell({
+        activePage: "auth",
+        currentMember: c,
+        isAdmin: resolveAdminAccess(c),
+        onLogout: () => {
+          clearSession();
+          syncShell();
+        }
+      });
+    }
+
     async function completeMemberLogin(id, m, finalHash) {
       saveSession(id, m.contact, finalHash);
       if (m.isAdmin) localStorage.setItem(ADMIN_LOCAL_KEY, "1");
-      notify(`أهلاً بك يا ${m.name}`);
-      mountDrawerAndShell({
-        activePage: "auth",
-        currentMember: { id, ...m, password: finalHash },
-        isAdmin: resolveAdminAccess(m)
-      });
+      notify(`أهلاً بك يا ${m.name} في عصابة هومو`);
+      syncShell();
     }
 
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
@@ -202,11 +196,7 @@
       }
 
       await set(push(ref(db, "homu_state/pending")), {
-        name,
-        contact,
-        authUid,
-        password: passwordHash,
-        bio,
+        name, contact, authUid, password: passwordHash, bio,
         createdAt: new Date().toLocaleString("ar-IQ")
       });
       e.target.reset();
@@ -215,9 +205,15 @@
 
     onValue(stateRef, (s) => {
       stateData = s.val() || {};
-      const c = resolveCurrentMember(stateData.members || {});
-      mountDrawerAndShell({ activePage: "auth", currentMember: c, isAdmin: resolveAdminAccess(c) });
+      syncShell();
     });
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
