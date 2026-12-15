@@ -51,29 +51,16 @@
       background: #0b0909 url("./membership.jpg") center / 100% 100% no-repeat;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
     }
-    .homu-id-card::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(
-        180deg,
-        rgba(0, 0, 0, 0.05) 0%,
-        rgba(0, 0, 0, 0.18) 65%,
-        rgba(0, 0, 0, 0.48) 100%
-      );
-      pointer-events: none;
-      z-index: 1;
-    }
 
     /* المستطيل الطولي للصورة الشخصية داخل الهوية */
     .id-small-photo-box {
       position: absolute;
-      left: 14.4%;
-      top: 53.6%;
-      width: 17.6%;
-      height: 34.4%;
+      left: 14.5%;
+      top: 53.7%;
+      width: 17.5%;
+      height: 34.2%;
       background: #050505;
-      border: 1px solid rgba(220, 214, 205, 0.7);
+      border: 1px solid rgba(220, 214, 205, 0.72);
       border-radius: 3px;
       overflow: hidden;
       display: flex;
@@ -117,44 +104,42 @@
       pointer-events: none;
     }
 
-    /* حقول الاسم والعمر والرتبة على يمين البطاقة */
+    /* القيم المطبوعة مباشرة داخل مستطيلات البطاقة بدون أي خلفية */
     .id-card-fields-overlay {
       position: absolute;
-      right: 17.2%;
-      top: 52.8%;
-      width: 42.5%;
-      height: 36%;
+      left: 34.2%;
+      top: 53.2%;
+      width: 29.5%;
+      height: 35.4%;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       z-index: 2;
+      pointer-events: none;
     }
     .id-overlay-line {
-      background: rgba(18, 14, 13, 0.78);
-      border-radius: 3px;
-      padding: 0 clamp(4px, 0.8vw, 8px);
-      height: 29%;
+      background: transparent;
+      border: none;
+      padding: 0 clamp(4px, 0.7vw, 8px);
+      height: 29.5%;
       display: flex;
       align-items: center;
-      gap: 4px;
-      font-size: clamp(0.58rem, 1.35vw, 0.86rem);
-      color: #ffffff;
+      justify-content: flex-start;
+      font-size: clamp(0.56rem, 1.25vw, 0.82rem);
+      color: #ece6dc;
       font-weight: 700;
+      letter-spacing: 0.2px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.65);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .id-overlay-line span {
-      color: var(--gold);
-      font-weight: 800;
-      flex-shrink: 0;
-    }
 
     .id-card-bottom-bar {
       position: absolute;
-      left: 14.4%;
+      left: 14.5%;
       right: 17.2%;
-      bottom: 3.2%;
+      bottom: 2.8%;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -453,9 +438,9 @@
               </div>
 
               <div class="id-card-fields-overlay">
-                <div class="id-overlay-line"><span>الاسم:</span> ${escapeHtml(m.name || "—")}</div>
-                <div class="id-overlay-line"><span>العمر:</span> ${m.age ? `${escapeHtml(String(m.age))} سنة` : "غير محدد"}</div>
-                <div class="id-overlay-line"><span>الرتبة:</span> ${escapeHtml(rankLabel)}</div>
+                <div class="id-overlay-line">${escapeHtml(m.name || "—")}</div>
+                <div class="id-overlay-line">${m.age ? `${escapeHtml(String(m.age))} سنة` : "غير محدد"}</div>
+                <div class="id-overlay-line">${escapeHtml(rankLabel)}</div>
               </div>
 
               <div class="id-card-bottom-bar">
