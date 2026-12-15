@@ -183,8 +183,14 @@
       const p = stateData.pending?.[id];
       if (!p) return;
       await set(push(ref(db, "homu_state/members")), {
-        name: p.name, contact: p.contact, password: p.password || "",
-        bio: p.bio || "", rank: "عضو متدرب", xp: 0, isAdmin: false,
+        name: p.name,
+        contact: p.contact,
+        authUid: p.authUid || "",
+        avatar: p.avatar || "",
+        bio: p.bio || "",
+        rank: "عضو متدرب",
+        xp: 0,
+        isAdmin: false,
         joinedAt: new Date().toLocaleString("ar-IQ")
       });
       await remove(ref(db, `homu_state/pending/${id}`));
@@ -206,9 +212,20 @@
           });
         }
       }
-      await update(ref(db, `homu_state/missions/${id}`), { status: "completed" });
+      await update(ref(db, `homu_state/missions/${id}`), { status: "completed", adminNote: "" });
       await recordHomuArchiveLog("المهام", "إتمام مهمة", `${ms.title} (+${Number(ms.xp) || 0} XP)`);
-      notify("تم تأكيد المهمة.");
+      notify("تم تأكيد اكتمال المهمة ومنح XP.");
+    };
+
+    window.rejMis = async (id) => {
+      const ms = stateData.missions?.[id];
+      if (!ms) return;
+      await update(ref(db, `homu_state/missions/${id}`), {
+        status: "open",
+        adminNote: "تم رفض إكمال المهمة من الإدارة — يرجى إعادة التنفيذ بشكل صحيح."
+      });
+      await recordHomuArchiveLog("المهام", "رفض إكمال مهمة", `تم رفض إكمال المهمة: ${ms.title}`);
+      notify("تم رفض إكمال المهمة وإرجاعها.");
     };
 
     onValue(stateRef, (s) => { stateData = s.val() || {}; render(); });
