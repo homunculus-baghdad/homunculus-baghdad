@@ -2,6 +2,8 @@
   "name": "Homunculus Baghdad | Homu",
   "short_name": "Homu",
   "description": "كيان Homunculus Baghdad (Homu) — العهد والانضباط",
+  "lang": "ar",
+  "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

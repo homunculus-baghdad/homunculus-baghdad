@@ -77,14 +77,15 @@ export function normalizeHomuRank(rank) {
   const exact = HOMU_RANKS.find((r) => r === raw);
   if (exact) return exact;
   const lower = raw.toLowerCase();
+  // الترتيب مهم: الأكثر تحديداً أولاً حتى لا تبتلعها شروط أعم
+  if (lower.includes("متدرب")) return "عضو متدرب";
+  if (lower.includes("نائب قائد فرقة") || lower.includes("نائب فرقة")) return "نائب قائد فرقة";
+  if (lower.includes("نائب القائد") || lower.includes("نائب قائد")) return "نائب القائد";
   if (lower.includes("قائد عام") || lower.includes("مؤسس") || lower.includes("زعيم") || lower.includes("رئيس")) {
     return "القائد العام/المؤسس";
   }
-  if (lower.includes("نائب القائد") || lower.includes("نائب قائد")) return "نائب القائد";
-  if (lower.includes("نائب قائد فرقة") || lower.includes("نائب فرقة")) return "نائب قائد فرقة";
   if (lower.includes("قائد فرقة") || (lower.includes("فرقة") && lower.includes("قائد"))) return "قائد فرقة";
-  if (lower.includes("عضو فرقة") || lower.includes("عضو")) return "عضو فرقة";
-  if (lower.includes("متدرب")) return "عضو متدرب";
+  if (lower.includes("عضو")) return "عضو فرقة";
   return "عضو متدرب";
 }
 
@@ -304,7 +305,13 @@ export function mountDrawerAndShell({ activePage, currentMember, isAdmin, onLogo
         <button type="button" class="btn-sec" style="padding:4px 9px;" id="shellLogoutBtn">خروج</button>
       `;
       document.getElementById("shellLogoutBtn").onclick = () => {
-        if (onLogout) onLogout();
+        if (onLogout) {
+          onLogout();
+        } else {
+          // السلوك الافتراضي لكل الصفحات اللي ما تمرر onLogout
+          clearSession();
+          location.reload();
+        }
       };
     } else {
       userBar.innerHTML = `<a href="./auth.html" class="btn-sec" style="text-decoration:none; padding:5px 10px;">دخول / انضمام</a>`;

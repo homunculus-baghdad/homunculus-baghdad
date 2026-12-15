@@ -1,18 +1,29 @@
-const CACHE_NAME = "homu-pwa-v4";
+const CACHE_NAME = "homu-pwa-v5";
 const ASSETS = [
   "./",
   "./index.html",
+  "./missions.html",
+  "./members.html",
+  "./history.html",
+  "./archive.html",
+  "./rules.html",
+  "./profile.html",
+  "./auth.html",
+  "./admin.html",
+  "./homu-core.js",
+  "./homu-style.css",
   "./manifest.json",
   "./homunculus.jpg",
-  "./homu-meet-banner.jpg",
-  "./.well-known/assetlinks.json",
   "./android/launchericon-192x192.png",
   "./android/launchericon-512x512.png"
 ];
 
 self.addEventListener("install", (event) => {
+  // كل ملف يُخزَّن لوحده: فشل ملف واحد (مفقود مثلاً) ما يلغي تخزين الباقي
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(ASSETS.map((asset) => cache.add(asset)))
+    )
   );
   self.skipWaiting();
 });
@@ -69,12 +80,23 @@ self.addEventListener("notificationclick", (event) => {
   );
 });
 
+// الشبكة أولاً، وإذا فشلت (أوفلاين) نرجع للنسخة المخزنة.
+// نخزّن أيضاً سكربتات Firebase من gstatic حتى تفتح الصفحات بدون إنترنت.
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
-  if (url.origin === location.origin) {
-    event.respondWith(
-      fetch(event.request).catch(() => caches.match(event.request))
-    );
-  }
+  const cacheable = url.origin === location.origin || url.hostname === "www.gstatic.com";
+  if (!cacheable) return;
+
+  event.respondWith(
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request))
+  );
 });
