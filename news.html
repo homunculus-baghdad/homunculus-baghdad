@@ -137,25 +137,46 @@
       return member.id || member.contact || member.name || "";
     }
 
-    function getMergedMeetupEntries() {
-      const map = {};
-      for (const [k, v] of Object.entries(fallbackMeetups || {})) {
-        if (v && typeof v === "object") map[k] = v;
-      }
-      for (const [k, v] of Object.entries(stateData?.meetups || {})) {
-        if (v && typeof v === "object") map[k] = { ...(map[k] || {}), ...v };
-      }
-      return Object.entries(map).sort(([, a], [, b]) => (b.createdAt || b.ts || 0) - (a.createdAt || a.ts || 0));
+    function parseSortTs(item) {
+      if (typeof item?.ts === "number" && Number.isFinite(item.ts)) return item.ts;
+      if (typeof item?.createdAt === "number" && Number.isFinite(item.createdAt)) return item.createdAt;
+      const parsed = Date.parse(String(item?.createdAt || item?.date || ""));
+      return Number.isFinite(parsed) ? parsed : 0;
     }
 
-    window.setMeetupRsvp = async (meetId, status) => {
+    function getMergedMeetupEntries() {
+      const map = new Map();
+
+      for (const [k, v] of Object.entries(fallbackMeetups || {})) {
+        if (v && typeof v === "object") {
+          map.set(`ext_${k}`, { _rawId: k, _source: "ext", ...v });
+        }
+      }
+      for (const [k, v] of Object.entries(stateData?.meetups || {})) {
+        if (v && typeof v === "object") {
+          const existing = map.get(`ext_${k}`) || {};
+          map.set(`meetups_${k}`, { ...existing, _rawId: k, _source: "meetups", ...v });
+        }
+      }
+      for (const [k, v] of Object.entries(stateData?.meetings || {})) {
+        if (v && typeof v === "object") {
+          map.set(`meetings_${k}`, { _rawId: k, _source: "meetings", ...v });
+        }
+      }
+
+      return Array.from(map.entries()).sort(([, a], [, b]) => parseSortTs(b) - parseSortTs(a));
+    }
+
+    window.setMeetupRsvp = async (entryKey, status) => {
       const current = resolveCurrentMember(stateData.members || {});
       if (!current) return notify("سجّل دخولك أولاً لتأكيد الحضور أو التعذر.", false);
-      const allMap = {};
-      for (const [k, v] of getMergedMeetupEntries()) allMap[k] = v;
-      const mItem = allMap[meetId];
+
+      const entriesMap = new Map(getMergedMeetupEntries());
+      const mItem = entriesMap.get(entryKey);
       if (!mItem) return;
 
+      const rawId = mItem._rawId || entryKey;
+      const source = mItem._source || "meetings";
       const key = getMemberKey(current);
       const attending = { ...(mItem.attending || {}) };
       const excused = { ...(mItem.excused || {}) };
@@ -169,23 +190,32 @@
       }
 
       const updated = { ...mItem, attending, excused };
-      if (fallbackMeetups[meetId]) fallbackMeetups[meetId] = updated;
+      if (source === "ext" && fallbackMeetups[rawId]) {
+        fallbackMeetups[rawId] = updated;
+      }
       renderNewsPage();
 
       try {
-        await update(ref(db, `homu_state/meetups/${meetId}`), { attending, excused });
+        if (source === "meetings") {
+          await update(ref(db, `homu_state/meetings/${rawId}`), { attending, excused });
+        } else {
+          await update(ref(db, `homu_state/meetups/${rawId}`), { attending, excused });
+        }
       } catch (_) {}
 
-      fetch(`${DB_URL}/meetups/${encodeURIComponent(meetId)}.json`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updated)
-      }).catch(() => {});
+      if (source === "ext") {
+        fetch(`${DB_URL}/meetups/${encodeURIComponent(rawId)}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(updated)
+        }).catch(() => {});
+      }
 
+      const label = mItem.title || mItem.place || rawId;
       await recordHomuArchiveLog(
         "اللقاءات",
         status === "attend" ? "تأكيد حضور لقاء" : "تسجيل تعذر عن لقاء",
-        `${status === "attend" ? "أكد" : "سجل تعذر"} العضو (${current.name}) بخصوص اللقاء (${mItem.place || meetId}).`
+        `${status === "attend" ? "أكد" : "سجل تعذر"} العضو (${current.name}) بخصوص اللقاء (${label}).`
       );
 
       notify(status === "attend" ? "تم تسجيل حضورك للقاء." : "تم تسجيل تعذرك عن اللقاء.");
@@ -216,7 +246,7 @@
         .reverse()
         .filter(([, n]) => {
           if (!q) return true;
-          return `${n.title || ""} ${n.body || n.text || ""} ${n.date || ""}`.toLowerCase().includes(q);
+          return `${n.title || ""} ${n.body || n.text || ""} ${n.date || n.createdAt || ""}`.toLowerCase().includes(q);
         });
 
       document.getElementById("newsFeedBox").innerHTML = newsEntries.length
@@ -224,7 +254,7 @@
             const imgSrc = resolveEntryImage(n);
             return `
               <article class="law-box">
-                <strong>${escapeHtml(n.title || "خبر")}</strong> <span class="muted">• ${escapeHtml(n.date || "")}</span>
+                <strong>${escapeHtml(n.title || "خبر")}</strong> <span class="muted">• ${escapeHtml(n.date || n.createdAt || "")}</span>
                 <p style="margin:6px 0 0; line-height:1.7; white-space:pre-line;">${escapeHtml(n.body || n.text || "")}</p>
                 ${imgSrc ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(n.title || "صورة خبر")}" class="homu-media-below news-img-click" onclick="openNewsLightbox(this.src)" />` : ""}
               </article>
@@ -234,12 +264,12 @@
 
       const mEntries = getMergedMeetupEntries().filter(([, m]) => {
         if (!q) return true;
-        return `${m.place || ""} ${m.time || ""} ${m.goal || ""}`.toLowerCase().includes(q);
+        return `${m.title || ""} ${m.place || ""} ${m.time || ""} ${m.desc || ""} ${m.goal || ""}`.toLowerCase().includes(q);
       });
       const myKey = getMemberKey(current);
 
       document.getElementById("newsMeetupsBox").innerHTML = mEntries.length
-        ? mEntries.map(([meetId, m]) => {
+        ? mEntries.map(([entryKey, m]) => {
             const attList = Object.values(m.attending || {});
             const excList = Object.values(m.excused || {});
             const isAtt = Boolean(myKey && m.attending && m.attending[myKey]);
@@ -247,21 +277,25 @@
             const audienceLabel = m.inviteScope
               ? formatAudienceScopeText(m, { membersMap, prefix: "المدعوون" })
               : `الرتب: ${Array.isArray(m.ranks) ? m.ranks.join(" ، ") : (m.ranks || "الكل")}`;
+            const heading = m.title || m.place || "لقاء";
+            const placeLine = m.place && m.title ? `المكان: ${m.place}` : "";
+            const descText = m.desc || m.goal || m.details || "";
 
             return `
               <div class="meet-banner-card">
                 <img src="./homu-meet-banner.jpg" alt="لقاء عصابة هومو" class="meet-banner-bg" onerror="this.style.display='none'" />
                 <div class="meet-banner-content">
-                  <strong style="color:var(--gold); font-size:1rem;">${escapeHtml(m.place || "لقاء")}</strong>
-                  <div class="muted" style="margin-top:4px;">الوقت: ${escapeHtml(m.time || "")}</div>
+                  <strong style="color:var(--gold); font-size:1rem;">${escapeHtml(heading)}</strong>
+                  ${placeLine ? `<div class="muted" style="margin-top:4px;">${escapeHtml(placeLine)}</div>` : ""}
+                  <div class="muted" style="margin-top:3px;">الوقت: ${escapeHtml(m.time || "")}</div>
                   <div class="muted">${escapeHtml(audienceLabel)}</div>
-                  <p style="margin:8px 0 0; font-size:0.9rem; line-height:1.6;">${escapeHtml(m.goal || "")}</p>
+                  ${descText ? `<p style="margin:8px 0 0; font-size:0.9rem; line-height:1.6; white-space:pre-line;">${escapeHtml(descText)}</p>` : ""}
 
                   <div class="rsvp-row">
-                    <button type="button" class="btn-ok" onclick="setMeetupRsvp('${escapeHtml(meetId)}', 'attend')">
+                    <button type="button" class="btn-ok" onclick="setMeetupRsvp('${escapeHtml(entryKey)}', 'attend')">
                       حضور (${attList.length})${isAtt ? " ✓" : ""}
                     </button>
-                    <button type="button" class="btn-del" onclick="setMeetupRsvp('${escapeHtml(meetId)}', 'excuse')">
+                    <button type="button" class="btn-del" onclick="setMeetupRsvp('${escapeHtml(entryKey)}', 'excuse')">
                       تعذر (${excList.length})${isExc ? " ✓" : ""}
                     </button>
                   </div>
