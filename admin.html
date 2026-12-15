@@ -5,230 +5,1029 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>لوحة الإدارة | عصابة هومو</title>
   <link rel="stylesheet" href="./homu-style.css" />
+  <style>
+    .admin-section-card {
+      padding: 0;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .admin-sec-header {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--cream);
+      border: none;
+      border-bottom: 1px solid transparent;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: right;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      transition: background 0.18s ease;
+    }
+    .admin-sec-header:hover {
+      background: rgba(207, 165, 99, 0.11);
+    }
+    .admin-section-card.open .admin-sec-header {
+      border-bottom-color: var(--border);
+      background: rgba(201, 91, 75, 0.14);
+    }
+    .admin-sec-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .admin-sec-badge {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(207, 165, 99, 0.14);
+      border: 1px solid rgba(207, 165, 99, 0.4);
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .admin-sec-chevron {
+      font-size: 0.9rem;
+      color: var(--gold);
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+    .admin-section-card.open .admin-sec-chevron {
+      transform: rotate(180deg);
+    }
+    .admin-sec-body {
+      display: none;
+      padding: 16px;
+    }
+    .admin-section-card.open .admin-sec-body {
+      display: block;
+    }
+    .admin-quick-jump {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+    .admin-jump-btn {
+      background: var(--panel-2);
+      color: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .admin-jump-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .target-picker-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+    .member-check-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 6px;
+      max-height: 170px;
+      overflow-y: auto;
+      margin-top: 6px;
+      padding-top: 4px;
+    }
+    .member-check-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(207, 165, 99, 0.22);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .member-check-item input {
+      width: auto;
+      margin: 0;
+    }
+    .admin-list-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .admin-post-image {
+      display: block;
+      max-width: 100%;
+      width: auto;
+      max-height: 240px;
+      border-radius: 8px;
+      border: 1px solid rgba(207, 165, 99, 0.45);
+      margin-top: 10px;
+      object-fit: cover;
+    }
+    .admin-edit-box {
+      margin-top: 10px;
+      padding: 10px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px dashed rgba(207, 165, 99, 0.45);
+      border-radius: 8px;
+    }
+    .target-tag-pill {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 0.76rem;
+      color: var(--gold);
+      background: rgba(207, 165, 99, 0.12);
+      border: 1px solid rgba(207, 165, 99, 0.35);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+  </style>
 </head>
 <body>
   <header>
     <div class="brand-wrap">
       <button type="button" id="menuToggleBtn" class="menu-toggle-btn">☰ قائمة Homu</button>
       <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
-      <div class="brand-title"><h1>لوحة الإدارة</h1><small>عصابة هومو — Homunculus Baghdad</small></div>
+      <div class="brand-title">
+        <h1>لوحة الإدارة</h1>
+        <small>إدارة الأعضاء والهويات، اللقاءات، المهمات، القوانين، الأخبار، والتاريخ</small>
+      </div>
     </div>
     <div class="user-bar" id="userBar"></div>
   </header>
+
   <main>
     <div id="notice" class="status-banner"></div>
-    <div class="card">
-      <h3>تفعيل الإدارة</h3>
-      <div style="display:flex; gap:8px;">
-        <input type="password" id="admCode" placeholder="رمز الإدارة" style="margin:0;" />
-        <button type="button" class="btn" id="unlockBtn">تفعيل</button>
+
+    <section class="card" id="adminLockedCard" style="display:none;">
+      <h2>صلاحيات الإدارة مطلوبة</h2>
+      <p class="muted">هذه الصفحة مخصصة لقادة وإدارة عصابة هومو.</p>
+      <a href="./auth.html" class="btn">تسجيل الدخول بحساب إداري</a>
+    </section>
+
+    <div id="adminDashboardWrap" style="display:none;">
+      <div class="card" style="padding:12px 14px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+          <strong>الأقسام الإدارية (اضغط لفتح أي قسم)</strong>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn-sec" style="padding:5px 10px; font-size:0.78rem;" id="expandAllAdminBtn">فتح الكل</button>
+            <button type="button" class="btn-sec" style="padding:5px 10px; font-size:0.78rem;" id="collapseAllAdminBtn">طي الكل</button>
+          </div>
+        </div>
+        <div class="admin-quick-jump" id="adminQuickJump">
+          <button type="button" class="admin-jump-btn" data-target="sec-members">الأعضاء والهويات</button>
+          <button type="button" class="admin-jump-btn" data-target="sec-meetings">اللقاءات</button>
+          <button type="button" class="admin-jump-btn" data-target="sec-missions">المهمات</button>
+          <button type="button" class="admin-jump-btn" data-target="sec-rules">القوانين</button>
+          <button type="button" class="admin-jump-btn" data-target="sec-news">الأخبار</button>
+          <button type="button" class="admin-jump-btn" data-target="sec-history">التاريخ والأرشيف</button>
+        </div>
       </div>
-    </div>
-    <div id="admPanel" style="display:none;">
-      <div class="card">
-        <h3>نشر خبر جديد</h3>
-        <input type="text" id="nTitle" placeholder="عنوان الخبر" />
-        <textarea id="nBody" rows="2" placeholder="نص الخبر"></textarea>
-        <button type="button" class="btn" id="pubNewsBtn">نشر</button>
-      </div>
-      <div class="card">
-        <h3>إضافة لقاء مهم</h3>
-        <input type="text" id="meetPlace" placeholder="مكان الالتقاء" />
-        <input type="text" id="meetTime" placeholder="الوقت والتاريخ (مثال: الجمعة 8:00 مساءً)" />
-        <input type="text" id="meetRanks" placeholder="الرتب المدعوة (مثال: الكل أو قادة الفرق)" />
-        <textarea id="meetGoal" rows="2" placeholder="الهدف من اللقاء"></textarea>
-        <button type="button" class="btn" id="pubMeetBtn">نشر اللقاء</button>
-      </div>
-      <div class="card">
-        <h3>إضافة تدوينة إلى تاريخ عصابة هومو</h3>
-        <input type="text" id="hTitle" placeholder="عنوان الحدث" />
-        <textarea id="hBody" rows="2" placeholder="تفاصيل الحدث"></textarea>
-        <button type="button" class="btn" id="pubHistBtn">إضافة للتاريخ</button>
-      </div>
-      <div class="card">
-        <h3>إضافة مهمة</h3>
-        <input type="text" id="mTitle" placeholder="عنوان المهمة" />
-        <input type="number" id="mXp" value="150" />
-        <textarea id="mDesc" rows="2" placeholder="وصف المهمة"></textarea>
-        <button type="button" class="btn" id="pubMisBtn">نشر المهمة</button>
-      </div>
-      <div class="card">
-        <h3>طلبات الانضمام</h3>
-        <div id="pendBox"></div>
-      </div>
-      <div class="card">
-        <h3>تأكيد المهام</h3>
-        <div id="revBox"></div>
-      </div>
+
+      <!-- 1. الأعضاء والهويات -->
+      <section class="card admin-section-card open" id="sec-members">
+        <button type="button" class="admin-sec-header" data-toggle="sec-members">
+          <span class="admin-sec-title-wrap">
+            <span>1. إدارة الأعضاء والهويات</span>
+            <span class="admin-sec-badge" id="countMembersBadge">0 عضو</span>
+          </span>
+          <span class="admin-sec-chevron">▼</span>
+        </button>
+        <div class="admin-sec-body">
+          <div id="adminMembersList"></div>
+        </div>
+      </section>
+
+      <!-- 2. اللقاءات -->
+      <section class="card admin-section-card" id="sec-meetings">
+        <button type="button" class="admin-sec-header" data-toggle="sec-meetings">
+          <span class="admin-sec-title-wrap">
+            <span>2. إدارة اللقاءات وقائمة المدعوين</span>
+            <span class="admin-sec-badge" id="countMeetingsBadge">0 لقاء</span>
+          </span>
+          <span class="admin-sec-chevron">▼</span>
+        </button>
+        <div class="admin-sec-body">
+          <form id="adminMeetingForm">
+            <div class="grid-2">
+              <div>
+                <label>عنوان اللقاء</label>
+                <input type="text" id="meetTitle" placeholder="مثال: اجتماع قادة الفرق والخطط" required />
+              </div>
+              <div>
+                <label>الموعد / الوقت</label>
+                <input type="text" id="meetTime" placeholder="مثال: الجمعة 9:00 مساءً" required />
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <label>المكان / الساحة</label>
+                <input type="text" id="meetPlace" placeholder="مثال: ساحة هومو المركزية" required />
+              </div>
+              <div>
+                <label>المدعوون إلى اللقاء</label>
+                <select id="meetInviteScope">
+                  <option value="all">الكل (جميع الأعضاء)</option>
+                  <option value="squad">فرقة معينة</option>
+                  <option value="rank">رتبة معينة</option>
+                  <option value="members">أشخاص معينون</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="target-picker-box" id="meetSquadBox" style="display:none;">
+              <label>اختر الفرقة المدعوة</label>
+              <select id="meetInviteSquad">
+                <option value="squad_1">الفرقة الأولى</option>
+                <option value="squad_2">الفرقة الثانية</option>
+                <option value="squad_3">الفرقة الثالثة</option>
+                <option value="squad_4">الفرقة الرابعة</option>
+              </select>
+            </div>
+
+            <div class="target-picker-box" id="meetRankBox" style="display:none;">
+              <label>اختر الرتبة المدعوة</label>
+              <select id="meetInviteRank">
+                <option value="القائد العام">القائد العام</option>
+                <option value="نائب القائد">نائب القائد</option>
+                <option value="قائد فرقة">قائد فرقة</option>
+                <option value="مقاتل">مقاتل</option>
+                <option value="متدرب">متدرب</option>
+              </select>
+            </div>
+
+            <div class="target-picker-box" id="meetMembersBox" style="display:none;">
+              <label>اختر الأشخاص المدعوين</label>
+              <div class="member-check-grid" id="meetMembersChecklist"></div>
+            </div>
+
+            <label style="margin-top:10px;">تفاصيل اللقاء</label>
+            <textarea id="meetDesc" rows="2" placeholder="أهداف اللقاء والتعليمات..."></textarea>
+
+            <div style="margin-top:10px;">
+              <button type="submit" class="btn">نشر اللقاء وقائمة المدعوين</button>
+            </div>
+          </form>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+          <div id="adminMeetingsList"></div>
+        </div>
+      </section>
+
+      <!-- 3. المهمات -->
+      <section class="card admin-section-card" id="sec-missions">
+        <button type="button" class="admin-sec-header" data-toggle="sec-missions">
+          <span class="admin-sec-title-wrap">
+            <span>3. إدارة المهمات والموكلين بها</span>
+            <span class="admin-sec-badge" id="countMissionsBadge">0 مهمة</span>
+          </span>
+          <span class="admin-sec-chevron">▼</span>
+        </button>
+        <div class="admin-sec-body">
+          <form id="adminMissionForm">
+            <div class="grid-2">
+              <div>
+                <label>عنوان المهمة</label>
+                <input type="text" id="missionTitle" placeholder="مثال: إثبات الحضور الأسبوعي" required />
+              </div>
+              <div>
+                <label>نقاط XP للمهمة</label>
+                <input type="number" id="missionXp" min="5" max="5000" value="50" required />
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <label>الموكلون بالمهمة</label>
+                <select id="missionAssignScope">
+                  <option value="all">الكل (جميع الأعضاء)</option>
+                  <option value="squad">فرقة معينة</option>
+                  <option value="rank">رتبة معينة</option>
+                  <option value="members">أشخاص معينون</option>
+                </select>
+              </div>
+              <div>
+                <label>وصف المهمة</label>
+                <input type="text" id="missionDesc" placeholder="تفاصيل إنجاز المهمة..." />
+              </div>
+            </div>
+
+            <div class="target-picker-box" id="missionSquadBox" style="display:none;">
+              <label>اختر الفرقة الموكلة بالمهمة</label>
+              <select id="missionAssignSquad">
+                <option value="squad_1">الفرقة الأولى</option>
+                <option value="squad_2">الفرقة الثانية</option>
+                <option value="squad_3">الفرقة الثالثة</option>
+                <option value="squad_4">الفرقة الرابعة</option>
+              </select>
+            </div>
+
+            <div class="target-picker-box" id="missionRankBox" style="display:none;">
+              <label>اختر الرتبة الموكلة بالمهمة</label>
+              <select id="missionAssignRank">
+                <option value="القائد العام">القائد العام</option>
+                <option value="نائب القائد">نائب القائد</option>
+                <option value="قائد فرقة">قائد فرقة</option>
+                <option value="مقاتل">مقاتل</option>
+                <option value="متدرب">متدرب</option>
+              </select>
+            </div>
+
+            <div class="target-picker-box" id="missionMembersBox" style="display:none;">
+              <label>اختر الأشخاص الموكلين بالمهمة</label>
+              <div class="member-check-grid" id="missionMembersChecklist"></div>
+            </div>
+
+            <div style="margin-top:10px;">
+              <button type="submit" class="btn">إضافة المهمة</button>
+            </div>
+          </form>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+          <div id="adminMissionsList"></div>
+        </div>
+      </section>
+
+      <!-- 4. القوانين -->
+      <section class="card admin-section-card" id="sec-rules">
+        <button type="button" class="admin-sec-header" data-toggle="sec-rules">
+          <span class="admin-sec-title-wrap">
+            <span>4. إدارة القوانين (إضافة، تعديل، حذف)</span>
+            <span class="admin-sec-badge" id="countRulesBadge">0 قانون</span>
+          </span>
+          <span class="admin-sec-chevron">▼</span>
+        </button>
+        <div class="admin-sec-body">
+          <form id="adminRuleForm">
+            <div class="grid-2">
+              <div>
+                <label>عنوان القانون</label>
+                <input type="text" id="ruleTitle" placeholder="مثال: الالتزام بالحضور والانضباط" required />
+              </div>
+              <div>
+                <label>نص القانون</label>
+                <input type="text" id="ruleText" placeholder="اكتب نص القانون بوضوح..." required />
+              </div>
+            </div>
+            <div style="margin-top:10px;">
+              <button type="submit" class="btn">نشر القانون الجديد</button>
+            </div>
+          </form>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+          <div id="adminRulesList"></div>
+        </div>
+      </section>
+
+      <!-- 5. الأخبار -->
+      <section class="card admin-section-card" id="sec-news">
+        <button type="button" class="admin-sec-header" data-toggle="sec-news">
+          <span class="admin-sec-title-wrap">
+            <span>5. إدارة الأخبار (نص + صورة تحت الكلام)</span>
+            <span class="admin-sec-badge" id="countNewsBadge">0 خبر</span>
+          </span>
+          <span class="admin-sec-chevron">▼</span>
+        </button>
+        <div class="admin-sec-body">
+          <form id="adminNewsForm">
+            <label>عنوان / نص الخبر</label>
+            <input type="text" id="newsTitle" placeholder="عنوان الخبر" required />
+            <label style="margin-top:8px;">تفاصيل الكلام</label>
+            <textarea id="newsBody" rows="3" placeholder="اكتب نص الخبر هنا..." required></textarea>
+
+            <div class="grid-2" style="margin-top:8px;">
+              <div>
+                <label>إرفاق صورة تحت الكلام (ملف من الجهاز)</label>
+                <input type="file" id="newsImageFile" accept="image/*" />
+              </div>
+              <div>
+                <label>أو رابط صورة (اختياري)</label>
+                <input type="text" id="newsImageUrl" placeholder="https://... أو ./image.jpg" />
+              </div>
+            </div>
+
+            <div id="newsImagePreviewWrap" style="display:none; margin-top:8px;">
+              <small class="muted">معاينة الصورة التي ستظهر تحت الكلام:</small>
+              <img id="newsImagePreview" class="admin-post-image" alt="معاينة الخبر" />
+              <button type="button" class="btn-sec" style="padding:4px 9px; font-size:0.76rem; margin-top:6px;" id="clearNewsImageBtn">إزالة الصورة</button>
+            </div>
+
+            <div style="margin-top:10px;">
+              <button type="submit" class="btn">نشر الخبر</button>
+            </div>
+          </form>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+          <div id="adminNewsList"></div>
+        </div>
+      </section>
+
+      <!-- 6. التاريخ والأرشيف -->
+      <section class="card admin-section-card" id="sec-history">
+        <button type="button" class="admin-sec-header" data-toggle="sec-history">
+          <span class="admin-sec-title-wrap">
+            <span>6. سجل التاريخ والأرشيف (نص + صورة تحت الكلام)</span>
+            <span class="admin-sec-badge" id="countArchiveBadge">0 سجل</span>
+          </span>
+          <span class="admin-sec-chevron">▼</span>
+        </button>
+        <div class="admin-sec-body">
+          <form id="adminHistoryForm">
+            <div class="grid-2">
+              <div>
+                <label>تصنيف السجل التاريخي</label>
+                <input type="text" id="histCategory" placeholder="مثال: أحداث العصابة، بطولات، تأسيس" required />
+              </div>
+              <div>
+                <label>عنوان الحدث التاريخي</label>
+                <input type="text" id="histAction" placeholder="مثال: توثيق ذكرى تأسيس الفرقة الأولى" required />
+              </div>
+            </div>
+
+            <label style="margin-top:8px;">نص السجل التاريخي</label>
+            <textarea id="histDetails" rows="2" placeholder="اكتب تفاصيل الحدث التاريخي..." required></textarea>
+
+            <div class="grid-2" style="margin-top:8px;">
+              <div>
+                <label>صورة تحت النص التاريخي (ملف من الجهاز)</label>
+                <input type="file" id="histImageFile" accept="image/*" />
+              </div>
+              <div>
+                <label>أو رابط صورة (اختياري)</label>
+                <input type="text" id="histImageUrl" placeholder="https://... أو ./image.jpg" />
+              </div>
+            </div>
+
+            <div id="histImagePreviewWrap" style="display:none; margin-top:8px;">
+              <small class="muted">معاينة الصورة التي ستظهر تحت النص:</small>
+              <img id="histImagePreview" class="admin-post-image" alt="معاينة السجل التاريخي" />
+              <button type="button" class="btn-sec" style="padding:4px 9px; font-size:0.76rem; margin-top:6px;" id="clearHistImageBtn">إزالة الصورة</button>
+            </div>
+
+            <div style="margin-top:10px;">
+              <button type="submit" class="btn">حفظ في سجل التاريخ</button>
+            </div>
+          </form>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+          <div id="adminArchiveList"></div>
+        </div>
+      </section>
     </div>
   </main>
+
   <script type="module">
     import {
-      db, stateRef, ref, push, set, update, remove, onValue, DB_URL,
-      ADMIN_PASS, ADMIN_LOCAL_KEY, MAX_LEVEL, xpRequiredForLevel,
-      isRankExemptFromLevels, escapeHtml, resolveCurrentMember,
+      db, stateRef, ref, set, update, remove, push, onValue,
+      escapeHtml, normalizeHomuRank, formatSquadLabel,
+      calcLevelFromXp, isRankExemptFromLevels, resolveCurrentMember,
       resolveAdminAccess, mountDrawerAndShell, recordHomuArchiveLog, clearSession
     } from "./homu-core.js";
 
     let stateData = {};
+    let stagedNewsImage = "";
+    let stagedHistImage = "";
+
     function notify(msg, ok = true) {
       const el = document.getElementById("notice");
       el.textContent = msg;
       el.className = "status-banner show " + (ok ? "status-ok" : "status-err");
-      setTimeout(() => { el.className = "status-banner"; }, 3000);
+      setTimeout(() => { el.className = "status-banner"; }, 4000);
     }
 
-    function render() {
-      const c = resolveCurrentMember(stateData.members || {});
-      const isAdmin = resolveAdminAccess(c);
+    function readImageAsCompressedDataUrl(file, maxW = 900, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        if (!file) return resolve("");
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("تعذر قراءة الصورة."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("الصورة غير صالحة."));
+          img.onload = () => {
+            let w = img.width || maxW;
+            let h = img.height || maxW;
+            if (w > maxW) {
+              h = Math.round((h * maxW) / w);
+              w = maxW;
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function toggleSectionCard(sectionId, forceOpen = null) {
+      const card = document.getElementById(sectionId);
+      if (!card) return;
+      const shouldOpen = forceOpen === null ? !card.classList.contains("open") : Boolean(forceOpen);
+      card.classList.toggle("open", shouldOpen);
+      return shouldOpen;
+    }
+
+    document.querySelectorAll(".admin-sec-header[data-toggle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        toggleSectionCard(btn.dataset.toggle);
+      });
+    });
+
+    document.querySelectorAll("#adminQuickJump .admin-jump-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetId = btn.dataset.target;
+        toggleSectionCard(targetId, true);
+        const el = document.getElementById(targetId);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+
+    document.getElementById("expandAllAdminBtn").addEventListener("click", () => {
+      document.querySelectorAll(".admin-section-card").forEach((c) => c.classList.add("open"));
+    });
+    document.getElementById("collapseAllAdminBtn").addEventListener("click", () => {
+      document.querySelectorAll(".admin-section-card").forEach((c) => c.classList.remove("open"));
+    });
+
+    function bindTargetScopeControls(scopeSelectId, squadBoxId, rankBoxId, membersBoxId) {
+      const sel = document.getElementById(scopeSelectId);
+      const sync = () => {
+        const v = sel.value;
+        document.getElementById(squadBoxId).style.display = v === "squad" ? "block" : "none";
+        document.getElementById(rankBoxId).style.display = v === "rank" ? "block" : "none";
+        document.getElementById(membersBoxId).style.display = v === "members" ? "block" : "none";
+      };
+      sel.addEventListener("change", sync);
+      sync();
+    }
+    bindTargetScopeControls("meetInviteScope", "meetSquadBox", "meetRankBox", "meetMembersBox");
+    bindTargetScopeControls("missionAssignScope", "missionSquadBox", "missionRankBox", "missionMembersBox");
+
+    function renderMemberChecklists(membersMap) {
+      const entries = Object.entries(membersMap || {});
+      const buildHtml = (prefix) => {
+        if (!entries.length) return `<span class="muted">لا يوجد أعضاء مسجلون بعد.</span>`;
+        return entries.map(([id, m]) => `
+          <label class="member-check-item">
+            <input type="checkbox" class="${prefix}-member-cb" value="${escapeHtml(id)}" />
+            <span>${escapeHtml(m.name || id)}</span>
+          </label>
+        `).join("");
+      };
+
+      const meetBox = document.getElementById("meetMembersChecklist");
+      const prevMeet = new Set(Array.from(document.querySelectorAll(".meet-member-cb:checked")).map((i) => i.value));
+      meetBox.innerHTML = buildHtml("meet");
+      document.querySelectorAll(".meet-member-cb").forEach((cb) => { if (prevMeet.has(cb.value)) cb.checked = true; });
+
+      const missBox = document.getElementById("missionMembersChecklist");
+      const prevMiss = new Set(Array.from(document.querySelectorAll(".mission-member-cb:checked")).map((i) => i.value));
+      missBox.innerHTML = buildHtml("mission");
+      document.querySelectorAll(".mission-member-cb").forEach((cb) => { if (prevMiss.has(cb.value)) cb.checked = true; });
+    }
+
+    function describeTargetAudience(obj, scopeKey, squadKey, rankKey, idsKey, membersMap, prefixLabel) {
+      const scope = obj?.[scopeKey] || "all";
+      if (scope === "squad") {
+        return `${prefixLabel}: فرقة (${formatSquadLabel(obj?.[squadKey] || "") || "غير محددة"})`;
+      }
+      if (scope === "rank") {
+        return `${prefixLabel}: رتبة (${normalizeHomuRank(obj?.[rankKey] || "")})`;
+      }
+      if (scope === "members") {
+        const ids = Array.isArray(obj?.[idsKey]) ? obj[idsKey] : [];
+        const names = ids.map((id) => membersMap?.[id]?.name || id).filter(Boolean);
+        return `${prefixLabel}: أشخاص محددون (${names.length ? names.join("، ") : "لا يوجد"})`;
+      }
+      return `${prefixLabel}: الكل (جميع الأعضاء)`;
+    }
+
+    function renderAllAdmin() {
+      const membersMap = stateData.members || {};
+      const current = resolveCurrentMember(membersMap);
+      const isAdmin = resolveAdminAccess(current);
+
       mountDrawerAndShell({
         activePage: "admin",
-        currentMember: c,
+        currentMember: current,
         isAdmin,
         onLogout: () => {
           clearSession();
-          render();
+          renderAllAdmin();
         }
       });
-      document.getElementById("admPanel").style.display = isAdmin ? "block" : "none";
-      if (!isAdmin) return;
 
-      const pend = Object.entries(stateData.pending || {});
-      document.getElementById("pendBox").innerHTML = pend.length ? pend.map(([id, p]) => `
-        <div class="law-box">
-          <strong>${escapeHtml(p.name)}</strong> — <span class="muted">${escapeHtml(p.contact || "")}</span>
-          <div style="margin-top:8px; display:flex; gap:8px;">
-            <button class="btn-ok" onclick="appMem('${id}')">قبول</button>
-            <button class="btn-del" onclick="delPend('${id}')">رفض</button>
-          </div>
-        </div>
-      `).join("") : `<p class="muted">لا توجد طلبات معلقة.</p>`;
+      if (!isAdmin) {
+        document.getElementById("adminLockedCard").style.display = "block";
+        document.getElementById("adminDashboardWrap").style.display = "none";
+        return;
+      }
 
-      const revs = Object.entries(stateData.missions || {}).filter(([, m]) => m.status === "pending_review");
-      document.getElementById("revBox").innerHTML = revs.length ? revs.map(([id, m]) => `
-        <div class="law-box">
-          <strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.claimedByName || "")}) — +${Number(m.xp) || 0} XP
-          <div class="muted">التقرير: ${escapeHtml(m.proof || "")}</div>
-          <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn-ok" onclick="confMis('${id}')">تأكيد اكتمال المهمة ومنح XP</button>
-            <button class="btn-del" onclick="rejMis('${id}')">رفض الإكمال</button>
-          </div>
-        </div>
-      `).join("") : `<p class="muted">لا توجد مهام بانتظار التأكيد.</p>`;
+      document.getElementById("adminLockedCard").style.display = "none";
+      document.getElementById("adminDashboardWrap").style.display = "block";
+      renderMemberChecklists(membersMap);
+
+      const memberEntries = Object.entries(membersMap);
+      const meetingsEntries = Object.entries(stateData.meetings || {});
+      const missionsEntries = Object.entries(stateData.missions || {});
+      const rulesEntries = Object.entries(stateData.rules || {});
+      const newsEntries = Object.entries(stateData.news || {});
+      const archiveEntries = Object.entries(stateData.archive || {});
+
+      document.getElementById("countMembersBadge").textContent = `${memberEntries.length} عضو`;
+      document.getElementById("countMeetingsBadge").textContent = `${meetingsEntries.length} لقاء`;
+      document.getElementById("countMissionsBadge").textContent = `${missionsEntries.length} مهمة`;
+      document.getElementById("countRulesBadge").textContent = `${rulesEntries.length} قانون`;
+      document.getElementById("countNewsBadge").textContent = `${newsEntries.length} خبر`;
+      document.getElementById("countArchiveBadge").textContent = `${archiveEntries.length} سجل`;
+
+      // 1. الأعضاء والهويات
+      document.getElementById("adminMembersList").innerHTML = memberEntries.length
+        ? memberEntries.map(([id, m]) => {
+            const rankVal = normalizeHomuRank(m.rank);
+            const sqVal = m.squad || "";
+            const lvlText = isRankExemptFromLevels(m.rank) ? "معفى" : `لفل ${calcLevelFromXp(m.xp || 0).level}`;
+            const idStatus = m.idVerified && m.idPhoto ? "هوية موثّقة ✓" : (m.idPending && m.idPhoto ? "بانتظار الختم ⏳" : "غير موثّق ?");
+            return `
+              <div class="admin-list-item">
+                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+                  <div>
+                    <strong>${escapeHtml(m.name || id)}</strong>
+                    <span class="muted"> • ${escapeHtml(rankVal)} • ${escapeHtml(formatSquadLabel(sqVal) || "بدون فرقة")} • ${escapeHtml(lvlText)}</span>
+                    <div class="target-tag-pill">${escapeHtml(idStatus)}</div>
+                  </div>
+                  <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                    <select onchange="updateMemberRank('${escapeHtml(id)}', this.value)" style="width:auto; padding:5px 8px; font-size:0.8rem;">
+                      ${["القائد العام", "نائب القائد", "قائد فرقة", "مقاتل", "متدرب"].map((r) =>
+                        `<option value="${r}" ${rankVal === r ? "selected" : ""}>${r}</option>`
+                      ).join("")}
+                    </select>
+                    <select onchange="updateMemberSquad('${escapeHtml(id)}', this.value)" style="width:auto; padding:5px 8px; font-size:0.8rem;">
+                      <option value="" ${!sqVal ? "selected" : ""}>بدون فرقة</option>
+                      <option value="squad_1" ${sqVal === "squad_1" ? "selected" : ""}>الفرقة الأولى</option>
+                      <option value="squad_2" ${sqVal === "squad_2" ? "selected" : ""}>الفرقة الثانية</option>
+                      <option value="squad_3" ${sqVal === "squad_3" ? "selected" : ""}>الفرقة الثالثة</option>
+                      <option value="squad_4" ${sqVal === "squad_4" ? "selected" : ""}>الفرقة الرابعة</option>
+                    </select>
+                    ${m.idPhoto && !m.idVerified ? `<button type="button" class="btn-ok" style="padding:5px 10px; font-size:0.78rem;" onclick="stampMemberIdFromAdmin('${escapeHtml(id)}')">ختم الهوية</button>` : ""}
+                    <button type="button" class="btn-del" style="padding:5px 10px; font-size:0.78rem;" onclick="deleteMemberRecord('${escapeHtml(id)}')">حذف</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `<p class="muted">لا يوجد أعضاء مسجلون.</p>`;
+
+      // 2. اللقاءات مع قائمة المدعوين
+      document.getElementById("adminMeetingsList").innerHTML = meetingsEntries.length
+        ? meetingsEntries.reverse().map(([id, mt]) => {
+            const aud = describeTargetAudience(mt, "inviteScope", "inviteSquad", "inviteRank", "invitedMemberIds", membersMap, "المدعوون");
+            return `
+              <div class="admin-list-item">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                  <div>
+                    <strong>${escapeHtml(mt.title || "")}</strong>
+                    <div class="muted" style="font-size:0.82rem;">الموعد: ${escapeHtml(mt.time || "")} • المكان: ${escapeHtml(mt.place || "")}</div>
+                    ${mt.desc ? `<p style="margin:6px 0 0; font-size:0.88rem;">${escapeHtml(mt.desc)}</p>` : ""}
+                    <span class="target-tag-pill">${escapeHtml(aud)}</span>
+                  </div>
+                  <button type="button" class="btn-del" style="padding:5px 10px; font-size:0.78rem;" onclick="deleteMeeting('${escapeHtml(id)}')">حذف</button>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `<p class="muted">لا توجد لقاءات منشورة.</p>`;
+
+      // 3. المهمات مع قائمة الموكلين
+      document.getElementById("adminMissionsList").innerHTML = missionsEntries.length
+        ? missionsEntries.reverse().map(([id, ms]) => {
+            const aud = describeTargetAudience(ms, "assignScope", "assignSquad", "assignRank", "assignedMemberIds", membersMap, "الموكلون");
+            return `
+              <div class="admin-list-item">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                  <div>
+                    <strong>${escapeHtml(ms.title || "")}</strong> <span class="badge">+${Number(ms.xp || 0)} XP</span>
+                    ${ms.desc ? `<div class="muted" style="font-size:0.84rem; margin-top:4px;">${escapeHtml(ms.desc)}</div>` : ""}
+                    <span class="target-tag-pill">${escapeHtml(aud)}</span>
+                  </div>
+                  <button type="button" class="btn-del" style="padding:5px 10px; font-size:0.78rem;" onclick="deleteMission('${escapeHtml(id)}')">حذف</button>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `<p class="muted">لا توجد مهمات مضافة.</p>`;
+
+      // 4. القوانين (تعديل وحذف)
+      document.getElementById("adminRulesList").innerHTML = rulesEntries.length
+        ? rulesEntries.map(([id, r]) => `
+            <div class="admin-list-item" id="rule-item-${escapeHtml(id)}">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div>
+                  <strong>${escapeHtml(r.title || "")}</strong>
+                  <p style="margin:5px 0 0; font-size:0.88rem;" class="muted">${escapeHtml(r.text || "")}</p>
+                </div>
+                <div style="display:flex; gap:6px; flex-shrink:0;">
+                  <button type="button" class="btn-sec" style="padding:5px 10px; font-size:0.78rem;" onclick="openEditRuleBox('${escapeHtml(id)}')">تعديل</button>
+                  <button type="button" class="btn-del" style="padding:5px 10px; font-size:0.78rem;" onclick="deleteRuleItem('${escapeHtml(id)}')">حذف</button>
+                </div>
+              </div>
+              <div class="admin-edit-box" id="edit-rule-box-${escapeHtml(id)}" style="display:none;">
+                <label>تعديل عنوان القانون</label>
+                <input type="text" id="edit-rule-title-${escapeHtml(id)}" value="${escapeHtml(r.title || "")}" />
+                <label style="margin-top:6px;">تعديل نص القانون</label>
+                <input type="text" id="edit-rule-text-${escapeHtml(id)}" value="${escapeHtml(r.text || "")}" />
+                <div style="display:flex; gap:6px; margin-top:8px;">
+                  <button type="button" class="btn-ok" style="padding:5px 11px; font-size:0.78rem;" onclick="saveEditedRule('${escapeHtml(id)}')">حفظ التعديل</button>
+                  <button type="button" class="btn-sec" style="padding:5px 11px; font-size:0.78rem;" onclick="closeEditRuleBox('${escapeHtml(id)}')">إلغاء</button>
+                </div>
+              </div>
+            </div>
+          `).join("")
+        : `<p class="muted">لا توجد قوانين منشورة بعد.</p>`;
+
+      // 5. الأخبار (نص + صورة تحت الكلام)
+      document.getElementById("adminNewsList").innerHTML = newsEntries.length
+        ? newsEntries.reverse().map(([id, n]) => `
+            <div class="admin-list-item">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div style="flex:1;">
+                  <strong>${escapeHtml(n.title || "")}</strong>
+                  <p style="margin:6px 0 0; font-size:0.88rem; white-space:pre-line;">${escapeHtml(n.body || "")}</p>
+                  ${n.image ? `<img src="${escapeHtml(n.image)}" class="admin-post-image" alt="${escapeHtml(n.title || "صورة الخبر")}" />` : ""}
+                </div>
+                <button type="button" class="btn-del" style="padding:5px 10px; font-size:0.78rem;" onclick="deleteNewsItem('${escapeHtml(id)}')">حذف</button>
+              </div>
+            </div>
+          `).join("")
+        : `<p class="muted">لا توجد أخبار منشورة.</p>`;
+
+      // 6. التاريخ والأرشيف (نص + صورة تحت الكلام)
+      document.getElementById("adminArchiveList").innerHTML = archiveEntries.length
+        ? archiveEntries.reverse().map(([id, a]) => `
+            <div class="admin-list-item">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div style="flex:1;">
+                  <span class="badge">${escapeHtml(a.category || "أرشيف")}</span>
+                  <strong style="margin-right:6px;">${escapeHtml(a.action || "")}</strong>
+                  <p style="margin:6px 0 0; font-size:0.88rem; white-space:pre-line;">${escapeHtml(a.details || "")}</p>
+                  ${a.image ? `<img src="${escapeHtml(a.image)}" class="admin-post-image" alt="${escapeHtml(a.action || "صورة السجل")}" />` : ""}
+                  <small class="muted" style="display:block; margin-top:4px;">${escapeHtml(a.createdAt || "")}</small>
+                </div>
+                <button type="button" class="btn-del" style="padding:5px 10px; font-size:0.78rem;" onclick="deleteArchiveItem('${escapeHtml(id)}')">حذف</button>
+              </div>
+            </div>
+          `).join("")
+        : `<p class="muted">لا توجد سجلات في التاريخ والأرشيف.</p>`;
     }
 
-    document.getElementById("unlockBtn").onclick = async () => {
-      if (document.getElementById("admCode").value.trim() !== ADMIN_PASS) return notify("رمز الإدارة غير صحيح.", false);
-      localStorage.setItem(ADMIN_LOCAL_KEY, "1");
-      document.getElementById("admCode").value = "";
-      const c = resolveCurrentMember(stateData.members || {});
-      if (c) await update(ref(db, `homu_state/members/${c.id}`), { isAdmin: true });
-      notify("تم تفعيل الإدارة.");
-      render();
+    // أحداث الأعضاء والهويات
+    window.updateMemberRank = async (id, rank) => {
+      await update(ref(db, `homu_state/members/${id}`), { rank });
+      await recordHomuArchiveLog("الأعضاء", "تعديل رتبة", `تم تغيير رتبة العضو (${stateData.members?.[id]?.name || id}) إلى ${rank}.`);
+      notify("تم تحديث الرتبة.");
     };
-
-    document.getElementById("pubNewsBtn").onclick = async () => {
-      const title = document.getElementById("nTitle").value.trim();
-      const body = document.getElementById("nBody").value.trim();
-      if (!title || !body) return;
-      await set(push(ref(db, "homu_state/news")), { title, body, date: new Date().toLocaleString("ar-IQ") });
-      document.getElementById("nTitle").value = "";
-      document.getElementById("nBody").value = "";
-      notify("تم نشر الخبر.");
+    window.updateMemberSquad = async (id, squad) => {
+      await update(ref(db, `homu_state/members/${id}`), { squad });
+      await recordHomuArchiveLog("الأعضاء", "تعديل فرقة", `تم تحديث فرقة العضو (${stateData.members?.[id]?.name || id}).`);
+      notify("تم تحديث الفرقة.");
     };
-
-    document.getElementById("pubMeetBtn").onclick = async () => {
-      const place = document.getElementById("meetPlace").value.trim();
-      const time = document.getElementById("meetTime").value.trim();
-      const ranks = (document.getElementById("meetRanks").value.trim() || "الكل").split(/[،,]/).map((s) => s.trim()).filter(Boolean);
-      const goal = document.getElementById("meetGoal").value.trim();
-      if (!place || !time || !goal) return;
-      const id = "meet_" + Date.now();
-      await fetch(`${DB_URL}/meetups/${encodeURIComponent(id)}.json`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, place, time, ranks, goal, createdAt: Date.now() })
+    window.stampMemberIdFromAdmin = async (id) => {
+      await update(ref(db, `homu_state/members/${id}`), {
+        idVerified: true,
+        idPending: false,
+        idVerifiedAt: new Date().toLocaleString("ar-IQ")
       });
-      document.getElementById("meetPlace").value = "";
-      document.getElementById("meetTime").value = "";
-      document.getElementById("meetRanks").value = "";
-      document.getElementById("meetGoal").value = "";
-      notify("تم نشر موعد اللقاء.");
+      await recordHomuArchiveLog("الهويات", "ختم هوية", `تم ختم هوية (${stateData.members?.[id]?.name || id}).`);
+      notify("تم ختم الهوية.");
+    };
+    window.deleteMemberRecord = async (id) => {
+      await remove(ref(db, `homu_state/members/${id}`));
+      notify("تم حذف العضو.");
     };
 
-    document.getElementById("pubHistBtn").onclick = async () => {
-      const title = document.getElementById("hTitle").value.trim();
-      const body = document.getElementById("hBody").value.trim();
-      if (!title || !body) return;
-      await set(push(ref(db, "homu_state/history")), { title, body, date: new Date().toLocaleString("ar-IQ") });
-      document.getElementById("hTitle").value = "";
-      document.getElementById("hBody").value = "";
-      notify("تمت الإضافة إلى تاريخ عصابة هومو.");
+    // أحداث اللقاءات
+    document.getElementById("adminMeetingForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const scope = document.getElementById("meetInviteScope").value;
+      const invitedIds = scope === "members"
+        ? Array.from(document.querySelectorAll(".meet-member-cb:checked")).map((c) => c.value)
+        : [];
+      const payload = {
+        title: document.getElementById("meetTitle").value.trim(),
+        time: document.getElementById("meetTime").value.trim(),
+        place: document.getElementById("meetPlace").value.trim(),
+        desc: document.getElementById("meetDesc").value.trim(),
+        inviteScope: scope,
+        inviteSquad: scope === "squad" ? document.getElementById("meetInviteSquad").value : "",
+        inviteRank: scope === "rank" ? document.getElementById("meetInviteRank").value : "",
+        invitedMemberIds: invitedIds,
+        createdAt: new Date().toLocaleString("ar-IQ")
+      };
+      await push(ref(db, "homu_state/meetings"), payload);
+      await recordHomuArchiveLog("اللقاءات", "نشر لقاء", `تم نشر اللقاء (${payload.title}) مع تحديد قائمة المدعوين.`);
+      e.target.reset();
+      bindTargetScopeControls("meetInviteScope", "meetSquadBox", "meetRankBox", "meetMembersBox");
+      notify("تم نشر اللقاء وقائمة المدعوين.");
+    });
+    window.deleteMeeting = async (id) => {
+      await remove(ref(db, `homu_state/meetings/${id}`));
+      notify("تم حذف اللقاء.");
     };
 
-    document.getElementById("pubMisBtn").onclick = async () => {
-      const title = document.getElementById("mTitle").value.trim();
-      const xp = Number(document.getElementById("mXp").value) || 100;
-      const desc = document.getElementById("mDesc").value.trim();
-      if (!title || !desc) return;
-      await set(push(ref(db, "homu_state/missions")), {
-        title, xp, desc, audienceMode: "all", status: "open", createdAt: new Date().toLocaleString("ar-IQ")
+    // أحداث المهمات
+    document.getElementById("adminMissionForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const scope = document.getElementById("missionAssignScope").value;
+      const assignedIds = scope === "members"
+        ? Array.from(document.querySelectorAll(".mission-member-cb:checked")).map((c) => c.value)
+        : [];
+      const payload = {
+        title: document.getElementById("missionTitle").value.trim(),
+        xp: Number(document.getElementById("missionXp").value) || 50,
+        desc: document.getElementById("missionDesc").value.trim(),
+        assignScope: scope,
+        assignSquad: scope === "squad" ? document.getElementById("missionAssignSquad").value : "",
+        assignRank: scope === "rank" ? document.getElementById("missionAssignRank").value : "",
+        assignedMemberIds: assignedIds,
+        createdAt: new Date().toLocaleString("ar-IQ")
+      };
+      await push(ref(db, "homu_state/missions"), payload);
+      await recordHomuArchiveLog("المهمات", "إضافة مهمة", `تمت إضافة المهمة (${payload.title}) وتحديد الموكلين بها.`);
+      e.target.reset();
+      document.getElementById("missionXp").value = "50";
+      bindTargetScopeControls("missionAssignScope", "missionSquadBox", "missionRankBox", "missionMembersBox");
+      notify("تمت إضافة المهمة.");
+    });
+    window.deleteMission = async (id) => {
+      await remove(ref(db, `homu_state/missions/${id}`));
+      notify("تم حذف المهمة.");
+    };
+
+    // أحداث القوانين (إضافة، تعديل، حذف)
+    document.getElementById("adminRuleForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("ruleTitle").value.trim();
+      const text = document.getElementById("ruleText").value.trim();
+      if (!title || !text) return;
+      await push(ref(db, "homu_state/rules"), {
+        title,
+        text,
+        updatedAt: new Date().toLocaleString("ar-IQ")
       });
-      document.getElementById("mTitle").value = "";
-      document.getElementById("mDesc").value = "";
-      notify("تم نشر المهمة.");
+      await recordHomuArchiveLog("القوانين", "إضافة قانون", `تم نشر القانون (${title}).`);
+      e.target.reset();
+      notify("تم نشر القانون الجديد.");
+    });
+    window.openEditRuleBox = (id) => {
+      const box = document.getElementById(`edit-rule-box-${id}`);
+      if (box) box.style.display = "block";
     };
-
-    window.appMem = async (id) => {
-      const p = stateData.pending?.[id];
-      if (!p) return;
-      await set(push(ref(db, "homu_state/members")), {
-        name: p.name,
-        contact: p.contact,
-        authUid: p.authUid || "",
-        avatar: p.avatar || "",
-        bio: p.bio || "",
-        rank: "عضو متدرب",
-        xp: 0,
-        isAdmin: false,
-        joinedAt: new Date().toLocaleString("ar-IQ")
+    window.closeEditRuleBox = (id) => {
+      const box = document.getElementById(`edit-rule-box-${id}`);
+      if (box) box.style.display = "none";
+    };
+    window.saveEditedRule = async (id) => {
+      const title = document.getElementById(`edit-rule-title-${id}`)?.value.trim() || "";
+      const text = document.getElementById(`edit-rule-text-${id}`)?.value.trim() || "";
+      if (!title || !text) return notify("أدخل العنوان والنص.", false);
+      await update(ref(db, `homu_state/rules/${id}`), {
+        title,
+        text,
+        updatedAt: new Date().toLocaleString("ar-IQ")
       });
-      await remove(ref(db, `homu_state/pending/${id}`));
-      await recordHomuArchiveLog("الأعضاء", "اعتماد عضو", `تم اعتماد ${p.name}`);
-      notify("تم قبول العضو.");
+      await recordHomuArchiveLog("القوانين", "تعديل قانون", `تم تعديل القانون (${title}).`);
+      notify("تم حفظ تعديل القانون.");
+    };
+    window.deleteRuleItem = async (id) => {
+      const title = stateData.rules?.[id]?.title || id;
+      await remove(ref(db, `homu_state/rules/${id}`));
+      await recordHomuArchiveLog("القوانين", "حذف قانون", `تم حذف القانون (${title}).`);
+      notify("تم حذف القانون.");
     };
 
-    window.delPend = async (id) => { await remove(ref(db, `homu_state/pending/${id}`)); };
-
-    window.confMis = async (id) => {
-      const ms = stateData.missions?.[id];
-      if (!ms) return;
-      const maxXp = xpRequiredForLevel(MAX_LEVEL);
-      if (ms.claimedBy && stateData.members?.[ms.claimedBy]) {
-        const tm = stateData.members[ms.claimedBy];
-        if (!isRankExemptFromLevels(tm.rank)) {
-          await update(ref(db, `homu_state/members/${ms.claimedBy}`), {
-            xp: Math.min(maxXp, (Number(tm.xp) || 0) + (Number(ms.xp) || 0))
-          });
-        }
+    // أحداث الأخبار (صورة تحت الكلام)
+    document.getElementById("newsImageFile").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        stagedNewsImage = await readImageAsCompressedDataUrl(file, 900, 0.82);
+        document.getElementById("newsImagePreview").src = stagedNewsImage;
+        document.getElementById("newsImagePreviewWrap").style.display = "block";
+      } catch (err) {
+        notify(err.message || "تعذر تحميل الصورة.", false);
       }
-      await update(ref(db, `homu_state/missions/${id}`), { status: "completed", adminNote: "" });
-      await recordHomuArchiveLog("المهام", "إتمام مهمة", `${ms.title} (+${Number(ms.xp) || 0} XP)`);
-      notify("تم تأكيد اكتمال المهمة ومنح XP.");
-    };
-
-    window.rejMis = async (id) => {
-      const ms = stateData.missions?.[id];
-      if (!ms) return;
-      await update(ref(db, `homu_state/missions/${id}`), {
-        status: "open",
-        adminNote: "تم رفض إكمال المهمة من الإدارة — يرجى إعادة التنفيذ بشكل صحيح."
+    });
+    document.getElementById("newsImageUrl").addEventListener("input", (e) => {
+      const url = e.target.value.trim();
+      if (url) {
+        stagedNewsImage = url;
+        document.getElementById("newsImagePreview").src = url;
+        document.getElementById("newsImagePreviewWrap").style.display = "block";
+      } else if (!document.getElementById("newsImageFile").files?.length) {
+        stagedNewsImage = "";
+        document.getElementById("newsImagePreviewWrap").style.display = "none";
+      }
+    });
+    document.getElementById("clearNewsImageBtn").addEventListener("click", () => {
+      stagedNewsImage = "";
+      document.getElementById("newsImageFile").value = "";
+      document.getElementById("newsImageUrl").value = "";
+      document.getElementById("newsImagePreviewWrap").style.display = "none";
+    });
+    document.getElementById("adminNewsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("newsTitle").value.trim();
+      const body = document.getElementById("newsBody").value.trim();
+      const image = stagedNewsImage || document.getElementById("newsImageUrl").value.trim() || "";
+      await push(ref(db, "homu_state/news"), {
+        title,
+        body,
+        image,
+        createdAt: new Date().toLocaleString("ar-IQ")
       });
-      await recordHomuArchiveLog("المهام", "رفض إكمال مهمة", `تم رفض إكمال المهمة: ${ms.title}`);
-      notify("تم رفض إكمال المهمة وإرجاعها.");
+      await recordHomuArchiveLog("الأخبار", "نشر خبر", `تم نشر الخبر (${title})${image ? " مرفق بصورة" : ""}.`);
+      e.target.reset();
+      stagedNewsImage = "";
+      document.getElementById("newsImagePreviewWrap").style.display = "none";
+      notify("تم نشر الخبر.");
+    });
+    window.deleteNewsItem = async (id) => {
+      await remove(ref(db, `homu_state/news/${id}`));
+      notify("تم حذف الخبر.");
     };
 
-    onValue(stateRef, (s) => { stateData = s.val() || {}; render(); });
+    // أحداث التاريخ والأرشيف (صورة تحت الكلام)
+    document.getElementById("histImageFile").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        stagedHistImage = await readImageAsCompressedDataUrl(file, 900, 0.82);
+        document.getElementById("histImagePreview").src = stagedHistImage;
+        document.getElementById("histImagePreviewWrap").style.display = "block";
+      } catch (err) {
+        notify(err.message || "تعذر تحميل الصورة.", false);
+      }
+    });
+    document.getElementById("histImageUrl").addEventListener("input", (e) => {
+      const url = e.target.value.trim();
+      if (url) {
+        stagedHistImage = url;
+        document.getElementById("histImagePreview").src = url;
+        document.getElementById("histImagePreviewWrap").style.display = "block";
+      } else if (!document.getElementById("histImageFile").files?.length) {
+        stagedHistImage = "";
+        document.getElementById("histImagePreviewWrap").style.display = "none";
+      }
+    });
+    document.getElementById("clearHistImageBtn").addEventListener("click", () => {
+      stagedHistImage = "";
+      document.getElementById("histImageFile").value = "";
+      document.getElementById("histImageUrl").value = "";
+      document.getElementById("histImagePreviewWrap").style.display = "none";
+    });
+    document.getElementById("adminHistoryForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const category = document.getElementById("histCategory").value.trim() || "التاريخ";
+      const action = document.getElementById("histAction").value.trim();
+      const details = document.getElementById("histDetails").value.trim();
+      const image = stagedHistImage || document.getElementById("histImageUrl").value.trim() || "";
+      await push(ref(db, "homu_state/archive"), {
+        category,
+        action,
+        details,
+        image,
+        createdAt: new Date().toLocaleString("ar-IQ")
+      });
+      e.target.reset();
+      stagedHistImage = "";
+      document.getElementById("histImagePreviewWrap").style.display = "none";
+      notify("تمت الإضافة إلى سجل التاريخ.");
+    });
+    window.deleteArchiveItem = async (id) => {
+      await remove(ref(db, `homu_state/archive/${id}`));
+      notify("تم حذف السجل التاريخي.");
+    };
+
+    onValue(stateRef, (snap) => {
+      stateData = snap.val() || {};
+      renderAllAdmin();
+    });
   </script>
   <script>
     if ("serviceWorker" in navigator) {
