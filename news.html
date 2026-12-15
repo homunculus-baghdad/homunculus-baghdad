@@ -42,6 +42,38 @@
       grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       gap: 8px;
     }
+    .news-img-click {
+      cursor: pointer;
+    }
+    .news-lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 9999;
+    }
+    .news-lightbox.show {
+      display: flex;
+    }
+    .news-lightbox-box {
+      max-width: 92vw;
+      max-height: 88vh;
+      background: var(--panel);
+      border: 1.5px solid var(--gold);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .news-lightbox-box img {
+      max-width: 100%;
+      max-height: 78vh;
+      border-radius: 8px;
+      display: block;
+      margin: 0 auto;
+    }
   </style>
 </head>
 <body>
@@ -60,6 +92,10 @@
   <main>
     <div id="notice" class="status-banner"></div>
 
+    <div class="card" style="padding-bottom:8px;">
+      <input type="search" id="newsPageSearch" placeholder="ابحث في اللقاءات، الحضور، أو الأخبار والإعلانات..." style="margin-bottom:8px;" />
+    </div>
+
     <section class="card">
       <h2>اللقاءات والحضور والتعذر</h2>
       <div id="newsMeetupsBox"></div>
@@ -71,14 +107,23 @@
     </section>
   </main>
 
+  <div class="news-lightbox" id="newsLightbox" role="dialog" aria-modal="true">
+    <div class="news-lightbox-box">
+      <img id="newsLightboxImg" src="" alt="معاينة صورة الخبر" />
+      <button type="button" class="btn-sec" style="margin-top:8px;" id="closeNewsLightbox">إغلاق</button>
+    </div>
+  </div>
+
   <script type="module">
     import {
-      stateRef, onValue, DB_URL, escapeHtml,
+      app, db, stateRef, ref, update, onValue, DB_URL, escapeHtml,
+      resolveEntryImage, formatAudienceScopeText, recordHomuArchiveLog,
       resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell, clearSession
     } from "./homu-core.js";
 
     let stateData = {};
-    let meetupsData = {};
+    let fallbackMeetups = {};
+    let searchTerm = "";
 
     function notify(msg, ok = true) {
       const el = document.getElementById("notice");
@@ -92,10 +137,23 @@
       return member.id || member.contact || member.name || "";
     }
 
+    function getMergedMeetupEntries() {
+      const map = {};
+      for (const [k, v] of Object.entries(fallbackMeetups || {})) {
+        if (v && typeof v === "object") map[k] = v;
+      }
+      for (const [k, v] of Object.entries(stateData?.meetups || {})) {
+        if (v && typeof v === "object") map[k] = { ...(map[k] || {}), ...v };
+      }
+      return Object.entries(map).sort(([, a], [, b]) => (b.createdAt || b.ts || 0) - (a.createdAt || a.ts || 0));
+    }
+
     window.setMeetupRsvp = async (meetId, status) => {
       const current = resolveCurrentMember(stateData.members || {});
       if (!current) return notify("سجّل دخولك أولاً لتأكيد الحضور أو التعذر.", false);
-      const mItem = meetupsData[meetId];
+      const allMap = {};
+      for (const [k, v] of getMergedMeetupEntries()) allMap[k] = v;
+      const mItem = allMap[meetId];
       if (!mItem) return;
 
       const key = getMemberKey(current);
@@ -111,42 +169,73 @@
       }
 
       const updated = { ...mItem, attending, excused };
-      meetupsData[meetId] = updated;
+      if (fallbackMeetups[meetId]) fallbackMeetups[meetId] = updated;
       renderNewsPage();
 
-      await fetch(`${DB_URL}/meetups/${encodeURIComponent(meetId)}.json`, {
+      try {
+        await update(ref(db, `homu_state/meetups/${meetId}`), { attending, excused });
+      } catch (_) {}
+
+      fetch(`${DB_URL}/meetups/${encodeURIComponent(meetId)}.json`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updated)
-      });
+      }).catch(() => {});
+
+      await recordHomuArchiveLog(
+        "اللقاءات",
+        status === "attend" ? "تأكيد حضور لقاء" : "تسجيل تعذر عن لقاء",
+        `${status === "attend" ? "أكد" : "سجل تعذر"} العضو (${current.name}) بخصوص اللقاء (${mItem.place || meetId}).`
+      );
 
       notify(status === "attend" ? "تم تسجيل حضورك للقاء." : "تم تسجيل تعذرك عن اللقاء.");
     };
 
     function renderNewsPage() {
-      const current = resolveCurrentMember(stateData.members || {});
+      const membersMap = stateData.members || {};
+      const current = resolveCurrentMember(membersMap);
       const isAdmin = resolveAdminAccess(current);
       mountDrawerAndShell({
         activePage: "news",
         currentMember: current,
         isAdmin,
-        onLogout: () => {
+        onLogout: async () => {
+          try {
+            const authMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+            const authInst = authMod.getAuth(app);
+            if (authInst.currentUser) await authMod.signOut(authInst);
+          } catch (_) {}
           clearSession();
           renderNewsPage();
         }
       });
 
-      const newsEntries = Object.entries(stateData.news || {}).reverse();
-      document.getElementById("newsFeedBox").innerHTML = newsEntries.length
-        ? newsEntries.map(([, n]) => `
-          <div class="law-box">
-            <strong>${escapeHtml(n.title)}</strong> <span class="muted">• ${escapeHtml(n.date || "")}</span>
-            <p style="margin:6px 0 0; line-height:1.7;">${escapeHtml(n.body)}</p>
-          </div>
-        `).join("")
-        : `<p class="muted">لا توجد أخبار منشورة حالياً.</p>`;
+      const q = searchTerm.trim().toLowerCase();
 
-      const mEntries = Object.entries(meetupsData || {}).sort(([, a], [, b]) => (b.createdAt || 0) - (a.createdAt || 0));
+      const newsEntries = Object.entries(stateData.news || {})
+        .reverse()
+        .filter(([, n]) => {
+          if (!q) return true;
+          return `${n.title || ""} ${n.body || n.text || ""} ${n.date || ""}`.toLowerCase().includes(q);
+        });
+
+      document.getElementById("newsFeedBox").innerHTML = newsEntries.length
+        ? newsEntries.map(([, n]) => {
+            const imgSrc = resolveEntryImage(n);
+            return `
+              <article class="law-box">
+                <strong>${escapeHtml(n.title || "خبر")}</strong> <span class="muted">• ${escapeHtml(n.date || "")}</span>
+                <p style="margin:6px 0 0; line-height:1.7; white-space:pre-line;">${escapeHtml(n.body || n.text || "")}</p>
+                ${imgSrc ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(n.title || "صورة خبر")}" class="homu-media-below news-img-click" onclick="openNewsLightbox(this.src)" />` : ""}
+              </article>
+            `;
+          }).join("")
+        : `<p class="muted">لا توجد أخبار مطابقة أو منشورة حالياً.</p>`;
+
+      const mEntries = getMergedMeetupEntries().filter(([, m]) => {
+        if (!q) return true;
+        return `${m.place || ""} ${m.time || ""} ${m.goal || ""}`.toLowerCase().includes(q);
+      });
       const myKey = getMemberKey(current);
 
       document.getElementById("newsMeetupsBox").innerHTML = mEntries.length
@@ -155,15 +244,18 @@
             const excList = Object.values(m.excused || {});
             const isAtt = Boolean(myKey && m.attending && m.attending[myKey]);
             const isExc = Boolean(myKey && m.excused && m.excused[myKey]);
+            const audienceLabel = m.inviteScope
+              ? formatAudienceScopeText(m, { membersMap, prefix: "المدعوون" })
+              : `الرتب: ${Array.isArray(m.ranks) ? m.ranks.join(" ، ") : (m.ranks || "الكل")}`;
 
             return `
               <div class="meet-banner-card">
                 <img src="./homu-meet-banner.jpg" alt="لقاء عصابة هومو" class="meet-banner-bg" onerror="this.style.display='none'" />
                 <div class="meet-banner-content">
-                  <strong style="color:var(--gold); font-size:1rem;">${escapeHtml(m.place)}</strong>
+                  <strong style="color:var(--gold); font-size:1rem;">${escapeHtml(m.place || "لقاء")}</strong>
                   <div class="muted" style="margin-top:4px;">الوقت: ${escapeHtml(m.time || "")}</div>
-                  <div class="muted">الرتب: ${escapeHtml(Array.isArray(m.ranks) ? m.ranks.join(" ، ") : (m.ranks || "الكل"))}</div>
-                  <p style="margin:8px 0 0; font-size:0.9rem; line-height:1.6;">${escapeHtml(m.goal)}</p>
+                  <div class="muted">${escapeHtml(audienceLabel)}</div>
+                  <p style="margin:8px 0 0; font-size:0.9rem; line-height:1.6;">${escapeHtml(m.goal || "")}</p>
 
                   <div class="rsvp-row">
                     <button type="button" class="btn-ok" onclick="setMeetupRsvp('${escapeHtml(meetId)}', 'attend')">
@@ -188,8 +280,26 @@
               </div>
             `;
           }).join("")
-        : `<p class="muted">لا توجد لقاءات مجدولة حالياً.</p>`;
+        : `<p class="muted">لا توجد لقاءات مجدولة أو مطابقة حالياً.</p>`;
     }
+
+    window.openNewsLightbox = (src) => {
+      if (!src) return;
+      document.getElementById("newsLightboxImg").src = src;
+      document.getElementById("newsLightbox").classList.add("show");
+    };
+
+    document.getElementById("closeNewsLightbox").addEventListener("click", () => {
+      document.getElementById("newsLightbox").classList.remove("show");
+    });
+    document.getElementById("newsLightbox").addEventListener("click", (e) => {
+      if (e.target.id === "newsLightbox") e.currentTarget.classList.remove("show");
+    });
+
+    document.getElementById("newsPageSearch").addEventListener("input", (e) => {
+      searchTerm = e.target.value || "";
+      renderNewsPage();
+    });
 
     onValue(stateRef, (snap) => {
       stateData = snap.val() || {};
@@ -197,10 +307,10 @@
     });
 
     fetch(`${DB_URL}/meetups.json`, { cache: "no-store" })
-      .then((r) => r.ok ? r.json() : null)
+      .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d && typeof d === "object") {
-          meetupsData = d;
+          fallbackMeetups = d;
           renderNewsPage();
         }
       })
