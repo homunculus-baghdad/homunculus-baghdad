@@ -125,6 +125,33 @@
       padding: 12px;
       margin-bottom: 10px;
     }
+    .admin-list-item.has-draft {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 1px rgba(207, 165, 99, 0.25);
+    }
+    .member-edit-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .member-edit-controls select {
+      width: auto;
+      margin-bottom: 0;
+      padding: 6px 9px;
+      font-size: 0.8rem;
+    }
+    .draft-pill {
+      display: inline-block;
+      margin-right: 6px;
+      font-size: 0.74rem;
+      color: #f6d08a;
+      background: rgba(207, 165, 99, 0.16);
+      border: 1px solid rgba(207, 165, 99, 0.55);
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
     .admin-post-image {
       display: block;
       max-width: 100%;
@@ -205,6 +232,9 @@
           <span class="admin-sec-chevron">▼</span>
         </button>
         <div class="admin-sec-body">
+          <p class="muted" style="margin-top:0; margin-bottom:12px;">
+            اختر الرتبة ورقم الفرقة (للرتب الفرعية)، ثم اضغط <strong>حفظ</strong> لتثبيت التغيير أو <strong>تجاهل</strong> للرجوع.
+          </p>
           <div id="adminMembersList"></div>
         </div>
       </section>
@@ -250,21 +280,22 @@
             <div class="target-picker-box" id="meetSquadBox" style="display:none;">
               <label>اختر الفرقة المدعوة</label>
               <select id="meetInviteSquad">
-                <option value="squad_1">الفرقة الأولى</option>
-                <option value="squad_2">الفرقة الثانية</option>
-                <option value="squad_3">الفرقة الثالثة</option>
-                <option value="squad_4">الفرقة الرابعة</option>
+                <option value="1">الفرقة الأولى (1)</option>
+                <option value="2">الفرقة الثانية (2)</option>
+                <option value="3">الفرقة الثالثة (3)</option>
+                <option value="4">الفرقة الرابعة (4)</option>
               </select>
             </div>
 
             <div class="target-picker-box" id="meetRankBox" style="display:none;">
               <label>اختر الرتبة المدعوة</label>
               <select id="meetInviteRank">
-                <option value="القائد العام">القائد العام</option>
+                <option value="القائد العام/المؤسس">القائد العام/المؤسس</option>
                 <option value="نائب القائد">نائب القائد</option>
                 <option value="قائد فرقة">قائد فرقة</option>
-                <option value="مقاتل">مقاتل</option>
-                <option value="متدرب">متدرب</option>
+                <option value="نائب قائد الفرقة">نائب قائد الفرقة</option>
+                <option value="عضو فرقة">عضو فرقة</option>
+                <option value="عضو متدرب">عضو متدرب</option>
               </select>
             </div>
 
@@ -327,21 +358,22 @@
             <div class="target-picker-box" id="missionSquadBox" style="display:none;">
               <label>اختر الفرقة الموكلة بالمهمة</label>
               <select id="missionAssignSquad">
-                <option value="squad_1">الفرقة الأولى</option>
-                <option value="squad_2">الفرقة الثانية</option>
-                <option value="squad_3">الفرقة الثالثة</option>
-                <option value="squad_4">الفرقة الرابعة</option>
+                <option value="1">الفرقة الأولى (1)</option>
+                <option value="2">الفرقة الثانية (2)</option>
+                <option value="3">الفرقة الثالثة (3)</option>
+                <option value="4">الفرقة الرابعة (4)</option>
               </select>
             </div>
 
             <div class="target-picker-box" id="missionRankBox" style="display:none;">
               <label>اختر الرتبة الموكلة بالمهمة</label>
               <select id="missionAssignRank">
-                <option value="القائد العام">القائد العام</option>
+                <option value="القائد العام/المؤسس">القائد العام/المؤسس</option>
                 <option value="نائب القائد">نائب القائد</option>
                 <option value="قائد فرقة">قائد فرقة</option>
-                <option value="مقاتل">مقاتل</option>
-                <option value="متدرب">متدرب</option>
+                <option value="نائب قائد الفرقة">نائب قائد الفرقة</option>
+                <option value="عضو فرقة">عضو فرقة</option>
+                <option value="عضو متدرب">عضو متدرب</option>
               </select>
             </div>
 
@@ -496,7 +528,23 @@
       resolveAdminAccess, mountDrawerAndShell, recordHomuArchiveLog, clearSession
     } from "./homu-core.js";
 
+    const OFFICIAL_RANKS = [
+      "القائد العام/المؤسس",
+      "نائب القائد",
+      "قائد فرقة",
+      "نائب قائد الفرقة",
+      "عضو فرقة",
+      "عضو متدرب"
+    ];
+
+    const SQUAD_REQUIRED_RANKS = new Set([
+      "قائد فرقة",
+      "نائب قائد الفرقة",
+      "عضو فرقة"
+    ]);
+
     let stateData = {};
+    let pendingMemberEdits = {};
     let stagedNewsImage = "";
     let stagedHistImage = "";
 
@@ -505,6 +553,52 @@
       el.textContent = msg;
       el.className = "status-banner show " + (ok ? "status-ok" : "status-err");
       setTimeout(() => { el.className = "status-banner"; }, 4000);
+    }
+
+    function normalizeRankForEditor(rawRank) {
+      const n = normalizeHomuRank(rawRank);
+      if (OFFICIAL_RANKS.includes(n)) return n;
+      if (String(rawRank || "").includes("نائب قائد") && String(rawRank || "").includes("فرقة")) {
+        return "نائب قائد الفرقة";
+      }
+      if (String(rawRank || "").includes("قائد فرقة")) return "قائد فرقة";
+      if (String(rawRank || "").includes("عضو فرقة")) return "عضو فرقة";
+      if (String(rawRank || "").includes("متدرب")) return "عضو متدرب";
+      if (String(rawRank || "").includes("نائب")) return "نائب القائد";
+      return "القائد العام/المؤسس";
+    }
+
+    function normalizeSquadNum(rawSquad) {
+      const s = String(rawSquad || "").replace(/^squad_/, "").trim();
+      return ["1", "2", "3", "4"].includes(s) ? s : "";
+    }
+
+    function formatFullRankDisplay(rank, squadNum) {
+      const r = normalizeRankForEditor(rank);
+      const sq = normalizeSquadNum(squadNum);
+      if (SQUAD_REQUIRED_RANKS.has(r) && sq) {
+        return `${r} — الفرقة ${sq}`;
+      }
+      return r;
+    }
+
+    function getDraftForMember(id, m) {
+      if (pendingMemberEdits[id]) {
+        return pendingMemberEdits[id];
+      }
+      return {
+        rank: normalizeRankForEditor(m.rank),
+        squad: normalizeSquadNum(m.squad)
+      };
+    }
+
+    function hasMemberDraft(id, m) {
+      if (!pendingMemberEdits[id]) return false;
+      const baseRank = normalizeRankForEditor(m.rank);
+      const baseSquad = SQUAD_REQUIRED_RANKS.has(baseRank) ? normalizeSquadNum(m.squad) : "";
+      const draftRank = normalizeRankForEditor(pendingMemberEdits[id].rank);
+      const draftSquad = SQUAD_REQUIRED_RANKS.has(draftRank) ? normalizeSquadNum(pendingMemberEdits[id].squad) : "";
+      return draftRank !== baseRank || draftSquad !== baseSquad;
     }
 
     function readImageAsCompressedDataUrl(file, maxW = 900, quality = 0.82) {
@@ -608,7 +702,7 @@
         return `${prefixLabel}: فرقة (${formatSquadLabel(obj?.[squadKey] || "") || "غير محددة"})`;
       }
       if (scope === "rank") {
-        return `${prefixLabel}: رتبة (${normalizeHomuRank(obj?.[rankKey] || "")})`;
+        return `${prefixLabel}: رتبة (${normalizeRankForEditor(obj?.[rankKey] || "")})`;
       }
       if (scope === "members") {
         const ids = Array.isArray(obj?.[idsKey]) ? obj[idsKey] : [];
@@ -660,33 +754,45 @@
       // 1. الأعضاء والهويات
       document.getElementById("adminMembersList").innerHTML = memberEntries.length
         ? memberEntries.map(([id, m]) => {
-            const rankVal = normalizeHomuRank(m.rank);
-            const sqVal = m.squad || "";
+            const draft = getDraftForMember(id, m);
+            const dirty = hasMemberDraft(id, m);
+            const needsSquad = SQUAD_REQUIRED_RANKS.has(draft.rank);
+            const currentDisplayRank = formatFullRankDisplay(m.rank, m.squad);
             const lvlText = isRankExemptFromLevels(m.rank) ? "معفى" : `لفل ${calcLevelFromXp(m.xp || 0).level}`;
             const idStatus = m.idVerified && m.idPhoto ? "هوية موثّقة ✓" : (m.idPending && m.idPhoto ? "بانتظار الختم ⏳" : "غير موثّق ?");
+
             return `
-              <div class="admin-list-item">
-                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+              <div class="admin-list-item ${dirty ? "has-draft" : ""}">
+                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
                   <div>
                     <strong>${escapeHtml(m.name || id)}</strong>
-                    <span class="muted"> • ${escapeHtml(rankVal)} • ${escapeHtml(formatSquadLabel(sqVal) || "بدون فرقة")} • ${escapeHtml(lvlText)}</span>
+                    ${dirty ? `<span class="draft-pill">تعديل غير محفوظ</span>` : ""}
+                    <div class="muted" style="margin-top:3px; font-size:0.82rem;">
+                      الرتبة الحالية: <strong style="color:var(--gold);">${escapeHtml(currentDisplayRank)}</strong> • ${escapeHtml(lvlText)}
+                    </div>
                     <div class="target-tag-pill">${escapeHtml(idStatus)}</div>
                   </div>
-                  <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
-                    <select onchange="updateMemberRank('${escapeHtml(id)}', this.value)" style="width:auto; padding:5px 8px; font-size:0.8rem;">
-                      ${["القائد العام", "نائب القائد", "قائد فرقة", "مقاتل", "متدرب"].map((r) =>
-                        `<option value="${r}" ${rankVal === r ? "selected" : ""}>${r}</option>`
+
+                  <div class="member-edit-controls">
+                    <select aria-label="اختر الرتبة" onchange="stageMemberRank('${escapeHtml(id)}', this.value)">
+                      ${OFFICIAL_RANKS.map((r) =>
+                        `<option value="${escapeHtml(r)}" ${draft.rank === r ? "selected" : ""}>${escapeHtml(r)}</option>`
                       ).join("")}
                     </select>
-                    <select onchange="updateMemberSquad('${escapeHtml(id)}', this.value)" style="width:auto; padding:5px 8px; font-size:0.8rem;">
-                      <option value="" ${!sqVal ? "selected" : ""}>بدون فرقة</option>
-                      <option value="squad_1" ${sqVal === "squad_1" ? "selected" : ""}>الفرقة الأولى</option>
-                      <option value="squad_2" ${sqVal === "squad_2" ? "selected" : ""}>الفرقة الثانية</option>
-                      <option value="squad_3" ${sqVal === "squad_3" ? "selected" : ""}>الفرقة الثالثة</option>
-                      <option value="squad_4" ${sqVal === "squad_4" ? "selected" : ""}>الفرقة الرابعة</option>
+
+                    <select aria-label="اختر رقم الفرقة" onchange="stageMemberSquad('${escapeHtml(id)}', this.value)" ${needsSquad ? "" : "disabled"}>
+                      <option value="" ${!draft.squad ? "selected" : ""}>رقم الفرقة</option>
+                      <option value="1" ${draft.squad === "1" ? "selected" : ""}>فرقة 1</option>
+                      <option value="2" ${draft.squad === "2" ? "selected" : ""}>فرقة 2</option>
+                      <option value="3" ${draft.squad === "3" ? "selected" : ""}>فرقة 3</option>
+                      <option value="4" ${draft.squad === "4" ? "selected" : ""}>فرقة 4</option>
                     </select>
-                    ${m.idPhoto && !m.idVerified ? `<button type="button" class="btn-ok" style="padding:5px 10px; font-size:0.78rem;" onclick="stampMemberIdFromAdmin('${escapeHtml(id)}')">ختم الهوية</button>` : ""}
-                    <button type="button" class="btn-del" style="padding:5px 10px; font-size:0.78rem;" onclick="deleteMemberRecord('${escapeHtml(id)}')">حذف</button>
+
+                    <button type="button" class="btn-ok" style="padding:6px 12px; font-size:0.8rem;" onclick="saveMemberRankAndSquad('${escapeHtml(id)}')">حفظ</button>
+                    <button type="button" class="btn-sec" style="padding:6px 11px; font-size:0.8rem;" onclick="discardMemberDraft('${escapeHtml(id)}')" ${dirty ? "" : "disabled"}>تجاهل</button>
+
+                    ${m.idPhoto && !m.idVerified ? `<button type="button" class="btn-ok" style="padding:6px 10px; font-size:0.78rem;" onclick="stampMemberIdFromAdmin('${escapeHtml(id)}')">ختم الهوية</button>` : ""}
+                    <button type="button" class="btn-del" style="padding:6px 10px; font-size:0.78rem;" onclick="deleteMemberRecord('${escapeHtml(id)}')">حذف</button>
                   </div>
                 </div>
               </div>
@@ -796,17 +902,61 @@
         : `<p class="muted">لا توجد سجلات في التاريخ والأرشيف.</p>`;
     }
 
-    // أحداث الأعضاء والهويات
-    window.updateMemberRank = async (id, rank) => {
-      await update(ref(db, `homu_state/members/${id}`), { rank });
-      await recordHomuArchiveLog("الأعضاء", "تعديل رتبة", `تم تغيير رتبة العضو (${stateData.members?.[id]?.name || id}) إلى ${rank}.`);
-      notify("تم تحديث الرتبة.");
+    // أحداث الأعضاء والهويات (مسودة + حفظ + تجاهل)
+    window.stageMemberRank = (id, newRank) => {
+      const m = stateData.members?.[id];
+      if (!m) return;
+      const base = getDraftForMember(id, m);
+      const rank = normalizeRankForEditor(newRank);
+      const squad = SQUAD_REQUIRED_RANKS.has(rank) ? (base.squad || "1") : "";
+      pendingMemberEdits[id] = { rank, squad };
+      renderAllAdmin();
     };
-    window.updateMemberSquad = async (id, squad) => {
-      await update(ref(db, `homu_state/members/${id}`), { squad });
-      await recordHomuArchiveLog("الأعضاء", "تعديل فرقة", `تم تحديث فرقة العضو (${stateData.members?.[id]?.name || id}).`);
-      notify("تم تحديث الفرقة.");
+
+    window.stageMemberSquad = (id, newSquad) => {
+      const m = stateData.members?.[id];
+      if (!m) return;
+      const base = getDraftForMember(id, m);
+      pendingMemberEdits[id] = {
+        rank: base.rank,
+        squad: normalizeSquadNum(newSquad)
+      };
+      renderAllAdmin();
     };
+
+    window.discardMemberDraft = (id) => {
+      delete pendingMemberEdits[id];
+      renderAllAdmin();
+      notify("تم تجاهل التعديلات غير المحفوظة للعضو.");
+    };
+
+    window.saveMemberRankAndSquad = async (id) => {
+      const m = stateData.members?.[id];
+      if (!m) return notify("العضو غير موجود.", false);
+
+      const draft = getDraftForMember(id, m);
+      const rank = normalizeRankForEditor(draft.rank);
+      const needsSquad = SQUAD_REQUIRED_RANKS.has(rank);
+      const squad = needsSquad ? normalizeSquadNum(draft.squad) : "";
+
+      if (needsSquad && !squad) {
+        return notify("اختر رقم الفرقة (1–4) لهذه الرتبة قبل الحفظ.", false);
+      }
+
+      try {
+        await update(ref(db, `homu_state/members/${id}`), { rank, squad });
+        delete pendingMemberEdits[id];
+        await recordHomuArchiveLog(
+          "الأعضاء",
+          "تعديل رتبة وفرقة",
+          `تم تحديث (${m.name || id}) إلى رتبة: ${formatFullRankDisplay(rank, squad)}.`
+        );
+        notify(`تم حفظ الرتبة (${formatFullRankDisplay(rank, squad)}) للعضو ${m.name || id}.`);
+      } catch (err) {
+        notify("تعذر حفظ التعديل: " + (err.message || "تحقق من الصلاحيات"), false);
+      }
+    };
+
     window.stampMemberIdFromAdmin = async (id) => {
       await update(ref(db, `homu_state/members/${id}`), {
         idVerified: true,
@@ -817,6 +967,7 @@
       notify("تم ختم الهوية.");
     };
     window.deleteMemberRecord = async (id) => {
+      delete pendingMemberEdits[id];
       await remove(ref(db, `homu_state/members/${id}`));
       notify("تم حذف العضو.");
     };
@@ -1038,3 +1189,4 @@
   </script>
 </body>
 </html>
+```[cite: 2]
