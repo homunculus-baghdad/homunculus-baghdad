@@ -6,34 +6,286 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>تاريخ عصابة هومو | Homunculus Baghdad</title>
   <link rel="stylesheet" href="./homu-style.css" />
+  <style>
+    .history-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .history-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .history-controls input[type="search"],
+    .history-controls select {
+      margin-bottom: 0;
+    }
+    .history-controls input[type="search"] {
+      flex: 1;
+      min-width: 210px;
+    }
+    .history-controls select {
+      width: auto;
+      min-width: 150px;
+    }
+    .history-entry-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-right: 3px solid var(--gold);
+      border-radius: 10px;
+      padding: 13px 15px;
+      margin-bottom: 12px;
+    }
+    .history-entry-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .history-cat-badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--gold);
+      background: rgba(207, 165, 99, 0.14);
+      border: 1px solid rgba(207, 165, 99, 0.4);
+      margin-left: 6px;
+    }
+    .history-body-text {
+      margin: 7px 0 0;
+      line-height: 1.7;
+      font-size: 0.92rem;
+      white-space: pre-line;
+    }
+    .history-img-below {
+      display: block;
+      max-width: 100%;
+      width: auto;
+      max-height: 300px;
+      border-radius: 9px;
+      border: 1px solid rgba(207, 165, 99, 0.48);
+      margin-top: 10px;
+      object-fit: cover;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+    .history-lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 9999;
+    }
+    .history-lightbox.show {
+      display: flex;
+    }
+    .history-lightbox-box {
+      max-width: 92vw;
+      max-height: 88vh;
+      background: var(--panel);
+      border: 1.5px solid var(--gold);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .history-lightbox-box img {
+      max-width: 100%;
+      max-height: 78vh;
+      border-radius: 8px;
+      display: block;
+      margin: 0 auto;
+    }
+  </style>
 </head>
 <body>
   <header>
     <div class="brand-wrap">
       <button type="button" id="menuToggleBtn" class="menu-toggle-btn">☰ قائمة Homu</button>
       <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
-      <div class="brand-title"><h1>سجل وتاريخ عصابة هومو</h1><small>Homunculus Baghdad</small></div>
+      <div class="brand-title">
+        <h1>سجل وتاريخ عصابة هومو</h1>
+        <small>Homunculus Baghdad</small>
+      </div>
     </div>
     <div class="user-bar" id="userBar"></div>
   </header>
+
   <main>
-    <div class="card">
-      <div id="histBox"></div>
-    </div>
+    <section class="card">
+      <div class="history-top-bar">
+        <h2 style="margin:0;">التدوينات والأحداث التاريخية</h2>
+        <span class="muted" id="historyCountLabel">0 تدوينة</span>
+      </div>
+
+      <div class="history-controls">
+        <input type="search" id="historySearchInput" placeholder="ابحث في العناوين، النصوص، أو التواريخ..." />
+        <select id="historyCategoryFilter">
+          <option value="all">كل التصنيفات</option>
+        </select>
+      </div>
+
+      <div id="histBox">
+        <p class="muted">جاري تحميل سجل التاريخ...</p>
+      </div>
+    </section>
   </main>
+
+  <div class="history-lightbox" id="historyLightbox" role="dialog" aria-modal="true">
+    <div class="history-lightbox-box">
+      <img id="historyLightboxImg" src="" alt="معاينة الصورة التاريخية" />
+      <button type="button" class="btn-sec" style="margin-top:8px;" id="closeHistoryLightbox">إغلاق</button>
+    </div>
+  </div>
+
   <script type="module">
-    import { stateRef, onValue, escapeHtml, resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell } from "./homu-core.js";
-    onValue(stateRef, (s) => {
-      const data = s.val() || {};
+    import {
+      stateRef, onValue, escapeHtml,
+      resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell, clearSession
+    } from "./homu-core.js";
+
+    let latestData = {};
+    let searchTerm = "";
+    let selectedCategory = "all";
+
+    function getHistoryImage(entry) {
+      if (!entry || typeof entry !== "object") return "";
+      return String(entry.image || entry.imageUrl || entry.photo || "").trim();
+    }
+
+    function normalizeHistoryList(data) {
+      const histObj = data.history || {};
+      const archObj = data.archive || {};
+      const combined = [];
+
+      for (const [id, h] of Object.entries(histObj)) {
+        if (!h) continue;
+        combined.push({
+          id: "h_" + id,
+          category: h.category || "التاريخ",
+          title: h.title || h.action || "حدث تاريخي",
+          body: h.body || h.details || h.detail || "",
+          date: h.date || h.createdAt || h.time || "",
+          image: getHistoryImage(h)
+        });
+      }
+
+      for (const [id, a] of Object.entries(archObj)) {
+        if (!a) continue;
+        combined.push({
+          id: "a_" + id,
+          category: a.category || "سجل التاريخ",
+          title: a.action || a.title || "حدث تاريخي",
+          body: a.details || a.detail || a.body || "",
+          date: a.createdAt || a.date || a.time || "",
+          image: getHistoryImage(a)
+        });
+      }
+
+      return combined.reverse();
+    }
+
+    function syncCategoryOptions(items) {
+      const select = document.getElementById("historyCategoryFilter");
+      if (!select) return;
+      const cats = Array.from(new Set(items.map((i) => i.category).filter(Boolean)));
+      const prev = select.value;
+      select.innerHTML = `<option value="all">كل التصنيفات</option>` + cats
+        .map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
+        .join("");
+      if (cats.includes(prev)) {
+        select.value = prev;
+      } else {
+        select.value = "all";
+        selectedCategory = "all";
+      }
+    }
+
+    function renderHistoryPage() {
+      const data = latestData || {};
       const c = resolveCurrentMember(data.members || {});
-      mountDrawerAndShell({ activePage: "history", currentMember: c, isAdmin: resolveAdminAccess(c) });
-      const items = Object.values(data.history || {}).reverse();
-      document.getElementById("histBox").innerHTML = items.length ? items.map((h) => `
-        <div class="law-box">
-          <strong>${escapeHtml(h.title)}</strong> <span class="muted">• ${escapeHtml(h.date || "")}</span>
-          <p style="margin:6px 0 0; line-height:1.7;">${escapeHtml(h.body)}</p>
-        </div>
-      `).join("") : `<p class="muted">لا توجد تدوينات في تاريخ عصابة هومو حالياً.</p>`;
+      mountDrawerAndShell({
+        activePage: "history",
+        currentMember: c,
+        isAdmin: resolveAdminAccess(c),
+        onLogout: () => {
+          clearSession();
+          renderHistoryPage();
+        }
+      });
+
+      const allItems = normalizeHistoryList(data);
+      syncCategoryOptions(allItems);
+
+      const q = searchTerm.trim().toLowerCase();
+      const filtered = allItems.filter((item) => {
+        if (selectedCategory !== "all" && item.category !== selectedCategory) return false;
+        if (!q) return true;
+        const hay = `${item.title} ${item.body} ${item.category} ${item.date}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      document.getElementById("historyCountLabel").textContent = `${filtered.length} من ${allItems.length} تدوينة`;
+
+      const box = document.getElementById("histBox");
+      if (!filtered.length) {
+        box.innerHTML = `<p class="muted">لا توجد تدوينات في تاريخ عصابة هومو مطابقة للبحث أو التصنيف حالياً.</p>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map((h) => `
+        <article class="history-entry-card">
+          <div class="history-entry-head">
+            <div>
+              <span class="history-cat-badge">${escapeHtml(h.category)}</span>
+              <strong>${escapeHtml(h.title)}</strong>
+            </div>
+            <span class="muted">${escapeHtml(h.date || "")}</span>
+          </div>
+          <p class="history-body-text">${escapeHtml(h.body)}</p>
+          ${h.image ? `<img src="${escapeHtml(h.image)}" alt="${escapeHtml(h.title)}" class="history-img-below" onclick="openHistoryLightbox(this.src)" />` : ""}
+        </article>
+      `).join("");
+    }
+
+    window.openHistoryLightbox = (src) => {
+      if (!src) return;
+      document.getElementById("historyLightboxImg").src = src;
+      document.getElementById("historyLightbox").classList.add("show");
+    };
+
+    document.getElementById("closeHistoryLightbox").addEventListener("click", () => {
+      document.getElementById("historyLightbox").classList.remove("show");
+    });
+    document.getElementById("historyLightbox").addEventListener("click", (e) => {
+      if (e.target.id === "historyLightbox") {
+        e.currentTarget.classList.remove("show");
+      }
+    });
+
+    document.getElementById("historySearchInput").addEventListener("input", (e) => {
+      searchTerm = e.target.value || "";
+      renderHistoryPage();
+    });
+
+    document.getElementById("historyCategoryFilter").addEventListener("change", (e) => {
+      selectedCategory = e.target.value || "all";
+      renderHistoryPage();
+    });
+
+    onValue(stateRef, (s) => {
+      latestData = s.val() || {};
+      renderHistoryPage();
     });
   </script>
   <script>
