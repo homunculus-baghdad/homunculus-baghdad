@@ -5,6 +5,51 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>عصابة هومو | Homunculus Baghdad</title>
   <link rel="stylesheet" href="./homu-style.css" />
+  <style>
+    .home-section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .home-section-head h2 {
+      margin: 0;
+    }
+    .home-img-clickable {
+      cursor: pointer;
+    }
+    .home-lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 9999;
+    }
+    .home-lightbox.show {
+      display: flex;
+    }
+    .home-lightbox-box {
+      max-width: 92vw;
+      max-height: 88vh;
+      background: var(--panel);
+      border: 1.5px solid var(--gold);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .home-lightbox-box img {
+      max-width: 100%;
+      max-height: 78vh;
+      border-radius: 8px;
+      display: block;
+      margin: 0 auto;
+    }
+  </style>
 </head>
 <body>
   <header>
@@ -21,17 +66,26 @@
 
   <main>
     <section class="card">
-      <h2>الأخبار والإعلانات</h2>
+      <div class="home-section-head">
+        <h2>الأخبار والإعلانات</h2>
+        <a href="./news.html" class="btn-sec" style="text-decoration:none;">كل الأخبار والحضور</a>
+      </div>
       <div id="homeNewsBox"></div>
     </section>
 
     <section class="card">
-      <h2>اللقاءات المهمة</h2>
+      <div class="home-section-head">
+        <h2>اللقاءات المهمة</h2>
+        <a href="./meetings.html" class="btn-sec" style="text-decoration:none;">إدارة اللقاءات والمدعوين</a>
+      </div>
       <div id="homeMeetupsBox" class="grid-2"></div>
     </section>
 
     <section class="card">
-      <h2>قوانين عصابة هومو</h2>
+      <div class="home-section-head">
+        <h2>قوانين عصابة هومو</h2>
+        <a href="./rules.html" class="btn-sec" style="text-decoration:none;">صفحة القوانين</a>
+      </div>
       <div id="homeLawsBox"></div>
     </section>
 
@@ -42,25 +96,62 @@
     </section>
   </main>
 
+  <div class="home-lightbox" id="homeLightbox" role="dialog" aria-modal="true">
+    <div class="home-lightbox-box">
+      <img id="homeLightboxImg" src="" alt="معاينة الصورة" />
+      <button type="button" class="btn-sec" style="margin-top:8px;" id="closeHomeLightbox">إغلاق</button>
+    </div>
+  </div>
+
   <script type="module">
     import {
-      db, stateRef, onValue, DB_URL, HOMU_SQUADS, HOMU_SEVEN_LAWS,
+      app, stateRef, onValue, DB_URL, HOMU_SQUADS, HOMU_SEVEN_LAWS,
       escapeHtml, normalizeHomuRank, formatSquadLabel,
+      resolveRuleBody, resolveEntryImage, formatAudienceScopeText,
       resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell,
       renderAvatarHtml, renderRankBadge, clearSession
     } from "./homu-core.js";
 
     let stateData = {};
-    let meetupsData = {};
+    let fallbackMeetups = {};
+
+    function mergeMeetups(stateObj, externalObj) {
+      const merged = {};
+      for (const [k, v] of Object.entries(externalObj || {})) {
+        if (v && typeof v === "object") merged[k] = v;
+      }
+      for (const [k, v] of Object.entries(stateObj?.meetups || {})) {
+        if (v && typeof v === "object") merged[k] = v;
+      }
+      return Object.values(merged).sort((a, b) => (b.createdAt || b.ts || 0) - (a.createdAt || a.ts || 0));
+    }
+
+    function resolveRulesList(stateObj) {
+      const dbRules = Object.values(stateObj?.rules || {}).filter(Boolean);
+      if (dbRules.length) {
+        return dbRules.map((r) => ({
+          title: r.title || "قانون",
+          body: resolveRuleBody(r)
+        }));
+      }
+      return HOMU_SEVEN_LAWS;
+    }
 
     function renderHome() {
-      const current = resolveCurrentMember(stateData.members || {});
+      const membersMap = stateData.members || {};
+      const current = resolveCurrentMember(membersMap);
       const isAdmin = resolveAdminAccess(current);
+
       mountDrawerAndShell({
         activePage: "home",
         currentMember: current,
         isAdmin,
-        onLogout: () => {
+        onLogout: async () => {
+          try {
+            const authMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+            const authInst = authMod.getAuth(app);
+            if (authInst.currentUser) await authMod.signOut(authInst);
+          } catch (_) {}
           clearSession();
           renderHome();
         }
@@ -68,34 +159,44 @@
 
       const newsEntries = Object.entries(stateData.news || {}).reverse();
       document.getElementById("homeNewsBox").innerHTML = newsEntries.length
-        ? newsEntries.map(([, n]) => `
-          <div class="law-box">
-            <strong>${escapeHtml(n.title)}</strong> <span class="muted">• ${escapeHtml(n.date || "")}</span>
-            <p style="margin:6px 0 0; line-height:1.65;">${escapeHtml(n.body)}</p>
-          </div>
-        `).join("")
+        ? newsEntries.map(([, n]) => {
+            const imgSrc = resolveEntryImage(n);
+            return `
+              <article class="law-box">
+                <strong>${escapeHtml(n.title || "خبر")}</strong> <span class="muted">• ${escapeHtml(n.date || "")}</span>
+                <p style="margin:6px 0 0; line-height:1.65; white-space:pre-line;">${escapeHtml(n.body || n.text || "")}</p>
+                ${imgSrc ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(n.title || "صورة خبر")}" class="homu-media-below home-img-clickable" onclick="openHomeLightbox(this.src)" />` : ""}
+              </article>
+            `;
+          }).join("")
         : `<p class="muted">لا توجد أخبار منشورة حالياً.</p>`;
 
-      const mList = Object.values(meetupsData || {}).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const mList = mergeMeetups(stateData, fallbackMeetups);
       document.getElementById("homeMeetupsBox").innerHTML = mList.length
-        ? mList.map((m) => `
-          <div class="law-box" style="margin:0;">
-            <strong>${escapeHtml(m.place)}</strong>
-            <div class="muted" style="margin-top:4px;">الوقت: ${escapeHtml(m.time || "")}</div>
-            <div class="muted">الرتب: ${escapeHtml(Array.isArray(m.ranks) ? m.ranks.join(" ، ") : (m.ranks || "الكل"))}</div>
-            <p style="margin:6px 0 0; font-size:0.88rem;">${escapeHtml(m.goal)}</p>
-          </div>
-        `).join("")
+        ? mList.map((m) => {
+            const scopeText = m.inviteScope
+              ? formatAudienceScopeText(m, { membersMap, prefix: "المدعوون" })
+              : `الرتب: ${Array.isArray(m.ranks) ? m.ranks.join(" ، ") : (m.ranks || "الكل")}`;
+            return `
+              <div class="law-box" style="margin:0;">
+                <strong>${escapeHtml(m.place || "لقاء")}</strong>
+                <div class="muted" style="margin-top:4px;">الوقت: ${escapeHtml(m.time || "")}</div>
+                <div class="muted">${escapeHtml(scopeText)}</div>
+                <p style="margin:6px 0 0; font-size:0.88rem; line-height:1.6;">${escapeHtml(m.goal || "")}</p>
+              </div>
+            `;
+          }).join("")
         : `<p class="muted">لا توجد لقاءات مجدولة حالياً.</p>`;
 
-      document.getElementById("homeLawsBox").innerHTML = HOMU_SEVEN_LAWS.map((lw) => `
+      const lawsList = resolveRulesList(stateData);
+      document.getElementById("homeLawsBox").innerHTML = lawsList.map((lw) => `
         <div class="law-box">
           <strong style="color:var(--gold);">${escapeHtml(lw.title)}</strong>
-          <p style="margin:5px 0 0; line-height:1.65;">${escapeHtml(lw.body)}</p>
+          <p style="margin:5px 0 0; line-height:1.65; white-space:pre-line;">${escapeHtml(lw.body)}</p>
         </div>
       `).join("");
 
-      const members = Object.values(stateData.members || {});
+      const members = Object.values(membersMap);
       const commander = members.filter((m) => normalizeHomuRank(m.rank) === "القائد العام/المؤسس");
       const deputy = members.filter((m) => normalizeHomuRank(m.rank) === "نائب القائد");
       const squadLeaders = members.filter((m) => {
@@ -136,16 +237,31 @@
       `;
     }
 
+    window.openHomeLightbox = (src) => {
+      if (!src) return;
+      document.getElementById("homeLightboxImg").src = src;
+      document.getElementById("homeLightbox").classList.add("show");
+    };
+
+    document.getElementById("closeHomeLightbox").addEventListener("click", () => {
+      document.getElementById("homeLightbox").classList.remove("show");
+    });
+    document.getElementById("homeLightbox").addEventListener("click", (e) => {
+      if (e.target.id === "homeLightbox") {
+        e.currentTarget.classList.remove("show");
+      }
+    });
+
     onValue(stateRef, (snap) => {
       stateData = snap.val() || {};
       renderHome();
     });
 
     fetch(`${DB_URL}/meetups.json`, { cache: "no-store" })
-      .then((r) => r.ok ? r.json() : null)
+      .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d && typeof d === "object") {
-          meetupsData = d;
+          fallbackMeetups = d;
           renderHome();
         }
       })
