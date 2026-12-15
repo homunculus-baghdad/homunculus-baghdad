@@ -2,7 +2,19 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getDatabase, ref, onValue, set, push, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 export const DB_URL = "https://homu-1f92a-default-rtdb.europe-west1.firebasedatabase.app";
-export const app = initializeApp({ databaseURL: DB_URL });
+
+export const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCVvqCGa_Eg9fxTLZi56M9dXzBZruKKGc8",
+  authDomain: "homu-1f92a.firebaseapp.com",
+  databaseURL: DB_URL,
+  projectId: "homu-1f92a",
+  storageBucket: "homu-1f92a.firebasestorage.app",
+  messagingSenderId: "303078465778",
+  appId: "1:303078465778:web:75a8d6b95f943d8a39706b",
+  measurementId: "G-3YXKESVJM8"
+};
+
+export const app = initializeApp(FIREBASE_CONFIG);
 export const db = getDatabase(app);
 export const stateRef = ref(db, "homu_state");
 export { ref, onValue, set, push, update, remove };
