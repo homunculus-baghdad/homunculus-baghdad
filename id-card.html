@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>هوية العضوية | عصابة هومو</title>
+  <link rel="stylesheet" href="./homu-style.css" />
+  <style>
+    .id-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .id-filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .id-chip {
+      background: var(--panel-2);
+      color: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .id-chip.active {
+      background: var(--accent);
+      border-color: var(--gold);
+      color: #fff8f0;
+      font-weight: bold;
+    }
+    .id-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 16px;
+    }
+    .homu-id-card {
+      position: relative;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(207, 165, 99, 0.14), transparent 55%),
+        linear-gradient(155deg, #151212 0%, #0b0909 65%, #190e0d 100%);
+      border: 2px solid #8c8580;
+      outline: 2px solid rgba(143, 59, 47, 0.75);
+      outline-offset: -7px;
+      border-radius: 14px;
+      padding: 16px;
+      color: #f3ece2;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+    .homu-id-header {
+      text-align: center;
+      border-bottom: 1px solid rgba(207, 165, 99, 0.35);
+      padding-bottom: 9px;
+      margin-bottom: 12px;
+    }
+    .homu-id-emblem {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1.5px solid #cfd3d8;
+      background: rgba(25, 22, 22, 0.9);
+      color: #e6eaef;
+      font-weight: 900;
+      font-size: 1.05rem;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+    .homu-id-brand {
+      font-size: 0.88rem;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      color: #e4e7ec;
+    }
+    .homu-id-sub {
+      font-size: 0.72rem;
+      color: #c28e7e;
+      letter-spacing: 1.8px;
+    }
+    .homu-id-body {
+      display: grid;
+      grid-template-columns: 126px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 460px) {
+      .homu-id-body {
+        grid-template-columns: 1fr;
+      }
+    }
+    /* نسبة الهوية 3:2 */
+    .id-photo-slot {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      background: #050505;
+      border: 1.5px solid #b8b2aa;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .id-photo-slot img.id-real-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .id-unverified-q {
+      width: 100%;
+      height: 100%;
+      background: #040404;
+      color: #d8d2c7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: 900;
+      user-select: none;
+    }
+    .homu-verified-seal {
+      position: absolute;
+      bottom: 5px;
+      left: 5px;
+      background: rgba(18, 13, 12, 0.92);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+    }
+    .homu-verified-seal::before {
+      content: "⚔";
+      font-size: 0.72rem;
+    }
+    .id-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .id-field-row {
+      background: rgba(34, 29, 28, 0.88);
+      border: 1px solid rgba(185, 178, 168, 0.32);
+      border-radius: 5px;
+      padding: 5px 8px;
+      font-size: 0.82rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .id-field-label {
+      color: #c6b8a5;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .id-field-val {
+      color: #ffffff;
+      font-weight: 700;
+      text-align: left;
+      word-break: break-word;
+    }
+    .homu-id-footer {
+      margin-top: 11px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(207, 165, 99, 0.3);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.75rem;
+    }
+    .status-pill-verified {
+      color: #9be7b5;
+      border: 1px solid rgba(93, 184, 122, 0.55);
+      background: rgba(34, 92, 54, 0.28);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .status-pill-pending {
+      color: #f6d08a;
+      border: 1px solid rgba(207, 165, 99, 0.55);
+      background: rgba(140, 74, 50, 0.28);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .status-pill-unverified {
+      color: #f3b5ab;
+      border: 1px solid rgba(201, 91, 75, 0.55);
+      background: rgba(143, 59, 47, 0.25);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .crop-preview-box {
+      width: 240px;
+      max-width: 100%;
+      aspect-ratio: 3 / 2;
+      background: #050505;
+      border: 1.5px solid var(--gold);
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 8px 0 10px;
+    }
+    .crop-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-wrap">
+      <button type="button" id="menuToggleBtn" class="menu-toggle-btn">☰ قائمة Homu</button>
+      <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
+      <div class="brand-title">
+        <h1>هوية العضوية</h1>
+        <small>بطاقات تعريف وتوثيق أعضاء عصابة هومو — 3:2</small>
+      </div>
+    </div>
+    <div class="user-bar" id="userBar"></div>
+  </header>
+
+  <main>
+    <div id="notice" class="status-banner"></div>
+
+    <section class="card" id="verifyCard">
+      <h3>توثيق هويتي الشخصية (نسبة 3:2)</h3>
+      <p class="muted" style="line-height:1.65;">
+        لتوثيق بطاقتك وإظهار صورتك مع <strong>ختم شعار العصابة</strong>، أدخل عمرك واختر صورة بنسبة أبعاد هوية <strong>3:2</strong> (يتم قصها وملاءمتها تلقائياً لنسبة 3:2). ما لم تُوثّق الهوية، ستظهر مكان الصورة <strong>خلفية سوداء وعلامة استفهام (?)</strong>.
+      </p>
+
+      <div id="verifyGuestNotice" class="muted" style="display:none; margin-bottom:10px;">
+        سجّل دخولك أولاً من <a href="./auth.html" style="color:var(--gold);">صفحة الدخول / الانضمام</a> لتوثيق هويتك.
+      </div>
+
+      <form id="verifyIdForm" style="display:none;">
+        <div class="grid-2">
+          <div>
+            <label>العمر</label>
+            <input type="number" id="idAgeInput" min="10" max="99" placeholder="مثال: 19" required />
+          </div>
+          <div>
+            <label>صورة الهوية (نسبة 3:2)</label>
+            <input type="file" id="idPhotoFile" accept="image/*" />
+          </div>
+        </div>
+
+        <label>معاينة خانة الصورة (3:2)</label>
+        <div class="crop-preview-box" id="idPreviewBox">
+          <span class="id-unverified-q">?</span>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <button type="submit" class="btn" id="submitIdVerifyBtn">إرسال وطلب توثيق الهوية</button>
+          <button type="button" class="btn-sec" id="clearIdPhotoBtn">إزالة صورة الهوية</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="id-toolbar">
+        <h2 style="margin:0;">بطاقات هوية الأعضاء</h2>
+        <span class="muted" id="idCardsCount">0 هوية</span>
+      </div>
+
+      <input type="search" id="idSearchInput" placeholder="ابحث بالاسم، العمر، الرتبة، أو الفرقة..." style="margin-bottom:10px;" />
+
+      <div class="id-filter-chips" id="idFilterChips" style="margin-bottom:14px;">
+        <button type="button" class="id-chip active" data-f="all">الكل</button>
+        <button type="button" class="id-chip" data-f="verified">هويات موثّقة</button>
+        <button type="button" class="id-chip" data-f="pending">بانتظار الختم</button>
+        <button type="button" class="id-chip" data-f="unverified">غير موثّقة (?)</button>
+      </div>
+
+      <div class="id-cards-grid" id="idCardsGrid">
+        <p class="muted">جاري تحميل بطاقات الهوية...</p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      db, stateRef, ref, update, onValue,
+      escapeHtml, normalizeHomuRank, formatSquadLabel,
+      calcLevelFromXp, isRankExemptFromLevels, resolveCurrentMember,
+      resolveAdminAccess, mountDrawerAndShell, recordHomuArchiveLog, clearSession
+    } from "./homu-core.js";
+
+    let stateData = {};
+    let isAdminUser = false;
+    let activeFilter = "all";
+    let searchText = "";
+    let stagedIdPhotoDataUrl = "";
+
+    function notify(msg, ok = true) {
+      const el = document.getElementById("notice");
+      el.textContent = msg;
+      el.className = "status-banner show " + (ok ? "status-ok" : "status-err");
+      setTimeout(() => { el.className = "status-banner"; }, 4000);
+    }
+
+    // قص وضغط الصورة بدقة بنسبة 3:2 (مثال: 480x320)
+    function processIdPhoto3x2(file, outW = 480, outH = 320, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        if (!file) return resolve("");
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("تعذر قراءة ملف الصورة."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("ملف الصورة غير صالح."));
+          img.onload = () => {
+            const targetRatio = 3 / 2;
+            const imgRatio = img.width / img.height;
+            let sx = 0, sy = 0, sw = img.width, sh = img.height;
+            if (imgRatio > targetRatio) {
+              sw = Math.round(img.height * targetRatio);
+              sx = Math.round((img.width - sw) / 2);
+            } else if (imgRatio < targetRatio) {
+              sh = Math.round(img.width / targetRatio);
+              sy = Math.round((img.height - sh) / 2);
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = outW;
+            canvas.height = outH;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function getIdVerificationState(m) {
+      const hasPhoto = Boolean(m && m.idPhoto && String(m.idPhoto).trim());
+      if (m && m.idVerified === true && hasPhoto) return "verified";
+      if (m && m.idPending === true && hasPhoto) return "pending";
+      return "unverified";
+    }
+
+    function renderPreviewBox(currentMember) {
+      const box = document.getElementById("idPreviewBox");
+      if (!box) return;
+      const src = stagedIdPhotoDataUrl || (currentMember && currentMember.idPhoto) || "";
+      if (src) {
+        box.innerHTML = `<img src="${escapeHtml(src)}" alt="معاينة الهوية 3:2" />`;
+      } else {
+        box.innerHTML = `<span class="id-unverified-q">?</span>`;
+      }
+    }
+
+    function renderIdCards() {
+      const membersMap = stateData.members || {};
+      const current = resolveCurrentMember(membersMap);
+      isAdminUser = resolveAdminAccess(current);
+
+      mountDrawerAndShell({
+        activePage: "idcard",
+        currentMember: current,
+        isAdmin: isAdminUser,
+        onLogout: () => {
+          clearSession();
+          stagedIdPhotoDataUrl = "";
+          renderIdCards();
+        }
+      });
+
+      const guestNotice = document.getElementById("verifyGuestNotice");
+      const verifyForm = document.getElementById("verifyIdForm");
+      if (current) {
+        guestNotice.style.display = "none";
+        verifyForm.style.display = "block";
+        const ageEl = document.getElementById("idAgeInput");
+        if (document.activeElement !== ageEl && !ageEl.dataset.dirty) {
+          ageEl.value = current.age ? String(current.age) : "";
+        }
+        renderPreviewBox(current);
+      } else {
+        guestNotice.style.display = "block";
+        verifyForm.style.display = "none";
+      }
+
+      const list = Object.entries(membersMap).map(([id, m]) => ({ id, ...m }));
+      const filtered = list.filter((m) => {
+        const st = getIdVerificationState(m);
+        if (activeFilter !== "all" && st !== activeFilter) return false;
+        const q = searchText.trim().toLowerCase();
+        if (!q) return true;
+        const sqText = formatSquadLabel(m.squad);
+        const hay = `${m.name || ""} ${m.age || ""} ${normalizeHomuRank(m.rank)} ${sqText} ${m.squad || ""}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      document.getElementById("idCardsCount").textContent = `${filtered.length} من ${list.length} هوية`;
+
+      const grid = document.getElementById("idCardsGrid");
+      if (!filtered.length) {
+        grid.innerHTML = `<p class="muted">لا توجد بطاقات هوية مطابقة للبحث أو الفلتر.</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((m) => {
+        const stateKind = getIdVerificationState(m);
+        const isVerified = stateKind === "verified";
+        const isPending = stateKind === "pending";
+
+        const photoHtml = isVerified && m.idPhoto
+          ? `<img src="${escapeHtml(m.idPhoto)}" alt="هوية ${escapeHtml(m.name || "عضو")}" class="id-real-photo" />
+             <span class="homu-verified-seal">مُوثّق</span>`
+          : `<span class="id-unverified-q">?</span>`;
+
+        const rankLabel = normalizeHomuRank(m.rank);
+        const sqLabel = formatSquadLabel(m.squad);
+        const lvlInfo = isRankExemptFromLevels(m.rank)
+          ? "معفى من المستويات"
+          : `لفل ${calcLevelFromXp(m.xp || 0).level} / 75`;
+
+        const statusBadge = isVerified
+          ? `<span class="status-pill-verified">✓ هوية موثّقة بختم العصابة</span>`
+          : isPending
+            ? `<span class="status-pill-pending">⏳ بانتظار ختم الإدارة</span>`
+            : `<span class="status-pill-unverified">✕ غير موثّقة (بانتظار التوثيق)</span>`;
+
+        let adminBtnHtml = "";
+        if (isAdminUser) {
+          if (!isVerified && m.idPhoto) {
+            adminBtnHtml = `<button type="button" class="btn-ok" onclick="approveIdStamp('${escapeHtml(m.id)}')">ختم وتوثيق الهوية</button>`;
+          } else if (isVerified) {
+            adminBtnHtml = `<button type="button" class="btn-del" onclick="revokeIdStamp('${escapeHtml(m.id)}')">إلغاء الختم</button>`;
+          }
+        }
+
+        const serialCode = `HOMU-${String(m.id || "").slice(-6).toUpperCase() || "0001"}`;
+
+        return `
+          <article class="homu-id-card">
+            <div class="homu-id-header">
+              <div class="homu-id-emblem">H</div>
+              <div class="homu-id-brand">HOMUNCULUS</div>
+              <div class="homu-id-sub">BAGHDAD • بطاقة عضوية</div>
+            </div>
+
+            <div class="homu-id-body">
+              <div class="id-photo-slot">
+                ${photoHtml}
+              </div>
+
+              <div class="id-fields">
+                <div class="id-field-row">
+                  <span class="id-field-label">الاسم:</span>
+                  <span class="id-field-val">${escapeHtml(m.name || "—")}</span>
+                </div>
+                <div class="id-field-row">
+                  <span class="id-field-label">العمر:</span>
+                  <span class="id-field-val">${m.age ? `${escapeHtml(String(m.age))} سنة` : "غير محدد"}</span>
+                </div>
+                <div class="id-field-row">
+                  <span class="id-field-label">الرتبة:</span>
+                  <span class="id-field-val">${escapeHtml(rankLabel)}</span>
+                </div>
+                <div class="id-field-row">
+                  <span class="id-field-label">الفرقة:</span>
+                  <span class="id-field-val">${escapeHtml(sqLabel || "بدون فرقة")}</span>
+                </div>
+                <div class="id-field-row">
+                  <span class="id-field-label">المستوى:</span>
+                  <span class="id-field-val">${escapeHtml(lvlInfo)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="homu-id-footer">
+              <div>
+                ${statusBadge}
+                <span class="muted" style="margin-right:6px;">#${escapeHtml(serialCode)}</span>
+              </div>
+              ${adminBtnHtml}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("idAgeInput").addEventListener("input", (e) => {
+      e.target.dataset.dirty = "1";
+    });
+
+    document.getElementById("idPhotoFile").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        stagedIdPhotoDataUrl = await processIdPhoto3x2(file, 480, 320, 0.82);
+        const current = resolveCurrentMember(stateData.members || {});
+        renderPreviewBox(current);
+        notify("تم ضبط الصورة على أبعاد الهوية (3:2) — اضغط إرسال وطلب توثيق الهوية.");
+      } catch (err) {
+        notify(err.message || "تعذر معالجة صورة الهوية.", false);
+      }
+    });
+
+    document.getElementById("clearIdPhotoBtn").addEventListener("click", async () => {
+      const current = resolveCurrentMember(stateData.members || {});
+      stagedIdPhotoDataUrl = "";
+      document.getElementById("idPhotoFile").value = "";
+      if (current && current.id) {
+        await update(ref(db, `homu_state/members/${current.id}`), {
+          idPhoto: "",
+          idVerified: false,
+          idPending: false
+        });
+        notify("تمت إزالة صورة الهوية وعادت الخانة إلى علامة الاستفهام (?).");
+      }
+      renderPreviewBox(null);
+    });
+
+    document.getElementById("verifyIdForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const current = resolveCurrentMember(stateData.members || {});
+      if (!current || !current.id) return notify("سجّل دخولك أولاً.", false);
+
+      const ageVal = Number(document.getElementById("idAgeInput").value);
+      if (!ageVal || ageVal < 10 || ageVal > 99) {
+        return notify("أدخل عمراً صحيحاً.", false);
+      }
+
+      const photoToSave = stagedIdPhotoDataUrl || current.idPhoto || "";
+      if (!photoToSave) {
+        return notify("يجب اختيار صورة هوية (3:2) لتوثيق هويتك.", false);
+      }
+
+      const btn = document.getElementById("submitIdVerifyBtn");
+      btn.disabled = true;
+      btn.textContent = "جاري الإرسال...";
+      try {
+        // إذا كان المستخدم إدارياً يختم مباشرة، وإلا يرسلها بانتظار ختم الإدارة
+        const autoVerifyAdmin = isAdminUser;
+        await update(ref(db, `homu_state/members/${current.id}`), {
+          age: ageVal,
+          idPhoto: photoToSave,
+          idVerified: autoVerifyAdmin,
+          idPending: !autoVerifyAdmin,
+          idUpdatedAt: new Date().toLocaleString("ar-IQ")
+        });
+        stagedIdPhotoDataUrl = "";
+        document.getElementById("idAgeInput").dataset.dirty = "";
+        document.getElementById("idPhotoFile").value = "";
+        await recordHomuArchiveLog(
+          "الهويات",
+          autoVerifyAdmin ? "توثيق وختم هوية" : "طلب توثيق هوية",
+          `قدم ${current.name} (العمر: ${ageVal}) صورة هوية 3:2 ${autoVerifyAdmin ? "وتم ختمها" : "بانتظار ختم الإدارة"}.`
+        );
+        notify(
+          autoVerifyAdmin
+            ? "تم تحديث وتوثيق هويتك وختمها بشعار العصابة."
+            : "تم إرسال صورة الهوية والعمر بنجاح — بانتظار ختم الإدارة."
+        );
+      } catch (err) {
+        notify("تعذر إرسال التوثيق: " + (err.message || "خطأ"), false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "إرسال وطلب توثيق الهوية";
+      }
+    });
+
+    window.approveIdStamp = async (memberId) => {
+      if (!isAdminUser) return notify("صلاحية الإدارة مطلوبة لختم الهوية.", false);
+      const m = stateData.members?.[memberId];
+      if (!m || !m.idPhoto) return notify("لا توجد صورة هوية مرفوعة لهذا العضو.", false);
+      await update(ref(db, `homu_state/members/${memberId}`), {
+        idVerified: true,
+        idPending: false,
+        idVerifiedAt: new Date().toLocaleString("ar-IQ")
+      });
+      await recordHomuArchiveLog("الهويات", "ختم هوية عضو", `تم ختم وتوثيق هوية العضو (${m.name || memberId}) بشعار العصابة.`);
+      notify(`تم ختم هوية ${m.name || "العضو"} بنجاح.`);
+    };
+
+    window.revokeIdStamp = async (memberId) => {
+      if (!isAdminUser) return notify("صلاحية الإدارة مطلوبة.", false);
+      const m = stateData.members?.[memberId];
+      if (!m) return;
+      await update(ref(db, `homu_state/members/${memberId}`), {
+        idVerified: false,
+        idPending: Boolean(m.idPhoto)
+      });
+      await recordHomuArchiveLog("الهويات", "إلغاء ختم هوية", `تم إلغاء ختم هوية العضو (${m.name || memberId}).`);
+      notify("تم إلغاء ختم الهوية.");
+    };
+
+    document.querySelectorAll("#idFilterChips .id-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll("#idFilterChips .id-chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        activeFilter = chip.dataset.f || "all";
+        renderIdCards();
+      });
+    });
+
+    document.getElementById("idSearchInput").addEventListener("input", (e) => {
+      searchText = e.target.value || "";
+      renderIdCards();
+    });
+
+    onValue(stateRef, (snap) => {
+      stateData = snap.val() || {};
+      renderIdCards();
+    });
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
