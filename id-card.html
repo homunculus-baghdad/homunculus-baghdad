@@ -68,6 +68,8 @@
       border: 1.5px solid rgba(207, 165, 99, 0.55);
       background: #0b0909 url("./membership.jpg") center / 100% 100% no-repeat;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
     }
 
     /* المستطيل الطولي للصورة الشخصية محسوب من (136x168) داخل (800x533) */
@@ -213,10 +215,11 @@
       gap: 8px;
       font-size: 0.82rem;
     }
-    .id-admin-actions {
+    .id-card-actions {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
+      align-items: center;
     }
     .crop-preview-box {
       width: 136px;
@@ -234,6 +237,67 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+    }
+
+    /* إعدادات الطباعة */
+    @media print {
+      @page {
+        size: auto;
+        margin: 12mm;
+      }
+      body {
+        background: #0b0909 !important;
+        color: #f4ece1 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      header,
+      #notice,
+      #verifyCard,
+      .id-summary-strip,
+      .id-toolbar,
+      #idSearchInput,
+      #idFilterChips,
+      .id-card-actions,
+      .no-print {
+        display: none !important;
+      }
+      main {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+      .card {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      .id-cards-grid {
+        display: block !important;
+      }
+      .id-card-wrapper {
+        display: none !important;
+      }
+      .id-card-wrapper.print-target {
+        display: block !important;
+        max-width: 540px;
+        margin: 0 auto !important;
+        break-inside: avoid;
+      }
+      .homu-id-card {
+        box-shadow: none !important;
+        font-size: 16px;
+      }
+      .homu-id-card .id-overlay-line {
+        font-size: 0.92rem !important;
+      }
+      .homu-id-card .id-card-bottom-bar {
+        font-size: 0.78rem !important;
+      }
+      .homu-id-card .homu-verified-seal {
+        font-size: 0.68rem !important;
+      }
     }
   </style>
 </head>
@@ -283,6 +347,7 @@
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
           <button type="submit" class="btn" id="submitIdVerifyBtn">إرسال وطلب توثيق الهوية</button>
           <button type="button" class="btn-sec" id="clearIdPhotoBtn">إزالة صورة الهوية</button>
+          <button type="button" class="btn-sec" id="printMyCardBtn" style="display:none;">طباعة بطاقتي</button>
         </div>
       </form>
     </section>
@@ -336,6 +401,7 @@
     let activeFilter = "all";
     let searchText = "";
     let stagedIdPhotoDataUrl = "";
+    let currentMemberId = "";
 
     function notify(msg, ok = true) {
       const el = document.getElementById("notice");
@@ -394,9 +460,32 @@
       }
     }
 
+    window.printMemberCard = (memberId) => {
+      const wrappers = document.querySelectorAll("#idCardsGrid .id-card-wrapper");
+      let found = false;
+      wrappers.forEach((w) => {
+        const match = w.dataset.memberId === memberId;
+        w.classList.toggle("print-target", match);
+        if (match) found = true;
+      });
+      if (!found) {
+        return notify("البطاقة غير ظاهرة ضمن الفلتر الحالي — غيّر الفلتر إلى «الكل» ثم اطبع.", false);
+      }
+      window.print();
+      setTimeout(() => {
+        wrappers.forEach((w) => w.classList.remove("print-target"));
+      }, 600);
+    };
+
+    document.getElementById("printMyCardBtn").addEventListener("click", () => {
+      if (!currentMemberId) return notify("سجّل دخولك أولاً لطباعة بطاقتك.", false);
+      window.printMemberCard(currentMemberId);
+    });
+
     function renderIdCards() {
       const membersMap = stateData.members || {};
       const current = resolveCurrentMember(membersMap);
+      currentMemberId = current && current.id ? String(current.id) : "";
       isAdminUser = resolveAdminAccess(current);
 
       mountDrawerAndShell({
@@ -406,15 +495,18 @@
         onLogout: () => {
           clearSession();
           stagedIdPhotoDataUrl = "";
+          currentMemberId = "";
           renderIdCards();
         }
       });
 
       const guestNotice = document.getElementById("verifyGuestNotice");
       const verifyForm = document.getElementById("verifyIdForm");
+      const printMyBtn = document.getElementById("printMyCardBtn");
       if (current) {
         guestNotice.style.display = "none";
         verifyForm.style.display = "block";
+        printMyBtn.style.display = currentMemberId ? "inline-block" : "none";
         const ageEl = document.getElementById("idAgeInput");
         if (document.activeElement !== ageEl && !ageEl.dataset.dirty) {
           ageEl.value = current.age ? String(current.age) : "";
@@ -423,6 +515,7 @@
       } else {
         guestNotice.style.display = "block";
         verifyForm.style.display = "none";
+        printMyBtn.style.display = "none";
       }
 
       const list = Object.entries(membersMap).map(([id, m]) => ({ id, ...m }));
@@ -480,6 +573,8 @@
             ? `<span class="status-pill-pending">⏳ بانتظار الختم</span>`
             : `<span class="status-pill-unverified">✕ غير موثّق</span>`;
 
+        const printBtnHtml = `<button type="button" class="btn-sec" style="padding:4px 10px; font-size:0.78rem;" onclick="printMemberCard('${escapeHtml(m.id)}')">طباعة الهوية</button>`;
+
         let adminBtnHtml = "";
         if (isAdminUser) {
           const stampBtn = !isVerified && m.idPhoto
@@ -488,13 +583,13 @@
               ? `<button type="button" class="btn-del" style="padding:4px 10px; font-size:0.78rem;" onclick="revokeIdStamp('${escapeHtml(m.id)}')">إلغاء الختم</button>`
               : "";
           const editAgeBtn = `<button type="button" class="btn-sec" style="padding:4px 9px; font-size:0.76rem;" onclick="editMemberAgePrompt('${escapeHtml(m.id)}')">تعديل العمر</button>`;
-          adminBtnHtml = `<div class="id-admin-actions">${stampBtn}${editAgeBtn}</div>`;
+          adminBtnHtml = `${stampBtn}${editAgeBtn}`;
         }
 
         const serialCode = `HOMU-${String(m.id || "").slice(-6).toUpperCase() || "0001"}`;
 
         return `
-          <div>
+          <div class="id-card-wrapper" data-member-id="${escapeHtml(m.id)}">
             <article class="homu-id-card">
               <div class="id-small-photo-box">
                 ${photoInnerHtml}
@@ -518,7 +613,10 @@
               <div class="muted">
                 <strong>${escapeHtml(sqLabel || "بدون فرقة")}</strong> • <span>${escapeHtml(lvlInfo)}</span>
               </div>
-              ${adminBtnHtml}
+              <div class="id-card-actions">
+                ${printBtnHtml}
+                ${adminBtnHtml}
+              </div>
             </div>
           </div>
         `;
