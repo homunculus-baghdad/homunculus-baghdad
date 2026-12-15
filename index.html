@@ -115,15 +115,27 @@
     let stateData = {};
     let fallbackMeetups = {};
 
+    function parseSortTimestamp(item) {
+      if (typeof item?.ts === "number" && Number.isFinite(item.ts)) return item.ts;
+      if (typeof item?.createdAt === "number" && Number.isFinite(item.createdAt)) return item.createdAt;
+      const parsed = Date.parse(String(item?.createdAt || item?.date || ""));
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+
     function mergeMeetups(stateObj, externalObj) {
-      const merged = {};
+      const merged = new Map();
+
       for (const [k, v] of Object.entries(externalObj || {})) {
-        if (v && typeof v === "object") merged[k] = v;
+        if (v && typeof v === "object") merged.set(`ext_${k}`, { _id: k, ...v });
       }
       for (const [k, v] of Object.entries(stateObj?.meetups || {})) {
-        if (v && typeof v === "object") merged[k] = v;
+        if (v && typeof v === "object") merged.set(`meetups_${k}`, { _id: k, ...v });
       }
-      return Object.values(merged).sort((a, b) => (b.createdAt || b.ts || 0) - (a.createdAt || a.ts || 0));
+      for (const [k, v] of Object.entries(stateObj?.meetings || {})) {
+        if (v && typeof v === "object") merged.set(`meetings_${k}`, { _id: k, ...v });
+      }
+
+      return Array.from(merged.values()).sort((a, b) => parseSortTimestamp(b) - parseSortTimestamp(a));
     }
 
     function resolveRulesList(stateObj) {
@@ -163,7 +175,7 @@
             const imgSrc = resolveEntryImage(n);
             return `
               <article class="law-box">
-                <strong>${escapeHtml(n.title || "خبر")}</strong> <span class="muted">• ${escapeHtml(n.date || "")}</span>
+                <strong>${escapeHtml(n.title || "خبر")}</strong> <span class="muted">• ${escapeHtml(n.date || n.createdAt || "")}</span>
                 <p style="margin:6px 0 0; line-height:1.65; white-space:pre-line;">${escapeHtml(n.body || n.text || "")}</p>
                 ${imgSrc ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(n.title || "صورة خبر")}" class="homu-media-below home-img-clickable" onclick="openHomeLightbox(this.src)" />` : ""}
               </article>
@@ -174,15 +186,19 @@
       const mList = mergeMeetups(stateData, fallbackMeetups);
       document.getElementById("homeMeetupsBox").innerHTML = mList.length
         ? mList.map((m) => {
+            const heading = m.title || m.place || "لقاء";
+            const placeText = m.place && m.title ? `المكان: ${m.place}` : "";
+            const detailText = m.desc || m.goal || m.details || "";
             const scopeText = m.inviteScope
               ? formatAudienceScopeText(m, { membersMap, prefix: "المدعوون" })
               : `الرتب: ${Array.isArray(m.ranks) ? m.ranks.join(" ، ") : (m.ranks || "الكل")}`;
             return `
               <div class="law-box" style="margin:0;">
-                <strong>${escapeHtml(m.place || "لقاء")}</strong>
-                <div class="muted" style="margin-top:4px;">الوقت: ${escapeHtml(m.time || "")}</div>
+                <strong>${escapeHtml(heading)}</strong>
+                ${placeText ? `<div class="muted" style="margin-top:4px;">${escapeHtml(placeText)}</div>` : ""}
+                <div class="muted" style="margin-top:3px;">الوقت: ${escapeHtml(m.time || "")}</div>
                 <div class="muted">${escapeHtml(scopeText)}</div>
-                <p style="margin:6px 0 0; font-size:0.88rem; line-height:1.6;">${escapeHtml(m.goal || "")}</p>
+                ${detailText ? `<p style="margin:6px 0 0; font-size:0.88rem; line-height:1.6; white-space:pre-line;">${escapeHtml(detailText)}</p>` : ""}
               </div>
             `;
           }).join("")
