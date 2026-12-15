@@ -212,6 +212,41 @@
       height: 100%;
       object-fit: cover;
     }
+
+    /* أقسام العرض المحدّثة للقاءات والمهمات والقوانين والأخبار والتاريخ */
+    .homu-sub-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .homu-feed-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .homu-target-pill {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 0.76rem;
+      color: var(--gold);
+      background: rgba(207, 165, 99, 0.12);
+      border: 1px solid rgba(207, 165, 99, 0.35);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .homu-post-img-below {
+      display: block;
+      max-width: 100%;
+      width: auto;
+      max-height: 240px;
+      border-radius: 8px;
+      border: 1px solid rgba(207, 165, 99, 0.45);
+      margin-top: 10px;
+      object-fit: cover;
+    }
   </style>
 </head>
 <body>
@@ -274,333 +309,4 @@
 
       <div class="id-filter-chips" id="idFilterChips" style="margin-bottom:14px;">
         <button type="button" class="id-chip active" data-f="all">الكل</button>
-        <button type="button" class="id-chip" data-f="verified">هويات موثّقة</button>
-        <button type="button" class="id-chip" data-f="pending">بانتظار الختم</button>
-        <button type="button" class="id-chip" data-f="unverified">غير موثّقة (?)</button>
-      </div>
-
-      <div class="id-cards-grid" id="idCardsGrid">
-        <p class="muted">جاري تحميل بطاقات الهوية...</p>
-      </div>
-    </section>
-  </main>
-
-  <script type="module">
-    import {
-      db, stateRef, ref, update, onValue,
-      escapeHtml, normalizeHomuRank, formatSquadLabel,
-      calcLevelFromXp, isRankExemptFromLevels, resolveCurrentMember,
-      resolveAdminAccess, mountDrawerAndShell, recordHomuArchiveLog, clearSession
-    } from "./homu-core.js";
-
-    let stateData = {};
-    let isAdminUser = false;
-    let activeFilter = "all";
-    let searchText = "";
-    let stagedIdPhotoDataUrl = "";
-
-    function notify(msg, ok = true) {
-      const el = document.getElementById("notice");
-      el.textContent = msg;
-      el.className = "status-banner show " + (ok ? "status-ok" : "status-err");
-      setTimeout(() => { el.className = "status-banner"; }, 4000);
-    }
-
-    function processIdPhotoPortrait(file, outW = 272, outH = 336, quality = 0.82) {
-      return new Promise((resolve, reject) => {
-        if (!file) return resolve("");
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error("تعذر قراءة ملف الصورة."));
-        reader.onload = () => {
-          const img = new Image();
-          img.onerror = () => reject(new Error("ملف الصورة غير صالح."));
-          img.onload = () => {
-            const targetRatio = outW / outH;
-            const imgRatio = img.width / img.height;
-            let sx = 0, sy = 0, sw = img.width, sh = img.height;
-            if (imgRatio > targetRatio) {
-              sw = Math.round(img.height * targetRatio);
-              sx = Math.round((img.width - sw) / 2);
-            } else if (imgRatio < targetRatio) {
-              sh = Math.round(img.width / targetRatio);
-              sy = Math.round((img.height - sh) / 2);
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = outW;
-            canvas.height = outH;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
-            resolve(canvas.toDataURL("image/jpeg", quality));
-          };
-          img.src = reader.result;
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function getIdVerificationState(m) {
-      const hasPhoto = Boolean(m && m.idPhoto && String(m.idPhoto).trim());
-      if (m && m.idVerified === true && hasPhoto) return "verified";
-      if (m && m.idPending === true && hasPhoto) return "pending";
-      return "unverified";
-    }
-
-    function renderPreviewBox(currentMember) {
-      const box = document.getElementById("idPreviewBox");
-      if (!box) return;
-      const src = stagedIdPhotoDataUrl || (currentMember && currentMember.idPhoto) || "";
-      if (src) {
-        box.innerHTML = `<img src="${escapeHtml(src)}" alt="معاينة الصورة الشخصية" />`;
-      } else {
-        box.innerHTML = `<span class="id-unverified-q">?</span>`;
-      }
-    }
-
-    function renderIdCards() {
-      const membersMap = stateData.members || {};
-      const current = resolveCurrentMember(membersMap);
-      isAdminUser = resolveAdminAccess(current);
-
-      mountDrawerAndShell({
-        activePage: "idcard",
-        currentMember: current,
-        isAdmin: isAdminUser,
-        onLogout: () => {
-          clearSession();
-          stagedIdPhotoDataUrl = "";
-          renderIdCards();
-        }
-      });
-
-      const guestNotice = document.getElementById("verifyGuestNotice");
-      const verifyForm = document.getElementById("verifyIdForm");
-      if (current) {
-        guestNotice.style.display = "none";
-        verifyForm.style.display = "block";
-        const ageEl = document.getElementById("idAgeInput");
-        if (document.activeElement !== ageEl && !ageEl.dataset.dirty) {
-          ageEl.value = current.age ? String(current.age) : "";
-        }
-        renderPreviewBox(current);
-      } else {
-        guestNotice.style.display = "block";
-        verifyForm.style.display = "none";
-      }
-
-      const list = Object.entries(membersMap).map(([id, m]) => ({ id, ...m }));
-      const filtered = list.filter((m) => {
-        const st = getIdVerificationState(m);
-        if (activeFilter !== "all" && st !== activeFilter) return false;
-        const q = searchText.trim().toLowerCase();
-        if (!q) return true;
-        const sqText = formatSquadLabel(m.squad);
-        const hay = `${m.name || ""} ${m.age || ""} ${normalizeHomuRank(m.rank)} ${sqText} ${m.squad || ""}`.toLowerCase();
-        return hay.includes(q);
-      });
-
-      document.getElementById("idCardsCount").textContent = `${filtered.length} من ${list.length} هوية`;
-
-      const grid = document.getElementById("idCardsGrid");
-      if (!filtered.length) {
-        grid.innerHTML = `<p class="muted">لا توجد بطاقات هوية مطابقة للبحث أو الفلتر.</p>`;
-        return;
-      }
-
-      grid.innerHTML = filtered.map((m) => {
-        const stateKind = getIdVerificationState(m);
-        const isVerified = stateKind === "verified";
-        const isPending = stateKind === "pending";
-
-        const photoInnerHtml = isVerified && m.idPhoto
-          ? `<img src="${escapeHtml(m.idPhoto)}" alt="صورة ${escapeHtml(m.name || "عضو")}" class="id-real-photo" />
-             <span class="homu-verified-seal">⚔ مُوثّق</span>`
-          : `<span class="id-unverified-q">?</span>`;
-
-        const rankLabel = normalizeHomuRank(m.rank);
-        const sqLabel = formatSquadLabel(m.squad);
-        const lvlInfo = isRankExemptFromLevels(m.rank)
-          ? "معفى من المستويات"
-          : `لفل ${calcLevelFromXp(m.xp || 0).level} / 75`;
-
-        const statusBadge = isVerified
-          ? `<span class="status-pill-verified">✓ موثّق</span>`
-          : isPending
-            ? `<span class="status-pill-pending">⏳ بانتظار الختم</span>`
-            : `<span class="status-pill-unverified">✕ غير موثّق</span>`;
-
-        let adminBtnHtml = "";
-        if (isAdminUser) {
-          if (!isVerified && m.idPhoto) {
-            adminBtnHtml = `<button type="button" class="btn-ok" style="padding:4px 10px; font-size:0.78rem;" onclick="approveIdStamp('${escapeHtml(m.id)}')">ختم وتوثيق الهوية</button>`;
-          } else if (isVerified) {
-            adminBtnHtml = `<button type="button" class="btn-del" style="padding:4px 10px; font-size:0.78rem;" onclick="revokeIdStamp('${escapeHtml(m.id)}')">إلغاء الختم</button>`;
-          }
-        }
-
-        const serialCode = `HOMU-${String(m.id || "").slice(-6).toUpperCase() || "0001"}`;
-
-        return `
-          <div>
-            <article class="homu-id-card">
-              <div class="id-small-photo-box">
-                ${photoInnerHtml}
-              </div>
-
-              <div class="id-card-fields-overlay">
-                <div class="id-overlay-line id-field-name">${escapeHtml(m.name || "—")}</div>
-                <div class="id-overlay-line id-field-age">${m.age ? `${escapeHtml(String(m.age))} سنة` : "غير محدد"}</div>
-                <div class="id-overlay-line id-field-rank">${escapeHtml(rankLabel)}</div>
-              </div>
-
-              <div class="id-card-bottom-bar">
-                ${statusBadge}
-                <span style="color:#e6dfd5; background:rgba(15,12,11,0.82); padding:1px 6px; border-radius:999px; border:1px solid rgba(207,165,99,0.35);">
-                  #${escapeHtml(serialCode)}
-                </span>
-              </div>
-            </article>
-
-            <div class="id-details-meta">
-              <div class="muted">
-                <strong>${escapeHtml(sqLabel || "بدون فرقة")}</strong> • <span>${escapeHtml(lvlInfo)}</span>
-              </div>
-              ${adminBtnHtml}
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    document.getElementById("idAgeInput").addEventListener("input", (e) => {
-      e.target.dataset.dirty = "1";
-    });
-
-    document.getElementById("idPhotoFile").addEventListener("change", async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      try {
-        stagedIdPhotoDataUrl = await processIdPhotoPortrait(file, 272, 336, 0.82);
-        const current = resolveCurrentMember(stateData.members || {});
-        renderPreviewBox(current);
-        notify("تم ضبط الصورة الشخصية بالمستطيل الطولي — اضغط إرسال وطلب توثيق الهوية.");
-      } catch (err) {
-        notify(err.message || "تعذر معالجة الصورة الشخصية.", false);
-      }
-    });
-
-    document.getElementById("clearIdPhotoBtn").addEventListener("click", async () => {
-      const current = resolveCurrentMember(stateData.members || {});
-      stagedIdPhotoDataUrl = "";
-      document.getElementById("idPhotoFile").value = "";
-      if (current && current.id) {
-        await update(ref(db, `homu_state/members/${current.id}`), {
-          idPhoto: "",
-          idVerified: false,
-          idPending: false
-        });
-        notify("تمت إزالة الصورة الشخصية وعاد المستطيل إلى علامة الاستفهام (?).");
-      }
-      renderPreviewBox(null);
-    });
-
-    document.getElementById("verifyIdForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const current = resolveCurrentMember(stateData.members || {});
-      if (!current || !current.id) return notify("سجّل دخولك أولاً.", false);
-
-      const ageVal = Number(document.getElementById("idAgeInput").value);
-      if (!ageVal || ageVal < 10 || ageVal > 99) {
-        return notify("أدخل عمراً صحيحاً.", false);
-      }
-
-      const photoToSave = stagedIdPhotoDataUrl || current.idPhoto || "";
-      if (!photoToSave) {
-        return notify("يجب رفع صورة شخصية لتوثيق هويتك.", false);
-      }
-
-      const btn = document.getElementById("submitIdVerifyBtn");
-      btn.disabled = true;
-      btn.textContent = "جاري الإرسال...";
-      try {
-        const autoVerifyAdmin = isAdminUser;
-        await update(ref(db, `homu_state/members/${current.id}`), {
-          age: ageVal,
-          idPhoto: photoToSave,
-          idVerified: autoVerifyAdmin,
-          idPending: !autoVerifyAdmin,
-          idUpdatedAt: new Date().toLocaleString("ar-IQ")
-        });
-        stagedIdPhotoDataUrl = "";
-        document.getElementById("idAgeInput").dataset.dirty = "";
-        document.getElementById("idPhotoFile").value = "";
-        await recordHomuArchiveLog(
-          "الهويات",
-          autoVerifyAdmin ? "توثيق وختم هوية" : "طلب توثيق هوية",
-          `قدم ${current.name} (العمر: ${ageVal}) صورة شخصية طولية ${autoVerifyAdmin ? "وتم ختمها" : "بانتظار ختم الإدارة"}.`
-        );
-        notify(
-          autoVerifyAdmin
-            ? "تم توثيق هويتك وختمها بشعار العصابة."
-            : "تم إرسال الصورة الشخصية والعمر بنجاح — بانتظار ختم الإدارة."
-        );
-      } catch (err) {
-        notify("تعذر إرسال التوثيق: " + (err.message || "خطأ"), false);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "إرسال وطلب توثيق الهوية";
-      }
-    });
-
-    window.approveIdStamp = async (memberId) => {
-      if (!isAdminUser) return notify("صلاحية الإدارة مطلوبة لختم الهوية.", false);
-      const m = stateData.members?.[memberId];
-      if (!m || !m.idPhoto) return notify("لا توجد صورة شخصية مرفوعة لهذا العضو.", false);
-      await update(ref(db, `homu_state/members/${memberId}`), {
-        idVerified: true,
-        idPending: false,
-        idVerifiedAt: new Date().toLocaleString("ar-IQ")
-      });
-      await recordHomuArchiveLog("الهويات", "ختم هوية عضو", `تم ختم وتوثيق هوية العضو (${m.name || memberId}) بشعار العصابة.`);
-      notify(`تم ختم هوية ${m.name || "العضو"} بنجاح.`);
-    };
-
-    window.revokeIdStamp = async (memberId) => {
-      if (!isAdminUser) return notify("صلاحية الإدارة مطلوبة.", false);
-      const m = stateData.members?.[memberId];
-      if (!m) return;
-      await update(ref(db, `homu_state/members/${memberId}`), {
-        idVerified: false,
-        idPending: Boolean(m.idPhoto)
-      });
-      await recordHomuArchiveLog("الهويات", "إلغاء ختم هوية", `تم إلغاء ختم هوية العضو (${m.name || memberId}).`);
-      notify("تم إلغاء ختم الهوية.");
-    };
-
-    document.querySelectorAll("#idFilterChips .id-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        document.querySelectorAll("#idFilterChips .id-chip").forEach((c) => c.classList.remove("active"));
-        chip.classList.add("active");
-        activeFilter = chip.dataset.f || "all";
-        renderIdCards();
-      });
-    });
-
-    document.getElementById("idSearchInput").addEventListener("input", (e) => {
-      searchText = e.target.value || "";
-      renderIdCards();
-    });
-
-    onValue(stateRef, (snap) => {
-      stateData = snap.val() || {};
-      renderIdCards();
-    });
-  </script>
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
-    }
-  </script>
-</body>
-</html>
+        <button type="button" class="id-
