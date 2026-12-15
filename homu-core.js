@@ -136,31 +136,6 @@ export function calcLevelFromXp(xpRaw) {
   return { xp, level, maxLevel: MAX_LEVEL, progressPct, tierTag };
 }
 
-export async function hashPassword(plainText) {
-  const clean = String(plainText || "");
-  if (!clean) return "";
-  if (clean.startsWith("sha256:")) return clean;
-  if (window.crypto && window.crypto.subtle && window.TextEncoder) {
-    const data = new TextEncoder().encode(clean);
-    const hashBuffer = await window.crypto.subtle.digest("SHA-256", data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return "sha256:" + hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
-  }
-  let h1 = 0x811c9dc5;
-  for (let i = 0; i < clean.length; i++) {
-    h1 ^= clean.charCodeAt(i);
-    h1 = Math.imul(h1, 0x01000193);
-  }
-  return "fnv1a:" + (h1 >>> 0).toString(16).padStart(8, "0");
-}
-
-export function matchesStoredPassword(storedPass, inputPlain, inputHash) {
-  if (!storedPass) return false;
-  if (storedPass === inputHash) return true;
-  if (!storedPass.startsWith("sha256:") && !storedPass.startsWith("fnv1a:") && storedPass === inputPlain) return true;
-  return false;
-}
-
 export function getSavedSession() {
   try {
     return JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
@@ -169,11 +144,11 @@ export function getSavedSession() {
   }
 }
 
-export function saveSession(memberId, contact, passwordHash) {
+export function saveSession(memberId, contact, authUid = "") {
   localStorage.setItem(SESSION_KEY, JSON.stringify({
     memberId,
     contact: normContact(contact),
-    passwordHash
+    authUid: String(authUid || "")
   }));
 }
 
@@ -185,16 +160,26 @@ export function clearSession() {
 export function resolveCurrentMember(membersMap) {
   const sess = getSavedSession();
   if (!sess || !membersMap) return null;
+
   const direct = membersMap[sess.memberId];
-  if (direct && normContact(direct.contact) === sess.contact && direct.password === sess.passwordHash) {
-    return { id: sess.memberId, ...direct };
+  if (direct) {
+    const uidMatch = sess.authUid && direct.authUid === sess.authUid;
+    const contactMatch = sess.contact && normContact(direct.contact) === sess.contact;
+    if (uidMatch || contactMatch) {
+      return { id: sess.memberId, ...direct };
+    }
   }
+
   for (const [id, item] of Object.entries(membersMap)) {
-    if (normContact(item.contact) === sess.contact && item.password === sess.passwordHash) {
-      saveSession(id, item.contact, item.password);
+    if (!item) continue;
+    const uidMatch = sess.authUid && item.authUid === sess.authUid;
+    const contactMatch = sess.contact && normContact(item.contact) === sess.contact;
+    if (uidMatch || contactMatch) {
+      saveSession(id, item.contact, item.authUid || sess.authUid || "");
       return { id, ...item };
     }
   }
+
   return null;
 }
 
