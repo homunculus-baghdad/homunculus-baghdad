@@ -5,6 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>قوانين كيان هومو | Homunculus Baghdad</title>
   <link rel="stylesheet" href="./homu-style.css" />
+  <style>
+    .rules-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .rules-top-bar h2 {
+      margin: 0;
+    }
+  </style>
 </head>
 <body>
   <header>
@@ -23,15 +36,23 @@
     <div id="rulesNotice" class="status-banner status-ok"></div>
 
     <section class="card">
-      <h2>دستور وقوانين Homunculus Baghdad (Homu)</h2>
+      <div class="rules-top-bar">
+        <h2>دستور وقوانين Homunculus Baghdad (Homu)</h2>
+        <span class="muted" id="rulesCountBadge">0 بند</span>
+      </div>
       <p class="muted">الالتزام بهذه البنود واجب على جميع أعضاء الكيان بمختلف الرتب والفرق الأربعة.</p>
+      <input type="search" id="ruleSearchInput" placeholder="ابحث في عناوين أو نصوص القوانين..." style="margin-bottom:12px;" />
       <div id="rulesList">
         <p class="muted">جاري تحميل القوانين...</p>
       </div>
     </section>
 
     <section class="card" id="adminRulesBox" style="display:none;">
-      <h3>إضافة بند إضافي إلى القوانين (للإدارة)</h3>
+      <h3>إدارة بنود القوانين (للإدارة)</h3>
+      <div style="margin-bottom:14px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <button type="button" class="btn-sec" id="seedDefaultRulesBtn">اعتماد القوانين الافتراضية في قاعدة البيانات</button>
+        <span class="muted" style="font-size:0.8rem;">يُستخدم لنسخ القوانين السبعة الأساسية إلى قاعدة البيانات عند الحاجة.</span>
+      </div>
       <form id="addRuleForm">
         <label>عنوان البند أو القانون</label>
         <input type="text" id="ruleTitleInput" placeholder="مثال: القانون الثامن: الانضباط" required />
@@ -44,21 +65,22 @@
 
   <script type="module">
     import {
-      db, stateRef, ref, onValue, set, push, remove,
-      escapeHtml, HOMU_SEVEN_LAWS,
-      resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell
+      app, db, stateRef, ref, onValue, set, push, remove,
+      escapeHtml, HOMU_SEVEN_LAWS, resolveRuleBody, recordHomuArchiveLog,
+      resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell, clearSession
     } from "./homu-core.js";
 
     const rulesRef = ref(db, "homu_state/rules");
     let stateData = {};
     let currentRulesMap = {};
     let isAdminUser = false;
+    let ruleSearch = "";
 
-    function showNotice(msg) {
+    function showNotice(msg, ok = true) {
       const el = document.getElementById("rulesNotice");
       if (!el) return;
       el.textContent = msg;
-      el.className = "status-banner status-ok show";
+      el.className = `status-banner ${ok ? "status-ok" : "status-err"} show`;
       setTimeout(() => { el.className = "status-banner status-ok"; }, 3500);
     }
 
@@ -66,17 +88,45 @@
       const listEl = document.getElementById("rulesList");
       if (!listEl) return;
 
-      const entries = Object.entries(currentRulesMap || {});
-      const items = entries.length
-        ? entries.map(([id, r], idx) => ({ id, num: idx + 1, title: r.title || "", body: r.body || "", canDelete: true }))
-        : HOMU_SEVEN_LAWS.map((r, idx) => ({ id: null, num: idx + 1, title: r.title, body: r.body, canDelete: false }));
+      const entries = Object.entries(currentRulesMap || {}).filter(([, r]) => r && typeof r === "object");
+      const rawItems = entries.length
+        ? entries.map(([id, r], idx) => ({
+            id,
+            num: idx + 1,
+            title: r.title || "",
+            body: resolveRuleBody(r),
+            date: r.date || "",
+            canDelete: true
+          }))
+        : HOMU_SEVEN_LAWS.map((r, idx) => ({
+            id: null,
+            num: idx + 1,
+            title: r.title,
+            body: r.body,
+            date: "",
+            canDelete: false
+          }));
 
-      listEl.innerHTML = items.map((item) => `
+      const q = ruleSearch.trim().toLowerCase();
+      const filtered = rawItems.filter((item) => {
+        if (!q) return true;
+        return `${item.title} ${item.body}`.toLowerCase().includes(q);
+      });
+
+      document.getElementById("rulesCountBadge").textContent = `${filtered.length} من ${rawItems.length} بند`;
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<p class="muted">لا توجد بنود مطابقة للبحث الحالي.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((item) => `
         <div class="law-box">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
             <div>
               <span class="badge-title" style="margin-left:6px;">بند ${item.num}</span>
               <strong style="color:var(--cream); font-size:1rem;">${escapeHtml(item.title)}</strong>
+              ${item.date ? `<span class="muted" style="margin-right:8px; font-size:0.78rem;">• ${escapeHtml(item.date)}</span>` : ""}
             </div>
             ${(isAdminUser && item.canDelete && item.id)
               ? `<button type="button" class="btn-del" data-del-rule="${escapeHtml(item.id)}">حذف</button>`
@@ -91,7 +141,9 @@
           if (!isAdminUser) return;
           const id = btn.getAttribute("data-del-rule");
           if (!id) return;
+          const targetRule = currentRulesMap?.[id];
           await remove(ref(db, `homu_state/rules/${id}`));
+          await recordHomuArchiveLog("القوانين", "حذف بند قانوني", `تم حذف البند (${targetRule?.title || id}) من قوانين الكيان.`);
           showNotice("تم حذف البند من القوانين.");
         });
       });
@@ -104,15 +156,39 @@
         activePage: "rules",
         currentMember: current,
         isAdmin: isAdminUser,
-        onLogout: () => {
-          localStorage.removeItem("homu_member_session_v1");
-          localStorage.removeItem("homu_admin_unlocked_v1");
-          location.reload();
+        onLogout: async () => {
+          try {
+            const authMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+            const authInst = authMod.getAuth(app);
+            if (authInst.currentUser) await authMod.signOut(authInst);
+          } catch (_) {}
+          clearSession();
+          isAdminUser = false;
+          render();
         }
       });
       document.getElementById("adminRulesBox").style.display = isAdminUser ? "block" : "none";
       renderRules();
     }
+
+    document.getElementById("seedDefaultRulesBtn").addEventListener("click", async () => {
+      if (!isAdminUser) return;
+      const existingCount = Object.keys(currentRulesMap || {}).length;
+      if (existingCount > 0) {
+        const ok = confirm(`توجد ${existingCount} بنود محفوظة حالياً في قاعدة البيانات. هل تريد إضافة القوانين الافتراضية السبعة إليها؟`);
+        if (!ok) return;
+      }
+      const nowStr = new Date().toLocaleString("ar-IQ");
+      for (const law of HOMU_SEVEN_LAWS) {
+        await set(push(rulesRef), {
+          title: law.title,
+          body: law.body,
+          date: nowStr
+        });
+      }
+      await recordHomuArchiveLog("القوانين", "اعتماد القوانين الافتراضية", "تم نسخ القوانين السبعة الأساسية إلى قاعدة البيانات.");
+      showNotice("تم اعتماد القوانين الافتراضية السبعة في قاعدة البيانات.");
+    });
 
     document.getElementById("addRuleForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -125,8 +201,14 @@
         body,
         date: new Date().toLocaleString("ar-IQ")
       });
+      await recordHomuArchiveLog("القوانين", "إضافة بند قانوني", `تمت إضافة البند (${title}) إلى قوانين عصابة هومو.`);
       e.target.reset();
       showNotice("تمت إضافة البند الجديد إلى القوانين.");
+    });
+
+    document.getElementById("ruleSearchInput").addEventListener("input", (e) => {
+      ruleSearch = e.target.value || "";
+      renderRules();
     });
 
     onValue(stateRef, (snap) => {
