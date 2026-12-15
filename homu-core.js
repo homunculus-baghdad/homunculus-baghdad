@@ -110,12 +110,47 @@ export function getHomuRankWeight(rank) {
 }
 
 export function formatSquadLabel(squad) {
-  const s = String(squad || "").trim();
+  const raw = String(squad || "").trim();
+  const s = raw.startsWith("squad_") ? raw.replace("squad_", "") : raw;
   if (s === "1") return "الفرقة الأولى";
   if (s === "2") return "الفرقة الثانية";
   if (s === "3") return "الفرقة الثالثة";
   if (s === "4") return "الفرقة الرابعة";
   return "";
+}
+
+export function resolveRuleBody(ruleObj) {
+  if (!ruleObj || typeof ruleObj !== "object") return "";
+  return String(ruleObj.body || ruleObj.text || "").trim();
+}
+
+export function resolveEntryImage(entryObj) {
+  if (!entryObj || typeof entryObj !== "object") return "";
+  return String(entryObj.image || entryObj.imageUrl || entryObj.photo || "").trim();
+}
+
+export function formatAudienceScopeText(item, {
+  scopeKey = "inviteScope",
+  squadKey = "inviteSquad",
+  rankKey = "inviteRank",
+  idsKey = "invitedMemberIds",
+  membersMap = {},
+  prefix = "المستهدفون"
+} = {}) {
+  const scope = item?.[scopeKey] || "all";
+  if (scope === "squad") {
+    const sqLabel = formatSquadLabel(item?.[squadKey] || "") || "غير محددة";
+    return `${prefix}: فرقة (${sqLabel})`;
+  }
+  if (scope === "rank") {
+    return `${prefix}: رتبة (${normalizeHomuRank(item?.[rankKey] || "")})`;
+  }
+  if (scope === "members") {
+    const ids = Array.isArray(item?.[idsKey]) ? item[idsKey] : [];
+    const names = ids.map((id) => membersMap?.[id]?.name || id).filter(Boolean);
+    return `${prefix}: أشخاص محددون (${names.length ? names.join("، ") : "لا يوجد"})`;
+  }
+  return `${prefix}: الكل (جميع الأعضاء)`;
 }
 
 export function xpRequiredForLevel(level) {
@@ -200,16 +235,20 @@ export function resolveAdminAccess(currentMember) {
   return localStorage.getItem(ADMIN_LOCAL_KEY) === "1";
 }
 
-export async function recordHomuArchiveLog(category, title, detail) {
+export async function recordHomuArchiveLog(category, title, detail, imageUrl = "") {
   try {
     const newRef = push(ref(db, "homu_state/archive_logs"));
-    await set(newRef, {
+    const payload = {
       category: category || "تغيير",
       title: title || "",
       detail: detail || "",
       time: new Date().toLocaleString("ar-IQ"),
       ts: Date.now()
-    });
+    };
+    if (imageUrl && String(imageUrl).trim()) {
+      payload.image = String(imageUrl).trim();
+    }
+    await set(newRef, payload);
   } catch (_) {}
 }
 
@@ -248,6 +287,7 @@ export function mountDrawerAndShell({ activePage, currentMember, isAdmin, onLogo
   const navItems = [
     { href: "./index.html", label: "الرئيسية (القوانين والهرم)", id: "home" },
     { href: "./news.html", label: "الأخبار واللقاءات والحضور", id: "news" },
+    { href: "./meetings.html", label: "اللقاءات والمدعوون", id: "meetings" },
     { href: "./members.html", label: "أعضاء عصابة هومو", id: "members" },
     { href: "./missions.html", label: "المهام واللفل (0–75)", id: "missions" },
     { href: "./history.html", label: "سجل وتاريخ عصابة هومو", id: "history" },
@@ -306,6 +346,18 @@ export function mountDrawerAndShell({ activePage, currentMember, isAdmin, onLogo
   if (toggleBtn) toggleBtn.onclick = openDrawer;
   document.getElementById("closeDrawerBtn").onclick = closeDrawer;
   backdrop.onclick = closeDrawer;
+
+  if (!window.__homuDrawerEscBound) {
+    window.__homuDrawerEscBound = true;
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") {
+        const d = document.getElementById("homuSideDrawer");
+        const b = document.getElementById("homuDrawerBackdrop");
+        if (d) d.classList.remove("open");
+        if (b) b.classList.remove("open");
+      }
+    });
+  }
 
   const delBtn = document.getElementById("deleteMyAccountBtn");
   if (delBtn && currentMember && currentMember.id) {
