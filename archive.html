@@ -4,102 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>أرشيف وتاريخ هومو | Homunculus Baghdad</title>
+  <link rel="stylesheet" href="./homu-style.css" />
   <style>
-    :root {
-      --bg: #17100e;
-      --panel: #221714;
-      --panel-2: #2c1e1a;
-      --border: #432f28;
-      --accent: #8c4a32;
-      --accent-hover: #a6593d;
-      --cream: #efe4d8;
-      --gold: #cfa563;
-      --text: #f3ece4;
-      --muted: #b8a69a;
-      --ok: #4ea876;
-      --danger: #c95b4b;
-    }
-    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background:
-        radial-gradient(circle at top, rgba(140, 74, 50, 0.16), transparent 55%),
-        #17100e;
-      color: var(--text);
-    }
-    header {
-      background: rgba(25, 17, 15, 0.96);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 20px;
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .emblem-img {
-      width: 44px;
-      height: 44px;
-      border-radius: 10px;
-      object-fit: cover;
-      border: 1px solid rgba(207, 165, 99, 0.45);
-      background: #2c1e1a;
-    }
-    .brand h1 { margin: 0; font-size: 1.1rem; color: var(--cream); }
-    .brand small { color: var(--muted); font-size: 0.78rem; }
-    .nav-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .nav-btn {
-      display: inline-block;
-      text-decoration: none;
-      background: var(--panel-2);
-      color: var(--cream);
-      border: 1px solid var(--border);
-      padding: 8px 13px;
-      border-radius: 8px;
-      font-size: 0.86rem;
-    }
-    .nav-btn:hover { border-color: var(--gold); }
-    .back-link {
-      display: inline-block;
-      text-decoration: none;
-      background: var(--accent);
-      color: #fff8f0;
-      border: 1px solid rgba(207, 165, 99, 0.4);
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 0.88rem;
-      font-weight: bold;
-    }
-    .back-link:hover { background: var(--accent-hover); }
-
-    main {
-      max-width: 1020px;
-      margin: 22px auto;
-      padding: 0 16px 50px;
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px;
-      margin-bottom: 16px;
-    }
-    .card h2, .card h3 { margin-top: 0; color: var(--cream); }
-    .muted { color: var(--muted); font-size: 0.86rem; }
-
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -118,7 +24,6 @@
       color: var(--gold);
       margin-top: 4px;
     }
-
     .toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -141,17 +46,11 @@
       color: #fff8f0;
       font-weight: bold;
     }
-    input[type="search"] {
+    .toolbar input[type="search"] {
       flex: 1;
       min-width: 200px;
-      padding: 8px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      font-size: 0.88rem;
+      margin-bottom: 0;
     }
-
     .archive-item {
       background: var(--panel-2);
       border: 1px solid var(--border);
@@ -197,17 +96,15 @@
 </head>
 <body>
   <header>
-    <div class="brand">
+    <div class="brand-wrap">
+      <button type="button" id="menuToggleBtn" class="menu-toggle-btn">☰ قائمة Homu</button>
       <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
-      <div>
+      <div class="brand-title">
         <h1>أرشيف وسجل تاريخ Homu</h1>
-        <small>صفحة مستقلة لحفظ المهام وتواريخ الأعضاء والتغييرات — Homunculus Baghdad</small>
+        <small>سجل المهام والأعضاء والتغييرات — Homunculus Baghdad</small>
       </div>
     </div>
-    <div class="nav-links">
-      <a href="./rules.html" class="nav-btn">القوانين</a>
-      <a href="./index.html" class="back-link">العودة إلى الرئيسية</a>
-    </div>
+    <div class="user-bar" id="userBar"></div>
   </header>
 
   <main>
@@ -243,59 +140,15 @@
   </main>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-    const firebaseConfig = {
-      databaseURL: "https://homu-1f92a-default-rtdb.europe-west1.firebasedatabase.app"
-    };
-
-    const DEFAULT_RULES = [
-      {
-        title: "القانون الأول: الأخوّة",
-        body: "من يحمل علامة هومو أخٌ لكل من يحملها. من يمسّ أحدنا يمسّنا جميعاً، ولا يُترك أحد وحده."
-      },
-      {
-        title: "القانون الثاني: التسلسل",
-        body: "القرار للقائد، ثم النائب، ثم قائد الفرقة، ثم نائبه. لا يتجاوز أحدٌ من فوقه، ولا يقفز أحدٌ فوق من تحته."
-      },
-      {
-        title: "القانون الثالث: الكلمة الواحدة",
-        body: "الخلاف يُقال داخل الغرفة لا خارجها. بعد أن يُتخذ القرار يصبح قرار الجميع، ومن يعارضه أمام الصفوف يواجه الجميع."
-      },
-      {
-        title: "القانون الرابع: السرّ",
-        body: "ما يُقال في هومو يبقى في هومو. من يسرّب أخبارنا لأحد فقد نزع علامته بيده."
-      },
-      {
-        title: "القانون الخامس: الصدق",
-        body: "من أخطأ وجاء إلينا بنفسه عُوقب بعدل. من أخفى خطأه وانكشف عُوقب بضعفين."
-      },
-      {
-        title: "القانون السادس: المقاتل والضعيف",
-        body: "لا نمدّ يدنا على من لا يستطيع الدفاع عن نفسه. قوتنا لمن يقف أمامنا، لا لمن يقع تحتنا."
-      },
-      {
-        title: "القانون السابع: الاسم",
-        body: "اسم هومو لا يُستعمل لمصلحة شخصية. من يتكلم باسمنا يحمل مسؤوليتنا كلها."
-      }
-    ];
-
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-    const stateRef = ref(db, "homu_state");
+    import {
+      stateRef, onValue,
+      escapeHtml, HOMU_SEVEN_LAWS,
+      resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell
+    } from "./homu-core.js";
 
     let latestState = {};
     let activeFilter = "all";
     let searchQuery = "";
-
-    function esc(s) {
-      return String(s || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
 
     function buildArchiveEntries(state) {
       const entries = [];
@@ -369,7 +222,7 @@
       const rulesEntries = Object.entries(state.rules || {});
       const ruleItems = rulesEntries.length
         ? rulesEntries.map(([id, r]) => ({ id: "rule_" + id, title: r.title || "قانون", body: r.body || "", date: r.date || "ميثاق هومو" }))
-        : DEFAULT_RULES.map((r, i) => ({ id: "def_rule_" + i, title: r.title, body: r.body, date: "ميثاق هومو" }));
+        : HOMU_SEVEN_LAWS.map((r, i) => ({ id: "def_rule_" + i, title: r.title, body: r.body, date: "ميثاق هومو" }));
 
       for (const rl of ruleItems) {
         entries.push({
@@ -414,9 +267,9 @@
       }
 
       const rulesBanner = activeFilter === "rules"
-        ? `<div style="margin-bottom:12px; padding:10px 12px; background:var(--panel-2); border:1px solid var(--border); border-radius:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-             <span class="muted">قوانين كيان هومو السبعة — لفتح الصفحة الكاملة أو إضافة بنود:</span>
-             <a href="./rules.html" style="text-decoration:none; background:var(--accent); color:#fff8f0; padding:6px 12px; border-radius:7px; font-size:0.84rem; font-weight:bold;">فتح صفحة القوانين</a>
+        ? `<div class="law-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+             <span class="muted">قوانين كيان هومو — لفتح الصفحة الكاملة أو إضافة بنود:</span>
+             <a href="./rules.html" class="btn" style="text-decoration:none; padding:6px 12px;">فتح صفحة القوانين</a>
            </div>`
         : "";
 
@@ -424,14 +277,29 @@
         <div class="archive-item">
           <div class="archive-head">
             <div>
-              <span class="${item.badgeClass}">${esc(item.badgeText)}</span>
-              <strong style="margin-right:6px; color:var(--cream);">${esc(item.title)}</strong>
+              <span class="${item.badgeClass}">${escapeHtml(item.badgeText)}</span>
+              <strong style="margin-right:6px; color:var(--cream);">${escapeHtml(item.title)}</strong>
             </div>
-            <span class="muted">${esc(item.time)}</span>
+            <span class="muted">${escapeHtml(item.time)}</span>
           </div>
-          <div style="font-size:0.88rem; line-height:1.6; color:var(--text);">${esc(item.detail)}</div>
+          <div style="font-size:0.88rem; line-height:1.6; color:var(--text);">${escapeHtml(item.detail)}</div>
         </div>
       `).join("");
+    }
+
+    function render() {
+      const current = resolveCurrentMember((latestState.members) || {});
+      mountDrawerAndShell({
+        activePage: "archive",
+        currentMember: current,
+        isAdmin: resolveAdminAccess(current),
+        onLogout: () => {
+          localStorage.removeItem("homu_member_session_v1");
+          localStorage.removeItem("homu_admin_unlocked_v1");
+          location.reload();
+        }
+      });
+      renderArchive();
     }
 
     document.querySelectorAll("#filterBar .filter-btn").forEach((btn) => {
@@ -450,8 +318,15 @@
 
     onValue(stateRef, (snap) => {
       latestState = snap.val() || {};
-      renderArchive();
+      render();
     });
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
