@@ -235,7 +235,8 @@ export function renderRankBadge(rank) {
 
 export function mountDrawerAndShell({ activePage, currentMember, isAdmin, onLogout }) {
   const navItems = [
-    { href: "./index.html", label: "الرئيسية (الأخبار واللقاءات والقوانين والهرم)", id: "home" },
+    { href: "./news.html", label: "الأخبار واللقاءات والحضور", id: "news" },
+    { href: "./index.html", label: "الرئيسية (القوانين والهرم)", id: "home" },
     { href: "./members.html", label: "أعضاء عصابة هومو", id: "members" },
     { href: "./missions.html", label: "المهام واللفل (0–75)", id: "missions" },
     { href: "./history.html", label: "سجل وتاريخ عصابة هومو", id: "history" },
