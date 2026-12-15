@@ -1,4 +1,3 @@
-<!-- auth.html -->
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -7,9 +6,25 @@
   <title>الدخول والانضمام | عصابة هومو</title>
   <link rel="stylesheet" href="./homu-style.css" />
   <style>
-    .google-btn { width: 100%; margin-top: 10px; background: #2c1e1a; color: var(--cream); border: 1px solid var(--gold); padding: 10px 14px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: bold; }
+    .google-btn {
+      width: 100%;
+      margin-top: 10px;
+      background: #2c1e1a;
+      color: var(--cream);
+      border: 1px solid var(--gold);
+      padding: 10px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: bold;
+    }
     .google-btn:hover { background: var(--accent); color: #fff8f0; }
-    .divider { text-align: center; color: var(--muted); font-size: 0.8rem; margin: 12px 0 6px; }
+    .divider {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin: 12px 0 6px;
+    }
   </style>
 </head>
 <body>
@@ -64,13 +79,21 @@
       normContact, hashPassword, matchesStoredPassword, saveSession, clearSession,
       resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell
     } from "./homu-core.js";
-    import {
-      getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-    const auth = getAuth(app);
-    const googleProvider = new GoogleAuthProvider();
     let stateData = {};
+    let firebaseAuthMod = null;
+    let authInstance = null;
+
+    // تركيب القائمة والهيدر فوراً حتى لا يتأخر الزر لأي سبب
+    mountDrawerAndShell({
+      activePage: "auth",
+      currentMember: null,
+      isAdmin: false,
+      onLogout: () => {
+        clearSession();
+        syncShell();
+      }
+    });
 
     function notify(msg, ok = true) {
       const el = document.getElementById("notice");
@@ -90,6 +113,14 @@
           syncShell();
         }
       });
+    }
+
+    async function ensureFirebaseAuth() {
+      if (firebaseAuthMod && authInstance) return { mod: firebaseAuthMod, auth: authInstance };
+      const mod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+      firebaseAuthMod = mod;
+      authInstance = mod.getAuth(app);
+      return { mod, auth: authInstance };
     }
 
     async function completeMemberLogin(id, m, finalHash) {
@@ -114,14 +145,18 @@
         const finalHash = m.password === h ? m.password : h;
         if (finalHash !== m.password) await update(ref(db, `homu_state/members/${id}`), { password: finalHash });
         if (contact.includes("@")) {
-          try { await signInWithEmailAndPassword(auth, contact, raw); } catch (_) {}
+          try {
+            const { mod, auth } = await ensureFirebaseAuth();
+            await mod.signInWithEmailAndPassword(auth, contact, raw);
+          } catch (_) {}
         }
         return completeMemberLogin(id, m, finalHash);
       }
 
       if (contact.includes("@")) {
         try {
-          const cred = await signInWithEmailAndPassword(auth, contact, raw);
+          const { mod, auth } = await ensureFirebaseAuth();
+          const cred = await mod.signInWithEmailAndPassword(auth, contact, raw);
           const emailNorm = normContact(cred.user.email || contact);
           const matchedMember = Object.entries(stateData.members || {}).find(([, m]) => normContact(m.contact) === emailNorm);
           if (matchedMember) {
@@ -138,7 +173,9 @@
 
     document.getElementById("googleLoginBtn").addEventListener("click", async () => {
       try {
-        const result = await signInWithPopup(auth, googleProvider);
+        const { mod, auth } = await ensureFirebaseAuth();
+        const provider = new mod.GoogleAuthProvider();
+        const result = await mod.signInWithPopup(auth, provider);
         const gUser = result.user;
         const emailNorm = normContact(gUser.email || "");
         const matched = Object.entries(stateData.members || {}).find(
@@ -190,7 +227,8 @@
       let authUid = "";
       if (contact.includes("@")) {
         try {
-          const cred = await createUserWithEmailAndPassword(auth, contact, rawPass);
+          const { mod, auth } = await ensureFirebaseAuth();
+          const cred = await mod.createUserWithEmailAndPassword(auth, contact, rawPass);
           authUid = cred.user.uid;
         } catch (_) {}
       }
