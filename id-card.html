@@ -6,6 +6,24 @@
   <title>هوية العضوية | عصابة هومو</title>
   <link rel="stylesheet" href="./homu-style.css" />
   <style>
+    .id-summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .id-sum-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+    .id-sum-box strong {
+      display: block;
+      font-size: 1.15rem;
+      color: var(--gold);
+      margin-top: 3px;
+    }
     .id-toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -195,6 +213,11 @@
       gap: 8px;
       font-size: 0.82rem;
     }
+    .id-admin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
     .crop-preview-box {
       width: 136px;
       height: 168px;
@@ -265,6 +288,21 @@
     </section>
 
     <section class="card">
+      <div class="id-summary-strip">
+        <div class="id-sum-box">
+          <span class="muted">هويات موثّقة</span>
+          <strong id="sumVerifiedCount">0</strong>
+        </div>
+        <div class="id-sum-box">
+          <span class="muted">بانتظار الختم</span>
+          <strong id="sumPendingCount">0</strong>
+        </div>
+        <div class="id-sum-box">
+          <span class="muted">غير موثّقة (?)</span>
+          <strong id="sumUnverifiedCount">0</strong>
+        </div>
+      </div>
+
       <div class="id-toolbar">
         <h2 style="margin:0;">بطاقات هوية الأعضاء</h2>
         <span class="muted" id="idCardsCount">0 هوية</span>
@@ -388,6 +426,20 @@
       }
 
       const list = Object.entries(membersMap).map(([id, m]) => ({ id, ...m }));
+
+      let verifiedTotal = 0;
+      let pendingTotal = 0;
+      let unverifiedTotal = 0;
+      for (const item of list) {
+        const stKind = getIdVerificationState(item);
+        if (stKind === "verified") verifiedTotal++;
+        else if (stKind === "pending") pendingTotal++;
+        else unverifiedTotal++;
+      }
+      document.getElementById("sumVerifiedCount").textContent = verifiedTotal;
+      document.getElementById("sumPendingCount").textContent = pendingTotal;
+      document.getElementById("sumUnverifiedCount").textContent = unverifiedTotal;
+
       const filtered = list.filter((m) => {
         const st = getIdVerificationState(m);
         if (activeFilter !== "all" && st !== activeFilter) return false;
@@ -430,11 +482,13 @@
 
         let adminBtnHtml = "";
         if (isAdminUser) {
-          if (!isVerified && m.idPhoto) {
-            adminBtnHtml = `<button type="button" class="btn-ok" style="padding:4px 10px; font-size:0.78rem;" onclick="approveIdStamp('${escapeHtml(m.id)}')">ختم وتوثيق الهوية</button>`;
-          } else if (isVerified) {
-            adminBtnHtml = `<button type="button" class="btn-del" style="padding:4px 10px; font-size:0.78rem;" onclick="revokeIdStamp('${escapeHtml(m.id)}')">إلغاء الختم</button>`;
-          }
+          const stampBtn = !isVerified && m.idPhoto
+            ? `<button type="button" class="btn-ok" style="padding:4px 10px; font-size:0.78rem;" onclick="approveIdStamp('${escapeHtml(m.id)}')">ختم وتوثيق الهوية</button>`
+            : isVerified
+              ? `<button type="button" class="btn-del" style="padding:4px 10px; font-size:0.78rem;" onclick="revokeIdStamp('${escapeHtml(m.id)}')">إلغاء الختم</button>`
+              : "";
+          const editAgeBtn = `<button type="button" class="btn-sec" style="padding:4px 9px; font-size:0.76rem;" onclick="editMemberAgePrompt('${escapeHtml(m.id)}')">تعديل العمر</button>`;
+          adminBtnHtml = `<div class="id-admin-actions">${stampBtn}${editAgeBtn}</div>`;
         }
 
         const serialCode = `HOMU-${String(m.id || "").slice(-6).toUpperCase() || "0001"}`;
@@ -550,6 +604,21 @@
         btn.textContent = "إرسال وطلب توثيق الهوية";
       }
     });
+
+    window.editMemberAgePrompt = async (memberId) => {
+      if (!isAdminUser) return notify("صلاحية الإدارة مطلوبة لتعديل عمر العضو.", false);
+      const m = stateData.members?.[memberId];
+      if (!m) return;
+      const input = prompt(`أدخل العمر الجديد للعضو (${m.name || memberId}):`, m.age ? String(m.age) : "");
+      if (input === null) return;
+      const num = Number(input.trim());
+      if (!num || num < 10 || num > 99) {
+        return notify("أدخل رقماً صحيحاً للعمر بين 10 و 99.", false);
+      }
+      await update(ref(db, `homu_state/members/${memberId}`), { age: num });
+      await recordHomuArchiveLog("الهويات", "تعديل عمر عضو", `تم تحديث عمر العضو (${m.name || memberId}) إلى ${num} سنة.`);
+      notify(`تم تحديث عمر ${m.name || "العضو"} إلى ${num} سنة.`);
+    };
 
     window.approveIdStamp = async (memberId) => {
       if (!isAdminUser) return notify("صلاحية الإدارة مطلوبة لختم الهوية.", false);
