@@ -1,84 +1,249 @@
-<!-- profile.html -->
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ملفي الشخصي | Homu</title>
+  <title>ملفي الشخصي | عصابة هومو</title>
   <link rel="stylesheet" href="./homu-style.css" />
+  <style>
+    .profile-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .profile-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 6px;
+    }
+    .xp-track {
+      width: 100%;
+      height: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 6px;
+    }
+    .xp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+      transition: width 0.25s ease;
+    }
+  </style>
 </head>
 <body>
   <header>
     <div class="brand-wrap">
       <button type="button" id="menuToggleBtn" class="menu-toggle-btn">☰ قائمة Homu</button>
       <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
-      <div class="brand-title"><h1>ملفي الشخصي</h1><small>Homunculus Baghdad</small></div>
+      <div class="brand-title">
+        <h1>ملفي الشخصي</h1>
+        <small>عصابة هومو — Homunculus Baghdad</small>
+      </div>
     </div>
     <div class="user-bar" id="userBar"></div>
   </header>
+
   <main>
     <div id="notice" class="status-banner"></div>
-    <div class="card">
-      <div id="outBox" class="muted">سجّل دخولك أولاً من صفحة الدخول / الانضمام.</div>
-      <form id="pForm" style="display:none;">
-        <label>صورة شخصية</label>
-        <input type="file" id="avFile" accept="image/*" />
-        <label>الاسم</label><input type="text" id="pName" required />
-        <label>البريد أو الرقم</label><input type="text" id="pContact" required />
-        <label>كلمة سر جديدة (اختياري)</label><input type="password" id="pPass" />
-        <label>النبذة</label><textarea id="pBio" rows="3"></textarea>
-        <button type="submit" class="btn">حفظ</button>
-      </form>
+
+    <div id="guestBox" class="card" style="display:none;">
+      <h3>لم يتم تسجيل الدخول</h3>
+      <p class="muted">سجّل دخولك أو أرسل طلب انضمام لعرض وتعديل ملفك الشخصي في عصابة هومو.</p>
+      <a href="./auth.html" class="btn" style="text-decoration:none; display:inline-block;">الذهاب إلى الدخول / الانضمام</a>
+    </div>
+
+    <div id="profileBox" style="display:none;">
+      <section class="card">
+        <div class="profile-top">
+          <div id="pAvatarWrap"></div>
+          <div style="flex:1; min-width:220px;">
+            <h2 id="pNameTitle" style="margin:0;"></h2>
+            <div id="pBadges" class="profile-badges"></div>
+            <p id="pBioText" class="muted" style="margin:8px 0 0; line-height:1.6;"></p>
+          </div>
+        </div>
+
+        <div id="levelSection">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:0.86rem;">
+            <strong id="pLevelLabel"></strong>
+            <span class="muted" id="pXpLabel"></span>
+          </div>
+          <div class="xp-track">
+            <div id="pXpBar" class="xp-fill" style="width:0%;"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>تعديل بياناتي</h3>
+        <form id="profileForm">
+          <label>الاسم</label>
+          <input type="text" id="editName" required />
+
+          <label>نبذة شخصية</label>
+          <textarea id="editBio" rows="3" placeholder="اكتب نبذة قصيرة عنك..."></textarea>
+
+          <label>تغيير الصورة الشخصية</label>
+          <input type="file" id="editAvatarFile" accept="image/*" />
+
+          <button type="submit" class="btn" id="saveProfileBtn">حفظ التعديلات</button>
+        </form>
+      </section>
     </div>
   </main>
+
   <script type="module">
     import {
-      db, stateRef, ref, update, onValue, normContact, hashPassword,
-      saveSession, compressAvatarFile, resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell
+      db, stateRef, ref, update, onValue,
+      escapeHtml, formatSquadLabel, calcLevelFromXp, isRankExemptFromLevels,
+      resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell,
+      renderAvatarHtml, renderRankBadge, compressAvatarFile,
+      recordHomuArchiveLog, clearSession
     } from "./homu-core.js";
 
     let stateData = {};
-    let avUrl = null;
-    function notify(msg) {
+    let pendingAvatarDataUrl = "";
+
+    function notify(msg, ok = true) {
       const el = document.getElementById("notice");
+      if (!el) return;
       el.textContent = msg;
-      el.className = "status-banner show status-ok";
-      setTimeout(() => { el.className = "status-banner"; }, 3000);
+      el.className = "status-banner show " + (ok ? "status-ok" : "status-err");
+      setTimeout(() => { el.className = "status-banner"; }, 3500);
     }
 
-    document.getElementById("avFile").addEventListener("change", async (e) => {
-      const f = e.target.files?.[0];
-      if (f) avUrl = await compressAvatarFile(f);
-    });
+    function renderProfile() {
+      const membersMap = stateData.members || {};
+      const current = resolveCurrentMember(membersMap);
+      const isAdmin = resolveAdminAccess(current);
 
-    document.getElementById("pForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const c = resolveCurrentMember(stateData.members || {});
-      if (!c) return;
-      const contact = normContact(document.getElementById("pContact").value);
-      const rawPass = document.getElementById("pPass").value.trim();
-      const password = rawPass ? await hashPassword(rawPass) : c.password;
-      await update(ref(db, `homu_state/members/${c.id}`), {
-        name: document.getElementById("pName").value.trim(),
-        contact, password,
-        bio: document.getElementById("pBio").value.trim(),
-        avatar: avUrl !== null ? avUrl : (c.avatar || "")
+      mountDrawerAndShell({
+        activePage: "profile",
+        currentMember: current,
+        isAdmin,
+        onLogout: () => {
+          clearSession();
+          pendingAvatarDataUrl = "";
+          renderProfile();
+        }
       });
-      saveSession(c.id, contact, password);
-      notify("تم حفظ التعديلات.");
+
+      const guestBox = document.getElementById("guestBox");
+      const profileBox = document.getElementById("profileBox");
+
+      if (!current) {
+        guestBox.style.display = "block";
+        profileBox.style.display = "none";
+        return;
+      }
+
+      guestBox.style.display = "none";
+      profileBox.style.display = "block";
+
+      const activeAvatar = pendingAvatarDataUrl || current.avatar || "";
+      document.getElementById("pAvatarWrap").innerHTML = renderAvatarHtml(activeAvatar, current.name, "avatar-lg");
+      document.getElementById("pNameTitle").textContent = current.name || "عضو";
+
+      const sqText = formatSquadLabel(current.squad);
+      const badges = [
+        renderRankBadge(current.rank),
+        sqText ? `<span class="badge-squad">${escapeHtml(sqText)}</span>` : "",
+        current.title ? `<span class="badge-title">${escapeHtml(current.title)}</span>` : "",
+        current.isAdmin ? `<span class="badge-admin">إدارة</span>` : ""
+      ].filter(Boolean).join(" ");
+      document.getElementById("pBadges").innerHTML = badges;
+
+      document.getElementById("pBioText").textContent = current.bio || "لا توجد نبذة مضافة حالياً.";
+
+      const levelSection = document.getElementById("levelSection");
+      if (isRankExemptFromLevels(current.rank)) {
+        levelSection.style.display = "none";
+      } else {
+        levelSection.style.display = "block";
+        const st = calcLevelFromXp(current.xp || 0);
+        document.getElementById("pLevelLabel").textContent = `المستوى: لفل ${st.level} / ${st.maxLevel} (${st.tierTag})`;
+        document.getElementById("pXpLabel").textContent = `${st.xp} XP (${st.progressPct}% للمستوى التالي)`;
+        document.getElementById("pXpBar").style.width = `${st.progressPct}%`;
+      }
+
+      const nameInput = document.getElementById("editName");
+      const bioInput = document.getElementById("editBio");
+      if (document.activeElement !== nameInput && !nameInput.dataset.dirty) {
+        nameInput.value = current.name || "";
+      }
+      if (document.activeElement !== bioInput && !bioInput.dataset.dirty) {
+        bioInput.value = current.bio || "";
+      }
+    }
+
+    // تفعيل القائمة والهيدر فوراً عند التحميل
+    renderProfile();
+
+    document.getElementById("editName").addEventListener("input", (e) => {
+      e.target.dataset.dirty = "1";
+    });
+    document.getElementById("editBio").addEventListener("input", (e) => {
+      e.target.dataset.dirty = "1";
     });
 
-    onValue(stateRef, (s) => {
-      stateData = s.val() || {};
-      const c = resolveCurrentMember(stateData.members || {});
-      mountDrawerAndShell({ activePage: "profile", currentMember: c, isAdmin: resolveAdminAccess(c) });
-      if (c) {
-        document.getElementById("outBox").style.display = "none";
-        document.getElementById("pForm").style.display = "block";
-        document.getElementById("pName").value = c.name || "";
-        document.getElementById("pContact").value = c.contact || "";
-        document.getElementById("pBio").value = c.bio || "";
+    document.getElementById("editAvatarFile").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        pendingAvatarDataUrl = await compressAvatarFile(file, 160, 0.78);
+        renderProfile();
+        notify("تم تجهيز الصورة — اضغط حفظ التعديلات لتثبيتها.");
+      } catch (err) {
+        notify(err.message || "تعذر معالجة الصورة.", false);
       }
+    });
+
+    document.getElementById("profileForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const current = resolveCurrentMember(stateData.members || {});
+      if (!current || !current.id) return notify("سجّل دخولك أولاً.", false);
+
+      const newName = document.getElementById("editName").value.trim();
+      const newBio = document.getElementById("editBio").value.trim();
+      if (!newName) return notify("الاسم مطلوب.", false);
+
+      const patch = {
+        name: newName,
+        bio: newBio
+      };
+      if (pendingAvatarDataUrl) {
+        patch.avatar = pendingAvatarDataUrl;
+      }
+
+      const btn = document.getElementById("saveProfileBtn");
+      btn.disabled = true;
+      btn.textContent = "جاري الحفظ...";
+      try {
+        await update(ref(db, `homu_state/members/${current.id}`), patch);
+        pendingAvatarDataUrl = "";
+        document.getElementById("editName").dataset.dirty = "";
+        document.getElementById("editBio").dataset.dirty = "";
+        document.getElementById("editAvatarFile").value = "";
+        await recordHomuArchiveLog("الأعضاء", "تحديث ملف شخصي", `حدّث ${newName} بيانات ملفه الشخصي.`);
+        notify("تم حفظ تعديلات ملفك الشخصي بنجاح.");
+      } catch (err) {
+        notify("تعذر حفظ التعديلات: " + (err.message || "خطأ"), false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "حفظ التعديلات";
+      }
+    });
+
+    onValue(stateRef, (snap) => {
+      stateData = snap.val() || {};
+      renderProfile();
+    }, (err) => {
+      notify("تعذر قراءة بيانات الملف: " + (err.message || "خطأ"), false);
     });
   </script>
   <script>
