@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>المهام واللفل | Homu</title>
+  <title>المهام واللفل | عصابة هومو</title>
   <link rel="stylesheet" href="./homu-style.css" />
 </head>
 <body>
@@ -11,25 +11,28 @@
     <div class="brand-wrap">
       <button type="button" id="menuToggleBtn" class="menu-toggle-btn">☰ قائمة Homu</button>
       <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
-      <div class="brand-title"><h1>المهام ونظام اللفل (0–75)</h1><small>Homunculus Baghdad</small></div>
+      <div class="brand-title"><h1>المهام واللفل (0–75)</h1><small>عصابة هومو — Homunculus Baghdad</small></div>
     </div>
     <div class="user-bar" id="userBar"></div>
   </header>
+
   <main>
     <div id="notice" class="status-banner"></div>
     <div class="card">
-      <p class="muted" id="sumBox">جاري التحميل...</p>
-      <div id="missionsBox"></div>
+      <h2>المهام المتاحة</h2>
+      <div id="missionsList"></div>
     </div>
   </main>
+
   <script type="module">
     import {
-      db, stateRef, ref, onValue, update, escapeHtml, normalizeHomuRank,
-      isRankExemptFromLevels, formatSquadLabel, calcLevelFromXp,
-      resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell
+      db, stateRef, ref, update, onValue, escapeHtml,
+      calcLevelFromXp, isRankExemptFromLevels, resolveCurrentMember,
+      resolveAdminAccess, mountDrawerAndShell, clearSession
     } from "./homu-core.js";
 
     let stateData = {};
+
     function notify(msg, ok = true) {
       const el = document.getElementById("notice");
       el.textContent = msg;
@@ -37,73 +40,90 @@
       setTimeout(() => { el.className = "status-banner"; }, 3500);
     }
 
-    function canSee(ms, member) {
-      if (!member || isRankExemptFromLevels(member.rank)) return false;
-      const st = ms.status || "open";
-      if (st === "pending_review" || st === "completed") return false;
-      const mode = ms.audienceMode || "all";
-      if (mode === "all") return true;
-      if (mode === "squad") {
-        const r = normalizeHomuRank(member.rank);
-        return Boolean(ms.targetSquad) && String(ms.targetSquad) === String(member.squad || "")
-          && (r === "قائد فرقة" || r === "نائب قائد فرقة" || r === "عضو فرقة");
-      }
-      if (mode === "selected_members") return (ms.selectedMemberIds || []).includes(member.id);
-      return false;
-    }
+    window.startCompleteMission = (missionId) => {
+      const box = document.getElementById(`completeBox_${missionId}`);
+      if (box) box.style.display = "block";
+    };
 
-    function render() {
+    window.confirmCompleteMission = async (missionId) => {
       const current = resolveCurrentMember(stateData.members || {});
-      const isAdmin = resolveAdminAccess(current);
-      mountDrawerAndShell({ activePage: "missions", currentMember: current, isAdmin });
+      if (!current) return notify("سجّل دخولك أولاً لإكمال المهمة.", false);
+      const ms = stateData.missions?.[missionId];
+      if (!ms) return;
 
-      const sum = document.getElementById("sumBox");
-      if (!current) sum.textContent = "سجّل دخولك لاستلام المهام وإرسال التقارير.";
-      else if (isRankExemptFromLevels(current.rank)) sum.textContent = `القائد العام (${current.name}) مستثنى من نظام المستويات والمهام.`;
-      else {
-        const st = calcLevelFromXp(current.xp || 0);
-        sum.textContent = `${current.name} — لفل ${st.level} / 75 (${st.xp} XP • ${st.tierTag})`;
-      }
+      const proofInput = document.getElementById(`proof_${missionId}`);
+      const proofText = (proofInput ? proofInput.value : "").trim() || "تم إكمال المهمة من قِبل العضو";
 
-      const items = Object.entries(stateData.missions || {}).reverse().filter(([, ms]) => {
-        const st = ms.status || "open";
-        if (st === "pending_review" || st === "completed") return false;
-        return isAdmin || canSee(ms, current);
+      await update(ref(db, `homu_state/missions/${missionId}`), {
+        status: "pending_review",
+        claimedBy: current.id,
+        claimedByName: current.name,
+        proof: proofText,
+        completedAt: new Date().toLocaleString("ar-IQ")
       });
 
-      document.getElementById("missionsBox").innerHTML = items.length ? items.map(([id, ms]) => {
-        const mine = current && ms.claimedBy === current.id;
-        const st = ms.status || "open";
-        const okAct = !isAdmin && canSee(ms, current);
-        let act = "";
-        if (okAct && st === "open") act = `<button class="btn-ok" onclick="claimMs('${id}')">استلام المهمة</button>`;
-        else if (okAct && st === "claimed" && mine) act = `
-          <input type="text" id="pr_${id}" placeholder="اكتب تقرير الإنجاز..." style="margin:8px 0;" />
-          <button class="btn" onclick="sendPr('${id}')">إرسال التقرير</button>
-        `;
-        return `
-          <div class="law-box">
-            <strong>${escapeHtml(ms.title)}</strong> <span class="lvl-pill">+${Number(ms.xp) || 0} XP</span>
-            <p style="margin:6px 0;">${escapeHtml(ms.desc || "")}</p>
-            ${act}
-          </div>
-        `;
-      }).join("") : `<p class="muted">لا توجد مهام نشطة متاحة لك حالياً.</p>`;
+      notify("تم إرسال تأكيد إكمال المهمة للإدارة للمراجعة.");
+    };
+
+    function renderMissions() {
+      const current = resolveCurrentMember(stateData.members || {});
+      const isAdmin = resolveAdminAccess(current);
+      mountDrawerAndShell({
+        activePage: "missions",
+        currentMember: current,
+        isAdmin,
+        onLogout: () => {
+          clearSession();
+          renderMissions();
+        }
+      });
+
+      if (current) {
+        const st = calcLevelFromXp(current.xp || 0);
+        const lvlTxt = isRankExemptFromLevels(current.rank) ? "معفى من المستويات" : `لفل ${st.level} / 75 (${st.xp} XP)`;
+        document.getElementById("missionsList").dataset.userLevel = lvlTxt;
+      }
+
+      const entries = Object.entries(stateData.missions || {}).reverse();
+      document.getElementById("missionsList").innerHTML = entries.length
+        ? entries.map(([id, m]) => {
+            const status = m.status || "open";
+            let statusLabel = "مفتوحة";
+            if (status === "pending_review") statusLabel = "بانتظار تأكيد الإدارة";
+            else if (status === "completed") statusLabel = "مكتملة ومؤكدة ✓";
+            else if (status === "rejected") statusLabel = "مرفوضة من الإدارة (أُعيدت للعمل)";
+
+            const canComplete = current && status !== "completed" && status !== "pending_review";
+
+            return `
+              <div class="law-box">
+                <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                  <strong>${escapeHtml(m.title)}</strong>
+                  <span class="lvl-pill">+${Number(m.xp) || 0} XP • ${escapeHtml(statusLabel)}</span>
+                </div>
+                <p style="margin:6px 0; line-height:1.6;">${escapeHtml(m.desc)}</p>
+                ${m.proof ? `<div class="muted">تقرير الإنجاز: ${escapeHtml(m.proof)}</div>` : ""}
+                ${m.adminNote ? `<div class="muted" style="color:#f3b5ab;">ملاحظة الإدارة: ${escapeHtml(m.adminNote)}</div>` : ""}
+
+                ${canComplete ? `
+                  <div style="margin-top:8px;">
+                    <button type="button" class="btn" onclick="startCompleteMission('${escapeHtml(id)}')">إكمال المهمة</button>
+                  </div>
+                  <div id="completeBox_${escapeHtml(id)}" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
+                    <input type="text" id="proof_${escapeHtml(id)}" placeholder="اكتب ملخص إنجاز المهمة..." style="margin-bottom:8px;" />
+                    <button type="button" class="btn-ok" onclick="confirmCompleteMission('${escapeHtml(id)}')">تأكيد إرسال الإكمال للإدارة</button>
+                  </div>
+                ` : ""}
+              </div>
+            `;
+          }).join("")
+        : `<p class="muted">لا توجد مهام حالياً.</p>`;
     }
 
-    window.claimMs = async (id) => {
-      const c = resolveCurrentMember(stateData.members || {});
-      if (!c || isRankExemptFromLevels(c.rank)) return;
-      await update(ref(db, `homu_state/missions/${id}`), { status: "claimed", claimedBy: c.id, claimedByName: c.name });
-      notify("تم استلام المهمة.");
-    };
-    window.sendPr = async (id) => {
-      const proof = (document.getElementById(`pr_${id}`)?.value || "").trim() || "تم الإنجاز";
-      await update(ref(db, `homu_state/missions/${id}`), { status: "pending_review", proof });
-      notify("تم إرسال التقرير للإدارة.");
-    };
-
-    onValue(stateRef, (s) => { stateData = s.val() || {}; render(); });
+    onValue(stateRef, (snap) => {
+      stateData = snap.val() || {};
+      renderMissions();
+    });
   </script>
   <script>
     if ("serviceWorker" in navigator) {
