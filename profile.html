@@ -12,6 +12,14 @@
     .xp-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--gold)); transition: width 0.25s ease; }
     .google-btn { margin-top: 8px; background: #2c1e1a; color: var(--cream); border: 1px solid var(--gold); padding: 9px 14px; border-radius: 8px; cursor: pointer; font-size: 0.88rem; font-weight: bold; }
     .google-btn:hover { background: var(--accent); color: #fff8f0; }
+    .profile-activity-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 12px;
+      margin-bottom: 8px;
+      font-size: 0.84rem;
+    }
   </style>
 </head>
 <body>
@@ -79,8 +87,16 @@
           <textarea id="editBio" rows="3" placeholder="اكتب نبذة قصيرة عنك..."></textarea>
           <label>تغيير الصورة الشخصية</label>
           <input type="file" id="editAvatarFile" accept="image/*" />
-          <button type="submit" class="btn" id="saveProfileBtn">حفظ التعديلات</button>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+            <button type="submit" class="btn" id="saveProfileBtn">حفظ التعديلات</button>
+            <button type="button" class="btn-sec" id="discardPendingAvatarBtn" style="display:none;">إلغاء الصورة المختارة</button>
+          </div>
         </form>
+      </section>
+
+      <section class="card">
+        <h3>سجل نشاطي الأخير</h3>
+        <div id="myActivityBox"></div>
       </section>
     </div>
   </main>
@@ -117,6 +133,30 @@
       setTimeout(() => { el.className = "status-banner"; }, 4500);
     }
 
+    function renderMyActivity(current) {
+      const box = document.getElementById("myActivityBox");
+      if (!box || !current) return;
+      const nameNeedle = (current.name || "").trim();
+      const archiveItems = Object.values(stateData.archive || {})
+        .filter((entry) => {
+          if (!entry || typeof entry !== "object") return false;
+          const combined = `${entry.actor || ""} ${entry.action || ""} ${entry.details || ""}`;
+          return nameNeedle ? combined.includes(nameNeedle) : false;
+        })
+        .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+        .slice(0, 8);
+
+      box.innerHTML = archiveItems.length
+        ? archiveItems.map((item) => `
+          <div class="profile-activity-item">
+            <strong>${escapeHtml(item.action || item.section || "نشاط")}</strong>
+            <span class="muted"> • ${escapeHtml(item.date || "")}</span>
+            <div class="muted" style="margin-top:4px;">${escapeHtml(item.details || "")}</div>
+          </div>
+        `).join("")
+        : `<p class="muted">لا توجد نشاطات مسجلة باسمك في الأرشيف حتى الآن.</p>`;
+    }
+
     function renderProfile() {
       const membersMap = stateData.members || {};
       const current = resolveCurrentMember(membersMap);
@@ -148,6 +188,7 @@
 
       const activeAvatar = pendingAvatarDataUrl || current.avatar || "";
       document.getElementById("pAvatarWrap").innerHTML = renderAvatarHtml(activeAvatar, current.name, "avatar-lg");
+      document.getElementById("discardPendingAvatarBtn").style.display = pendingAvatarDataUrl ? "inline-block" : "none";
       document.getElementById("pNameTitle").textContent = current.name || "عضو";
 
       const sqText = formatSquadLabel(current.squad);
@@ -186,6 +227,8 @@
       if (document.activeElement !== linkEmailInput && !linkEmailInput.value && current.email) {
         linkEmailInput.value = current.email;
       }
+
+      renderMyActivity(current);
     }
 
     renderProfile();
@@ -246,7 +289,11 @@
         await recordHomuArchiveLog("الأعضاء", "ربط بريد إلكتروني", `ربط ${current.name} حسابه بالبريد ${email}.`);
         notify("تم ربط البريد الإلكتروني وكلمة السر بحسابك بنجاح.");
       } catch (err) {
-        notify("تعذر الربط (" + (err.code || err.message || "خطأ") + ")", false);
+        if (err && (err.code === "auth/wrong-password" || err.code === "auth/invalid-credential")) {
+          notify("هذا البريد مسجّل مسبقاً بكلمة سر مختلفة — تأكد من كلمة السر الصحيحة.", false);
+        } else {
+          notify("تعذر الربط (" + (err.code || err.message || "خطأ") + ")", false);
+        }
       } finally {
         btn.disabled = false;
         btn.textContent = "ربط البريد وكلمة السر";
@@ -255,6 +302,13 @@
 
     document.getElementById("editName").addEventListener("input", (e) => { e.target.dataset.dirty = "1"; });
     document.getElementById("editBio").addEventListener("input", (e) => { e.target.dataset.dirty = "1"; });
+
+    document.getElementById("discardPendingAvatarBtn").addEventListener("click", () => {
+      pendingAvatarDataUrl = "";
+      document.getElementById("editAvatarFile").value = "";
+      renderProfile();
+      notify("تم إلغاء الصورة المختارة.");
+    });
 
     document.getElementById("editAvatarFile").addEventListener("change", async (e) => {
       const file = e.target.files && e.target.files[0];
