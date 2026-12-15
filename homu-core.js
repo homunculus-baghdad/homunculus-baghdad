@@ -24,9 +24,9 @@ export const ADMIN_PASS = "#Homuadmin";
 export const SESSION_KEY = "homu_member_session_v1";
 export const ADMIN_LOCAL_KEY = "homu_admin_unlocked_v1";
 
-export const DEFAULT_INTRO = `لم يُنشأ كيان Homunculus Baghdad (Homu) ليكون مجرد اسم عابر أو تجمعاً بلا جوهر، بل وُجد ليكون بيتاً وموقفاً وكلمةً واحدة تجمع من يدرك معنى الأخوّة الحقيقية والانضباط والوفاء. هنا لا تُقاس قيمة الفرد بكثرة الضجيج، بل بصدق الفعل، واحترام التسلسل، وحفظ السر، والوقوف مع الإخوة وقت الشدة قبل وقت الرخاء.
+export const DEFAULT_INTRO = `لم تُنشأ عصابة هومو (Homunculus Baghdad) لتكون مجرد اسم عابر أو تجمعاً بلا جوهر، بل وُجدت لتكون بيتاً وموقفاً وكلمةً واحدة تجمع من يدرك معنى الأخوّة الحقيقية والانضباط والوفاء. هنا لا تُقاس قيمة الفرد بكثرة الضجيج، بل بصدق الفعل، واحترام التسلسل، وحفظ السر، والوقوف مع الإخوة وقت الشدة قبل وقت الرخاء.
 
-أهلاً بمن يحمل علامة Homu عن قناعة والتزام — فالمكان مكانُنا، والعهد بيننا باقٍ.`;
+أهلاً بمن يحمل علامة عصابة هومو عن قناعة والتزام — فالمكان مكانُنا، والعهد بيننا باقٍ.`;
 
 export const HOMU_SEVEN_LAWS = [
   {
@@ -77,7 +77,6 @@ export function normalizeHomuRank(rank) {
   const exact = HOMU_RANKS.find((r) => r === raw);
   if (exact) return exact;
   const lower = raw.toLowerCase();
-  // الترتيب مهم: الأكثر تحديداً أولاً حتى لا تبتلعها شروط أعم
   if (lower.includes("متدرب")) return "عضو متدرب";
   if (lower.includes("نائب قائد فرقة") || lower.includes("نائب فرقة")) return "نائب قائد فرقة";
   if (lower.includes("نائب القائد") || lower.includes("نائب قائد")) return "نائب القائد";
@@ -237,9 +236,9 @@ export function renderRankBadge(rank) {
 export function mountDrawerAndShell({ activePage, currentMember, isAdmin, onLogout }) {
   const navItems = [
     { href: "./index.html", label: "الرئيسية (الأخبار واللقاءات والقوانين والهرم)", id: "home" },
-    { href: "./missions.html", label: "المهام واللفل (0–75)", id: "missions" },
     { href: "./members.html", label: "أعضاء عصابة هومو", id: "members" },
-    { href: "./history.html", label: "سجل وتاريخ العصابة", id: "history" },
+    { href: "./missions.html", label: "المهام واللفل (0–75)", id: "missions" },
+    { href: "./history.html", label: "سجل وتاريخ عصابة هومو", id: "history" },
     { href: "./archive.html", label: "الأرشيف الكامل", id: "archive" },
     { href: "./rules.html", label: "صفحة القوانين السبعة", id: "rules" },
     { href: "./profile.html", label: "ملفي الشخصي", id: "profile" },
@@ -266,7 +265,7 @@ export function mountDrawerAndShell({ activePage, currentMember, isAdmin, onLogo
 
   drawer.innerHTML = `
     <div class="drawer-head">
-      <strong>أقسام عصابة Homu</strong>
+      <strong>أقسام عصابة هومو</strong>
       <button type="button" id="closeDrawerBtn" class="drawer-close">✕</button>
     </div>
     <div class="drawer-links">
@@ -308,7 +307,6 @@ export function mountDrawerAndShell({ activePage, currentMember, isAdmin, onLogo
         if (onLogout) {
           onLogout();
         } else {
-          // السلوك الافتراضي لكل الصفحات اللي ما تمرر onLogout
           clearSession();
           location.reload();
         }
