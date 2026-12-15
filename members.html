@@ -3,115 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>أعضاء كيان هومو | Homunculus Baghdad</title>
+  <title>أعضاء عصابة هومو | Homunculus Baghdad</title>
   <link rel="stylesheet" href="./homu-style.css" />
   <style>
-    .filter-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
-      align-items: center;
-    }
-    .filter-chip {
-      background: var(--panel-2);
-      color: var(--cream);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 11px;
-      font-size: 0.82rem;
-      cursor: pointer;
-    }
-    .filter-chip.active {
-      background: var(--accent);
-      border-color: var(--gold);
-      color: #fff8f0;
-      font-weight: bold;
-    }
-    .section-block {
-      margin-bottom: 18px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .section-block:last-child {
-      border-bottom: none;
-      margin-bottom: 0;
-    }
-    .section-heading {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin: 0 0 10px;
-      color: var(--gold);
-      font-size: 0.98rem;
-    }
-    .squad-subgrid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 10px;
-      margin-top: 8px;
-    }
-    .squad-box {
-      background: rgba(23, 16, 14, 0.65);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-    }
-    .squad-box-title {
-      font-size: 0.84rem;
-      font-weight: bold;
-      color: var(--cream);
-      margin-bottom: 8px;
-      border-bottom: 1px dashed var(--border);
-      padding-bottom: 5px;
-    }
-    .member-card {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 12px;
-      margin-bottom: 8px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .member-main {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      flex: 1;
-    }
-    .member-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      margin-top: 4px;
-    }
-    .edit-modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      z-index: 120;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-    }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+    .filter-chip { background: var(--panel-2); color: var(--cream); border: 1px solid var(--border); border-radius: 8px; padding: 6px 11px; font-size: 0.82rem; cursor: pointer; }
+    .filter-chip.active { background: var(--accent); border-color: var(--gold); color: #fff8f0; font-weight: bold; }
+    .section-block { margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+    .section-block:last-child { border-bottom: none; margin-bottom: 0; }
+    .section-heading { display: flex; justify-content: space-between; align-items: center; margin: 0 0 10px; color: var(--gold); font-size: 0.98rem; }
+    .squad-subgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 8px; }
+    .squad-box { background: rgba(23, 16, 14, 0.65); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .squad-box-title { font-size: 0.84rem; font-weight: bold; color: var(--cream); margin-bottom: 8px; border-bottom: 1px dashed var(--border); padding-bottom: 5px; }
+    .member-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .member-main { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .member-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+    .edit-modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); z-index: 120; display: none; align-items: center; justify-content: center; padding: 14px; }
     .edit-modal-backdrop.open { display: flex; }
-    .edit-modal {
-      background: var(--panel);
-      border: 1px solid var(--gold);
-      border-radius: 12px;
-      width: 100%;
-      max-width: 470px;
-      padding: 18px;
-      max-height: 90vh;
-      overflow-y: auto;
-    }
+    .edit-modal { background: var(--panel); border: 1px solid var(--gold); border-radius: 12px; width: 100%; max-width: 470px; padding: 18px; max-height: 90vh; overflow-y: auto; }
   </style>
 </head>
 <body>
@@ -120,7 +29,7 @@
       <button type="button" id="menuToggleBtn" class="menu-toggle-btn">☰ قائمة Homu</button>
       <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
       <div class="brand-title">
-        <h1>أعضاء كيان Homu</h1>
+        <h1>أعضاء عصابة هومو</h1>
         <small>التسلسل الإداري والفرق الأربعة — Homunculus Baghdad</small>
       </div>
     </div>
@@ -129,7 +38,6 @@
 
   <main>
     <div id="notice" class="status-banner"></div>
-
     <div class="card">
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
         <h2 style="margin:0;">قائمة الأعضاء حسب التسلسل</h2>
@@ -151,22 +59,17 @@
     </div>
   </main>
 
-  <!-- نافذة تعديل بيانات العضو (للإدارة فقط) -->
   <div id="editMemberModal" class="edit-modal-backdrop">
     <div class="edit-modal">
       <h3 style="margin-top:0; color:var(--gold);">تعديل بيانات العضو (للإدارة)</h3>
       <form id="editMemberForm">
         <input type="hidden" id="editMemberId" />
-
         <label>الاسم</label>
         <input type="text" id="editMemberName" required />
-
         <label>الكنية / اللقب</label>
         <input type="text" id="editMemberTitle" placeholder="مثال: ظل بغداد" />
-
         <label>الرتبة</label>
         <select id="editMemberRank"></select>
-
         <label>الفرقة (للفرق 1–4)</label>
         <select id="editMemberSquad">
           <option value="">بدون فرقة</option>
@@ -175,15 +78,12 @@
           <option value="3">الفرقة الثالثة (3)</option>
           <option value="4">الفرقة الرابعة (4)</option>
         </select>
-
         <label>نقاط الخبرة (XP)</label>
         <input type="number" id="editMemberXp" min="0" />
-
         <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--cream); margin-bottom:14px;">
           <input type="checkbox" id="editMemberIsAdmin" style="width:auto; margin:0;" />
           <span>منح صلاحية الإدارة</span>
         </label>
-
         <div style="display:flex; gap:8px; justify-content:flex-end;">
           <button type="button" class="btn-sec" id="cancelEditBtn">إلغاء</button>
           <button type="submit" class="btn">حفظ التعديلات</button>
@@ -199,7 +99,7 @@
       escapeHtml, normalizeHomuRank, isRankExemptFromLevels,
       formatSquadLabel, calcLevelFromXp, resolveCurrentMember,
       resolveAdminAccess, mountDrawerAndShell, renderAvatarHtml,
-      renderRankBadge, recordHomuArchiveLog
+      renderRankBadge, recordHomuArchiveLog, clearSession
     } from "./homu-core.js";
 
     let stateData = {};
@@ -235,16 +135,12 @@
 
     function renderMemberCard(m) {
       const st = calcLevelFromXp(m.xp || 0);
-      const lvlHtml = isRankExemptFromLevels(m.rank)
-        ? ""
-        : `<span class="lvl-pill">لفل ${st.level} (${st.xp} XP)</span>`;
+      const lvlHtml = isRankExemptFromLevels(m.rank) ? "" : `<span class="lvl-pill">لفل ${st.level} (${st.xp} XP)</span>`;
       const sqLabel = formatSquadLabel(m.squad);
       const sqHtml = sqLabel ? `<span class="badge-squad">${escapeHtml(sqLabel)}</span>` : "";
       const titleHtml = m.title ? `<span class="badge-title">${escapeHtml(m.title)}</span>` : "";
       const adminHtml = m.isAdmin ? `<span class="badge-admin">إدارة</span>` : "";
-      const editBtnHtml = isAdminUser
-        ? `<button type="button" class="btn-sec" onclick="openEditMemberModal('${escapeHtml(m.id)}')">تعديل</button>`
-        : "";
+      const editBtnHtml = isAdminUser ? `<button type="button" class="btn-sec" onclick="openEditMemberModal('${escapeHtml(m.id)}')">تعديل</button>` : "";
 
       return `
         <div class="member-card">
@@ -273,7 +169,6 @@
       document.getElementById("totalMembersCount").textContent = `${allMembers.length} عضو`;
 
       const filtered = allMembers.filter(matchesSearchAndFilter);
-
       const commanders = filtered.filter((m) => normalizeHomuRank(m.rank) === "القائد العام/المؤسس");
       const deputies = filtered.filter((m) => normalizeHomuRank(m.rank) === "نائب القائد");
       const squadLeadersAndDeputies = filtered.filter((m) => {
@@ -283,33 +178,12 @@
       const squadMembers = filtered.filter((m) => normalizeHomuRank(m.rank) === "عضو فرقة");
       const trainees = filtered.filter((m) => normalizeHomuRank(m.rank) === "عضو متدرب");
 
-      const blocks = [];
+      const blocks = [
+        `<div class="section-block"><div class="section-heading"><span>1. القائد العام / المؤسس</span><span class="muted">${commanders.length}</span></div>${commanders.length ? commanders.map(renderMemberCard).join("") : `<p class="muted">لا يوجد أعضاء في هذا القسم.</p>`}</div>`,
+        `<div class="section-block"><div class="section-heading"><span>2. نائب القائد</span><span class="muted">${deputies.length}</span></div>${deputies.length ? deputies.map(renderMemberCard).join("") : `<p class="muted">لا يوجد أعضاء في هذا القسم.</p>`}</div>`,
+        `<div class="section-block"><div class="section-heading"><span>3. قادة الفرق ونواب قادة الفرق</span><span class="muted">${squadLeadersAndDeputies.length}</span></div>${squadLeadersAndDeputies.length ? squadLeadersAndDeputies.map(renderMemberCard).join("") : `<p class="muted">لا يوجد أعضاء في هذا القسم.</p>`}</div>`
+      ];
 
-      // 1. القائد العام / المؤسس
-      blocks.push(`
-        <div class="section-block">
-          <div class="section-heading"><span>1. القائد العام / المؤسس</span><span class="muted">${commanders.length}</span></div>
-          ${commanders.length ? commanders.map(renderMemberCard).join("") : `<p class="muted">لا يوجد أعضاء في هذا القسم.</p>`}
-        </div>
-      `);
-
-      // 2. نائب القائد
-      blocks.push(`
-        <div class="section-block">
-          <div class="section-heading"><span>2. نائب القائد</span><span class="muted">${deputies.length}</span></div>
-          ${deputies.length ? deputies.map(renderMemberCard).join("") : `<p class="muted">لا يوجد أعضاء في هذا القسم.</p>`}
-        </div>
-      `);
-
-      // 3. قادة الفرق ونوابهم
-      blocks.push(`
-        <div class="section-block">
-          <div class="section-heading"><span>3. قادة الفرق ونواب قادة الفرق</span><span class="muted">${squadLeadersAndDeputies.length}</span></div>
-          ${squadLeadersAndDeputies.length ? squadLeadersAndDeputies.map(renderMemberCard).join("") : `<p class="muted">لا يوجد أعضاء في هذا القسم.</p>`}
-        </div>
-      `);
-
-      // 4. أعضاء كل فرقة من الفرق الأربعة
       const squadBoxesHtml = HOMU_SQUADS.map((sqNum) => {
         const listInSquad = squadMembers.filter((m) => String(m.squad || "") === sqNum);
         return `
@@ -326,22 +200,11 @@
         <div class="section-block">
           <div class="section-heading"><span>4. أعضاء الفرق الأربعة</span><span class="muted">${squadMembers.length}</span></div>
           <div class="squad-subgrid">${squadBoxesHtml}</div>
-          ${unassignedSquadMembers.length ? `
-            <div style="margin-top:10px;">
-              <div class="muted" style="margin-bottom:6px;">أعضاء فرق بدون تحديد رقم فرقة:</div>
-              ${unassignedSquadMembers.map(renderMemberCard).join("")}
-            </div>
-          ` : ""}
+          ${unassignedSquadMembers.length ? `<div style="margin-top:10px;"><div class="muted" style="margin-bottom:6px;">أعضاء فرق بدون تحديد رقم فرقة:</div>${unassignedSquadMembers.map(renderMemberCard).join("")}</div>` : ""}
         </div>
       `);
 
-      // 5. الأعضاء المتدربون
-      blocks.push(`
-        <div class="section-block">
-          <div class="section-heading"><span>5. الأعضاء المتدربون</span><span class="muted">${trainees.length}</span></div>
-          ${trainees.length ? trainees.map(renderMemberCard).join("") : `<p class="muted">لا يوجد أعضاء متدربون حالياً.</p>`}
-        </div>
-      `);
+      blocks.push(`<div class="section-block"><div class="section-heading"><span>5. الأعضاء المتدربون</span><span class="muted">${trainees.length}</span></div>${trainees.length ? trainees.map(renderMemberCard).join("") : `<p class="muted">لا يوجد أعضاء متدربون حالياً.</p>`}</div>`);
 
       document.getElementById("membersHierarchyContainer").innerHTML = blocks.join("");
     }
@@ -350,7 +213,6 @@
       if (!isAdminUser) return;
       const m = stateData.members?.[memberId];
       if (!m) return;
-
       document.getElementById("editMemberId").value = memberId;
       document.getElementById("editMemberName").value = m.name || "";
       document.getElementById("editMemberTitle").value = m.title || "";
@@ -358,7 +220,6 @@
       document.getElementById("editMemberSquad").value = ["1", "2", "3", "4"].includes(String(m.squad || "")) ? String(m.squad) : "";
       document.getElementById("editMemberXp").value = Number(m.xp) || 0;
       document.getElementById("editMemberIsAdmin").checked = Boolean(m.isAdmin);
-
       document.getElementById("editMemberModal").classList.add("open");
     };
 
@@ -369,7 +230,6 @@
     document.getElementById("editMemberForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!isAdminUser) return;
-
       const id = document.getElementById("editMemberId").value;
       const existing = stateData.members?.[id];
       if (!existing) return;
@@ -379,26 +239,11 @@
       const rank = normalizeHomuRank(document.getElementById("editMemberRank").value);
       const squad = document.getElementById("editMemberSquad").value;
       const maxXp = xpRequiredForLevel(MAX_LEVEL);
-      const xp = isRankExemptFromLevels(rank)
-        ? 0
-        : Math.max(0, Math.min(maxXp, Number(document.getElementById("editMemberXp").value) || 0));
+      const xp = isRankExemptFromLevels(rank) ? 0 : Math.max(0, Math.min(maxXp, Number(document.getElementById("editMemberXp").value) || 0));
       const isAdmin = document.getElementById("editMemberIsAdmin").checked;
 
-      await update(ref(db, `homu_state/members/${id}`), {
-        name,
-        title,
-        rank,
-        squad,
-        xp,
-        isAdmin
-      });
-
-      await recordHomuArchiveLog(
-        "الأعضاء",
-        "تعديل بيانات عضو",
-        `تم تحديث ${name} — الرتبة: ${rank}${squad ? " (الفرقة " + squad + ")" : ""}${title ? " — الكنية: " + title : ""}`
-      );
-
+      await update(ref(db, `homu_state/members/${id}`), { name, title, rank, squad, xp, isAdmin });
+      await recordHomuArchiveLog("الأعضاء", "تعديل بيانات عضو", `تم تحديث ${name} — الرتبة: ${rank}${squad ? " (الفرقة " + squad + ")" : ""}${title ? " — الكنية: " + title : ""}`);
       document.getElementById("editMemberModal").classList.remove("open");
       notify(`تم حفظ تعديلات العضو ${name}.`);
     });
@@ -426,8 +271,7 @@
         currentMember: current,
         isAdmin: isAdminUser,
         onLogout: () => {
-          localStorage.removeItem("homu_member_session_v1");
-          localStorage.removeItem("homu_admin_unlocked_v1");
+          clearSession();
           isAdminUser = false;
           renderHierarchy();
         }
