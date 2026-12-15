@@ -214,3 +214,14 @@ button.btn-del { background: #8f3b2f; color: #fff; border: none; padding: 7px 12
 .status-banner.show { display: block; }
 .status-ok { background: rgba(78, 168, 118, 0.16); border: 1px solid var(--ok); color: #9be0b9; }
 .status-err { background: rgba(201, 91, 75, 0.18); border: 1px solid var(--danger); color: #f3b5ab; }
+.drawer-link-danger {
+  background: rgba(143, 59, 47, 0.24);
+  border-color: rgba(201, 91, 75, 0.75);
+  color: #f6b8af;
+  font-weight: bold;
+}
+.drawer-link-danger:hover {
+  background: var(--danger);
+  border-color: #ff9c8e;
+  color: #ffffff;
+}
