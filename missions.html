@@ -5,6 +5,52 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>المهام واللفل | عصابة هومو</title>
   <link rel="stylesheet" href="./homu-style.css" />
+  <style>
+    .xp-summary-card {
+      background: var(--panel-2);
+      border: 1px solid rgba(207, 165, 99, 0.45);
+      border-radius: 10px;
+      padding: 13px 15px;
+      margin-bottom: 14px;
+    }
+    .xp-summary-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .missions-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .m-chip {
+      background: var(--panel-2);
+      color: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .m-chip.active {
+      background: var(--accent);
+      border-color: var(--gold);
+      color: #fff8f0;
+      font-weight: bold;
+    }
+    .admin-review-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+  </style>
 </head>
 <body>
   <header>
@@ -19,19 +65,38 @@
   <main>
     <div id="notice" class="status-banner"></div>
     <div class="card">
-      <h2>المهام المتاحة</h2>
+      <div id="playerXpSummaryBox"></div>
+
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+        <h2 style="margin:0;">المهام المتاحة</h2>
+        <span class="muted" id="missionsCountLabel">0 مهمة</span>
+      </div>
+
+      <input type="search" id="missionSearchInput" placeholder="ابحث في عنوان أو وصف المهمة..." style="margin-bottom:10px;" />
+
+      <div class="missions-filter-bar" id="missionFilterBar">
+        <button type="button" class="m-chip active" data-st="all">الكل</button>
+        <button type="button" class="m-chip" data-st="open">مفتوحة</button>
+        <button type="button" class="m-chip" data-st="pending_review">بانتظار التأكيد</button>
+        <button type="button" class="m-chip" data-st="completed">مكتملة</button>
+        <button type="button" class="m-chip" data-st="rejected">مرفوضة</button>
+      </div>
+
       <div id="missionsList"></div>
     </div>
   </main>
 
   <script type="module">
     import {
-      db, stateRef, ref, update, onValue, escapeHtml,
-      calcLevelFromXp, isRankExemptFromLevels, resolveCurrentMember,
-      resolveAdminAccess, mountDrawerAndShell, clearSession
+      app, db, stateRef, ref, update, onValue, escapeHtml,
+      MAX_LEVEL, xpRequiredForLevel, calcLevelFromXp, isRankExemptFromLevels,
+      resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell,
+      formatAudienceScopeText, resolveEntryImage, recordHomuArchiveLog, clearSession
     } from "./homu-core.js";
 
     let stateData = {};
+    let activeStatusFilter = "all";
+    let searchQuery = "";
 
     function notify(msg, ok = true) {
       const el = document.getElementById("notice");
@@ -62,46 +127,189 @@
         completedAt: new Date().toLocaleString("ar-IQ")
       });
 
+      await recordHomuArchiveLog(
+        "المهام",
+        "إرسال إنجاز مهمة للمراجعة",
+        `أرسل (${current.name}) تأكيد إكمال المهمة (${ms.title || missionId}) — التقرير: ${proofText}`
+      );
       notify("تم إرسال تأكيد إكمال المهمة للإدارة للمراجعة.");
     };
 
-    function renderMissions() {
+    window.approveMissionByAdmin = async (missionId) => {
       const current = resolveCurrentMember(stateData.members || {});
+      if (!resolveAdminAccess(current)) return notify("صلاحية الإدارة مطلوبة لاعتماد المهمة.", false);
+
+      const ms = stateData.missions?.[missionId];
+      if (!ms || ms.status === "completed") return;
+
+      const rewardXp = Math.max(0, Number(ms.xp) || 0);
+      const targetId = ms.claimedBy || (current ? current.id : "");
+      const membersMap = stateData.members || {};
+      const targetMember = targetId ? membersMap[targetId] : null;
+
+      let addedXpText = "";
+      if (targetMember && !isRankExemptFromLevels(targetMember.rank)) {
+        const capXp = xpRequiredForLevel(MAX_LEVEL);
+        const oldXp = Math.max(0, Number(targetMember.xp) || 0);
+        const newXp = Math.min(capXp, oldXp + rewardXp);
+        const beforeLvl = calcLevelFromXp(oldXp).level;
+        const afterLvl = calcLevelFromXp(newXp).level;
+        await update(ref(db, `homu_state/members/${targetId}`), { xp: newXp });
+        addedXpText = ` — أُضيف +${rewardXp} XP إلى (${targetMember.name}) ليصبح ${newXp} XP (لفل ${afterLvl}${afterLvl > beforeLvl ? " — ترقية!" : ""})`;
+      }
+
+      await update(ref(db, `homu_state/missions/${missionId}`), {
+        status: "completed",
+        reviewedBy: current?.name || "الإدارة",
+        reviewedAt: new Date().toLocaleString("ar-IQ")
+      });
+
+      await recordHomuArchiveLog(
+        "المهام",
+        "اعتماد مهمة ومنح XP",
+        `تم اعتماد المهمة (${ms.title || missionId})${addedXpText}`
+      );
+      notify("تم اعتماد المهمة ومنح نقاط الخبرة بنجاح.");
+    };
+
+    window.rejectMissionByAdmin = async (missionId) => {
+      const current = resolveCurrentMember(stateData.members || {});
+      if (!resolveAdminAccess(current)) return notify("صلاحية الإدارة مطلوبة لرفض المهمة.", false);
+
+      const ms = stateData.missions?.[missionId];
+      if (!ms) return;
+
+      const note = prompt("اكتب سبب الرفض أو ملاحظة للإعادة (اختياري):", ms.adminNote || "");
+      if (note === null) return;
+
+      await update(ref(db, `homu_state/missions/${missionId}`), {
+        status: "rejected",
+        adminNote: note.trim() || "تحتاج إعادة تنفيذ أو توضيح إضافي",
+        reviewedBy: current?.name || "الإدارة",
+        reviewedAt: new Date().toLocaleString("ar-IQ")
+      });
+
+      await recordHomuArchiveLog(
+        "المهام",
+        "رفض وإعادة مهمة للعمل",
+        `تم رفض المهمة (${ms.title || missionId}) للمنفذ (${ms.claimedByName || "غير محدد"}).`
+      );
+      notify("تم رفض المهمة وإعادتها لحالة العمل.");
+    };
+
+    function renderXpSummary(current) {
+      const box = document.getElementById("playerXpSummaryBox");
+      if (!current) {
+        box.innerHTML = `
+          <div class="xp-summary-card">
+            <div class="muted">سجّل دخولك من <a href="./auth.html" style="color:var(--gold);">صفحة الدخول / الانضمام</a> لمتابعة مستواك من 0 إلى 75 وإرسال إنجاز المهام.</div>
+          </div>
+        `;
+        return;
+      }
+
+      if (isRankExemptFromLevels(current.rank)) {
+        box.innerHTML = `
+          <div class="xp-summary-card">
+            <div class="xp-summary-top">
+              <strong>${escapeHtml(current.name)}</strong>
+              <span class="lvl-pill">معفى من المستويات</span>
+            </div>
+            <div class="muted">رتبة القائد العام / المؤسس معفاة من عداد المستويات (0–75).</div>
+          </div>
+        `;
+        return;
+      }
+
+      const st = calcLevelFromXp(current.xp || 0);
+      const nextXp = st.level >= MAX_LEVEL ? xpRequiredForLevel(MAX_LEVEL) : xpRequiredForLevel(st.level + 1);
+      box.innerHTML = `
+        <div class="xp-summary-card">
+          <div class="xp-summary-top">
+            <div>
+              <strong>${escapeHtml(current.name)}</strong>
+              <span class="muted"> • ${escapeHtml(st.tierTag)}</span>
+            </div>
+            <span class="lvl-pill">لفل ${st.level} / ${MAX_LEVEL} • ${st.xp} XP</span>
+          </div>
+          <div class="xp-track"><div class="xp-fill" style="width:${st.progressPct}%;"></div></div>
+          <div class="muted" style="margin-top:6px; font-size:0.78rem;">
+            ${st.level >= MAX_LEVEL ? "وصلت إلى الحد الأقصى (لفل 75)." : `التقدم نحو لفل ${st.level + 1}: ${st.progressPct}% (الهدف التالي: ${nextXp} XP)`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMissions() {
+      const membersMap = stateData.members || {};
+      const current = resolveCurrentMember(membersMap);
       const isAdmin = resolveAdminAccess(current);
+
       mountDrawerAndShell({
         activePage: "missions",
         currentMember: current,
         isAdmin,
-        onLogout: () => {
+        onLogout: async () => {
+          try {
+            const authMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+            const authInst = authMod.getAuth(app);
+            if (authInst.currentUser) await authMod.signOut(authInst);
+          } catch (_) {}
           clearSession();
           renderMissions();
         }
       });
 
-      if (current) {
-        const st = calcLevelFromXp(current.xp || 0);
-        const lvlTxt = isRankExemptFromLevels(current.rank) ? "معفى من المستويات" : `لفل ${st.level} / 75 (${st.xp} XP)`;
-        document.getElementById("missionsList").dataset.userLevel = lvlTxt;
-      }
+      renderXpSummary(current);
 
-      const entries = Object.entries(stateData.missions || {}).reverse();
-      document.getElementById("missionsList").innerHTML = entries.length
-        ? entries.map(([id, m]) => {
+      const allEntries = Object.entries(stateData.missions || {}).reverse();
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = allEntries.filter(([, m]) => {
+        const st = m.status || "open";
+        if (activeStatusFilter !== "all" && st !== activeStatusFilter) return false;
+        if (!q) return true;
+        return `${m.title || ""} ${m.desc || ""} ${m.claimedByName || ""}`.toLowerCase().includes(q);
+      });
+
+      document.getElementById("missionsCountLabel").textContent = `${filtered.length} من ${allEntries.length} مهمة`;
+
+      document.getElementById("missionsList").innerHTML = filtered.length
+        ? filtered.map(([id, m]) => {
             const status = m.status || "open";
             let statusLabel = "مفتوحة";
             if (status === "pending_review") statusLabel = "بانتظار تأكيد الإدارة";
             else if (status === "completed") statusLabel = "مكتملة ومؤكدة ✓";
             else if (status === "rejected") statusLabel = "مرفوضة من الإدارة (أُعيدت للعمل)";
 
-            const canComplete = current && status !== "completed" && status !== "pending_review";
+            const canComplete = Boolean(current) && status !== "completed" && status !== "pending_review";
+            const imgSrc = resolveEntryImage(m);
+            const scopeText = formatAudienceScopeText(m, {
+              scopeKey: "assignScope",
+              squadKey: "assignSquad",
+              rankKey: "assignRank",
+              idsKey: "assignedMemberIds",
+              membersMap,
+              prefix: "التكليف"
+            });
+
+            const adminControls = isAdmin && status !== "completed"
+              ? `<div class="admin-review-row">
+                   <button type="button" class="btn-ok" onclick="approveMissionByAdmin('${escapeHtml(id)}')">اعتماد وإضافة XP</button>
+                   <button type="button" class="btn-del" onclick="rejectMissionByAdmin('${escapeHtml(id)}')">رفض وإعادة</button>
+                 </div>`
+              : "";
 
             return `
               <div class="law-box">
                 <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-                  <strong>${escapeHtml(m.title)}</strong>
+                  <strong>${escapeHtml(m.title || "مهمة")}</strong>
                   <span class="lvl-pill">+${Number(m.xp) || 0} XP • ${escapeHtml(statusLabel)}</span>
                 </div>
-                <p style="margin:6px 0; line-height:1.6;">${escapeHtml(m.desc)}</p>
+                <div class="muted" style="margin-top:4px; font-size:0.78rem;">${escapeHtml(scopeText)}</div>
+                <p style="margin:6px 0; line-height:1.65; white-space:pre-line;">${escapeHtml(m.desc || "")}</p>
+                ${imgSrc ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(m.title || "صورة مهمة")}" class="homu-media-below" />` : ""}
+                ${m.claimedByName ? `<div class="muted" style="margin-top:6px;">المنفّذ: <strong>${escapeHtml(m.claimedByName)}</strong>${m.completedAt ? ` • ${escapeHtml(m.completedAt)}` : ""}</div>` : ""}
                 ${m.proof ? `<div class="muted">تقرير الإنجاز: ${escapeHtml(m.proof)}</div>` : ""}
                 ${m.adminNote ? `<div class="muted" style="color:#f3b5ab;">ملاحظة الإدارة: ${escapeHtml(m.adminNote)}</div>` : ""}
 
@@ -114,11 +322,27 @@
                     <button type="button" class="btn-ok" onclick="confirmCompleteMission('${escapeHtml(id)}')">تأكيد إرسال الإكمال للإدارة</button>
                   </div>
                 ` : ""}
+
+                ${adminControls}
               </div>
             `;
           }).join("")
-        : `<p class="muted">لا توجد مهام حالياً.</p>`;
+        : `<p class="muted">لا توجد مهام مطابقة للفلتر أو البحث الحالي.</p>`;
     }
+
+    document.querySelectorAll("#missionFilterBar .m-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#missionFilterBar .m-chip").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeStatusFilter = btn.dataset.st || "all";
+        renderMissions();
+      });
+    });
+
+    document.getElementById("missionSearchInput").addEventListener("input", (e) => {
+      searchQuery = e.target.value || "";
+      renderMissions();
+    });
 
     onValue(stateRef, (snap) => {
       stateData = snap.val() || {};
