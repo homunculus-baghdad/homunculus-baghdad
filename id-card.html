@@ -52,16 +52,16 @@
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
     }
 
-    /* المستطيل الطولي للصورة الشخصية داخل الهوية */
+    /* المستطيل الطولي للصورة الشخصية مطابق للإطار المرسوم في membership.jpg */
     .id-small-photo-box {
       position: absolute;
-      left: 14.75%;
-      top: 53.15%;
-      width: 15.5%;
-      height: 33.4%;
+      left: 19.65%;
+      top: 52.85%;
+      width: 11.15%;
+      height: 34.3%;
       background: #050505;
-      border: 1px solid rgba(214, 210, 204, 0.72);
-      border-radius: 3px;
+      border: 1px solid rgba(214, 210, 204, 0.65);
+      border-radius: 2px;
       overflow: hidden;
       display: flex;
       align-items: center;
@@ -82,7 +82,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: clamp(1rem, 2.5vw, 1.7rem);
+      font-size: clamp(0.95rem, 2.2vw, 1.5rem);
       font-weight: 900;
       line-height: 1;
       user-select: none;
@@ -96,8 +96,8 @@
       border: 1px solid var(--gold);
       color: var(--gold);
       border-radius: 999px;
-      padding: 1px 5px;
-      font-size: clamp(0.45rem, 0.88vw, 0.62rem);
+      padding: 1px 4px;
+      font-size: clamp(0.42rem, 0.8vw, 0.58rem);
       font-weight: 800;
       white-space: nowrap;
       z-index: 3;
@@ -108,9 +108,9 @@
     .id-card-fields-overlay {
       position: absolute;
       right: 22.8%;
-      top: 53.65%;
+      top: 52.9%;
       width: 35.4%;
-      height: 33.6%;
+      height: 34.4%;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -121,7 +121,7 @@
       background: transparent;
       border: none;
       padding: 0 clamp(3px, 0.5vw, 6px);
-      height: 29.8%;
+      height: 30%;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -135,10 +135,19 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .id-field-name {
+      transform: translateY(-4%);
+    }
+    .id-field-age {
+      transform: translateY(-13%);
+    }
+    .id-field-rank {
+      transform: translateY(-15%);
+    }
 
     .id-card-bottom-bar {
       position: absolute;
-      left: 14.75%;
+      left: 19.65%;
       right: 22.8%;
       bottom: 2.6%;
       display: flex;
@@ -438,9 +447,9 @@
               </div>
 
               <div class="id-card-fields-overlay">
-                <div class="id-overlay-line">${escapeHtml(m.name || "—")}</div>
-                <div class="id-overlay-line">${m.age ? `${escapeHtml(String(m.age))} سنة` : "غير محدد"}</div>
-                <div class="id-overlay-line">${escapeHtml(rankLabel)}</div>
+                <div class="id-overlay-line id-field-name">${escapeHtml(m.name || "—")}</div>
+                <div class="id-overlay-line id-field-age">${m.age ? `${escapeHtml(String(m.age))} سنة` : "غير محدد"}</div>
+                <div class="id-overlay-line id-field-rank">${escapeHtml(rankLabel)}</div>
               </div>
 
               <div class="id-card-bottom-bar">
