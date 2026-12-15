@@ -1,7 +1,9 @@
-const CACHE_NAME = "homu-pwa-v5";
+const CACHE_NAME = "homu-pwa-v6";
 const ASSETS = [
   "./",
   "./index.html",
+  "./news.html",
+  "./meetings.html",
   "./missions.html",
   "./members.html",
   "./history.html",
@@ -14,6 +16,7 @@ const ASSETS = [
   "./homu-style.css",
   "./manifest.json",
   "./homunculus.jpg",
+  "./homu-meet-banner.jpg",
   "./android/launchericon-192x192.png",
   "./android/launchericon-512x512.png"
 ];
@@ -46,6 +49,7 @@ self.addEventListener("message", (event) => {
   const title = data.title || "إعلان جديد من إدارة Homu";
   const body = data.body || "تم نشر خبر أو تحديث جديد في Homunculus Baghdad.";
   const tag = data.tag || "homu-admin-update";
+  const url = data.url || "./";
 
   event.waitUntil(
     self.registration.showNotification(title, {
@@ -56,7 +60,7 @@ self.addEventListener("message", (event) => {
       renotify: true,
       dir: "rtl",
       lang: "ar",
-      data: { url: "./" }
+      data: { url }
     })
   );
 });
@@ -68,6 +72,9 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
+        if ("navigate" in client && targetUrl) {
+          client.navigate(targetUrl).catch(() => {});
+        }
         if ("focus" in client) {
           return client.focus();
         }
@@ -97,6 +104,13 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(event.request))
+      .catch(async () => {
+        const cached = await caches.match(event.request);
+        if (cached) return cached;
+        if (event.request.mode === "navigate") {
+          return (await caches.match("./index.html")) || (await caches.match("./"));
+        }
+        return undefined;
+      })
   );
 });
