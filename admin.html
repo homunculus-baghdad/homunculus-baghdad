@@ -109,7 +109,10 @@
         <div class="law-box">
           <strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.claimedByName || "")}) — +${Number(m.xp) || 0} XP
           <div class="muted">التقرير: ${escapeHtml(m.proof || "")}</div>
-          <button class="btn-ok" style="margin-top:6px;" onclick="confMis('${id}')">تأكيد ومنح XP</button>
+          <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-ok" onclick="confMis('${id}')">تأكيد اكتمال المهمة ومنح XP</button>
+            <button class="btn-del" onclick="rejMis('${id}')">رفض الإكمال</button>
+          </div>
         </div>
       `).join("") : `<p class="muted">لا توجد مهام بانتظار التأكيد.</p>`;
     }
