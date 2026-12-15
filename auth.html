@@ -42,7 +42,7 @@
     <div id="notice" class="status-banner"></div>
     <div class="grid-2">
       <div class="card">
-        <h3>تسجيل الدخول</h3>
+        <h3>تسجيل الدخول (Firebase Auth)</h3>
         <form id="loginForm">
           <label>البريد الإلكتروني</label>
           <input type="email" id="loginEmail" placeholder="name@example.com" required />
@@ -111,17 +111,30 @@
       });
     }
 
-    // تفعيل القائمة والهيدر فوراً
     syncShell();
 
-    // تهيئة Firebase Auth بأمان حتى لو صار خطأ بالإعدادات يظهر برسالة واضحة
     try {
       auth = getAuth(app);
       googleProvider = new GoogleAuthProvider();
       googleProvider.setCustomParameters({ prompt: "select_account" });
     } catch (initErr) {
-      console.error("Auth init error:", initErr);
       notify("خطأ في تهيئة Firebase Auth: " + (initErr.message || initErr), false);
+    }
+
+    function findMatchingMember(membersMap, uid, emailNorm) {
+      for (const [id, m] of Object.entries(membersMap || {})) {
+        if (!m) continue;
+        if (uid && m.authUid === uid) return [id, m];
+      }
+      if (emailNorm) {
+        for (const [id, m] of Object.entries(membersMap || {})) {
+          if (!m) continue;
+          const mContact = normContact(m.contact);
+          const mEmail = normContact(m.email);
+          if (mContact === emailNorm || mEmail === emailNorm) return [id, m];
+        }
+      }
+      return null;
     }
 
     async function handleAuthenticatedFirebaseUser(fbUser, { createPendingIfMissing = true, defaultBio = "عضو جديد عبر Firebase Auth" } = {}) {
@@ -129,23 +142,27 @@
       const emailNorm = normContact(fbUser.email || "");
       const uid = fbUser.uid || "";
       const membersMap = stateData.members || {};
+      const matched = findMatchingMember(membersMap, uid, emailNorm);
 
-      const matchedMember = Object.entries(membersMap).find(
-        ([, m]) => m && ((uid && m.authUid === uid) || (emailNorm && normContact(m.contact) === emailNorm))
-      );
-
-      if (matchedMember) {
-        const [memberId, m] = matchedMember;
+      if (matched) {
+        const [memberId, m] = matched;
+        const wasUnlinked = !m.authUid;
         const nextAvatar = m.avatar || fbUser.photoURL || "";
-        const patch = {};
-        if (uid && m.authUid !== uid) patch.authUid = uid;
+        const patch = {
+          authUid: uid,
+          email: m.email || emailNorm,
+          password: null
+        };
         if (nextAvatar && !m.avatar) patch.avatar = nextAvatar;
-        if (Object.keys(patch).length) {
-          await update(ref(db, `homu_state/members/${memberId}`), patch);
-        }
+        await update(ref(db, `homu_state/members/${memberId}`), patch);
+
         saveSession(memberId, m.contact || emailNorm, uid);
         if (m.isAdmin) localStorage.setItem(ADMIN_LOCAL_KEY, "1");
-        notify(`أهلاً بك يا ${m.name} — تم الدخول بنجاح.`);
+        notify(
+          wasUnlinked
+            ? `تم ربط حسابك القديم (${m.name}) بحساب Firebase Auth بنجاح.`
+            : `أهلاً بك يا ${m.name} — تم الدخول بنجاح.`
+        );
         syncShell();
         return;
       }
@@ -153,12 +170,13 @@
       if (createPendingIfMissing && emailNorm) {
         const pendingMap = stateData.pending || {};
         const alreadyPending = Object.values(pendingMap).some(
-          (p) => p && ((uid && p.authUid === uid) || normContact(p.contact) === emailNorm)
+          (p) => p && ((uid && p.authUid === uid) || normContact(p.contact) === emailNorm || normContact(p.email) === emailNorm)
         );
         if (!alreadyPending) {
           await set(push(ref(db, "homu_state/pending")), {
             name: fbUser.displayName || emailNorm.split("@")[0],
             contact: emailNorm,
+            email: emailNorm,
             authUid: uid,
             bio: defaultBio,
             avatar: fbUser.photoURL || "",
@@ -167,7 +185,7 @@
         }
         notify("تم توثيق حسابك وإرسال طلب الانضمام إلى الإدارة للموافقة.", true);
       } else {
-        notify("حسابك موثّق لكنه غير معتمد في قائمة أعضاء عصابة هومو بعد.", false);
+        notify("حسابك موثّق في Firebase Auth لكنه غير مرتبط أو غير معتمد في قائمة الأعضاء بعد.", false);
       }
     }
 
@@ -179,9 +197,7 @@
             defaultBio: "طلب انضمام عبر حساب Google"
           });
         }
-      }).catch((err) => {
-        console.error("Redirect result error:", err);
-      });
+      }).catch(() => {});
     }
 
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
@@ -196,7 +212,6 @@
         const cred = await signInWithEmailAndPassword(auth, email, pass);
         await handleAuthenticatedFirebaseUser(cred.user, { createPendingIfMissing: false });
       } catch (err) {
-        console.error("Email login error:", err);
         notify("فشل تسجيل الدخول (" + (err.code || err.message || "خطأ") + ")", false);
       } finally {
         btn.disabled = false;
@@ -219,7 +234,6 @@
           defaultBio: "طلب انضمام عبر حساب Google"
         });
       } catch (err) {
-        console.error("Google sign-in error:", err);
         const code = err && err.code ? err.code : "";
         if (
           code === "auth/popup-blocked" ||
@@ -258,17 +272,31 @@
       btn.textContent = "جاري إنشاء الحساب...";
       try {
         const cred = await createUserWithEmailAndPassword(auth, email, pass);
-        await set(push(ref(db, "homu_state/pending")), {
-          name,
-          contact: email,
-          authUid: cred.user.uid,
-          bio,
-          createdAt: new Date().toLocaleString("ar-IQ")
-        });
+        const existingMember = findMatchingMember(stateData.members || {}, cred.user.uid, email);
+        if (existingMember) {
+          const [memberId, m] = existingMember;
+          await update(ref(db, `homu_state/members/${memberId}`), {
+            authUid: cred.user.uid,
+            email: m.email || email,
+            password: null
+          });
+          saveSession(memberId, m.contact || email, cred.user.uid);
+          if (m.isAdmin) localStorage.setItem(ADMIN_LOCAL_KEY, "1");
+          notify(`تم ربط حسابك القديم (${m.name}) بحساب Firebase Auth بنجاح.`);
+          syncShell();
+        } else {
+          await set(push(ref(db, "homu_state/pending")), {
+            name,
+            contact: email,
+            email,
+            authUid: cred.user.uid,
+            bio,
+            createdAt: new Date().toLocaleString("ar-IQ")
+          });
+          notify("تم إنشاء الحساب وإرسال طلب الانضمام بنجاح.");
+        }
         e.target.reset();
-        notify("تم إنشاء الحساب وإرسال طلب الانضمام بنجاح.");
       } catch (err) {
-        console.error("Register error:", err);
         const msg = err && err.code === "auth/email-already-in-use"
           ? "هذا البريد مسجل مسبقاً في Firebase Auth — جرّب تسجيل الدخول."
           : "تعذر إنشاء الحساب (" + (err.code || err.message || "خطأ") + ")";
