@@ -17,14 +17,63 @@
       cursor: pointer;
       font-size: 0.9rem;
       font-weight: bold;
+      transition: background 0.18s ease, color 0.18s ease;
     }
-    .google-btn:hover:not(:disabled) { background: var(--accent); color: #fff8f0; }
-    .google-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .google-btn:hover:not(:disabled) {
+      background: var(--accent);
+      color: #fff8f0;
+    }
+    .google-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
     .divider {
       text-align: center;
       color: var(--muted);
       font-size: 0.8rem;
       margin: 12px 0 6px;
+    }
+    .pass-field-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pass-field-wrap input {
+      padding-left: 40px;
+      margin-bottom: 0;
+    }
+    .pass-toggle-btn {
+      position: absolute;
+      left: 8px;
+      background: transparent;
+      border: none;
+      color: var(--gold);
+      cursor: pointer;
+      font-size: 0.9rem;
+      padding: 4px 6px;
+    }
+    .auth-form-group {
+      margin-bottom: 10px;
+    }
+    .active-session-box {
+      background: var(--panel-2);
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      padding: 13px 15px;
+      margin-bottom: 14px;
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .active-session-box.show {
+      display: flex;
+    }
+    .auth-quick-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
     }
   </style>
 </head>
@@ -33,21 +82,43 @@
     <div class="brand-wrap">
       <button type="button" id="menuToggleBtn" class="menu-toggle-btn">☰ قائمة Homu</button>
       <img src="./homunculus.jpg" alt="Homu" class="emblem-img" onerror="this.style.display='none'" />
-      <div class="brand-title"><h1>الدخول وطلب الانضمام</h1><small>عصابة هومو — Homunculus Baghdad</small></div>
+      <div class="brand-title">
+        <h1>الدخول وطلب الانضمام</h1>
+        <small>عصابة هومو — Homunculus Baghdad</small>
+      </div>
     </div>
     <div class="user-bar" id="userBar"></div>
   </header>
 
   <main>
     <div id="notice" class="status-banner"></div>
+
+    <div class="active-session-box" id="activeSessionBox">
+      <div>
+        <strong id="activeSessionName">حساب نشط</strong>
+        <div class="muted" id="activeSessionMeta" style="font-size:0.84rem; margin-top:3px;"></div>
+      </div>
+      <div class="auth-quick-links">
+        <a href="./id-card.html" class="btn" style="text-decoration:none; padding:7px 12px; font-size:0.84rem;">هوية العضوية</a>
+        <a href="./index.html" class="btn-sec" style="text-decoration:none; padding:7px 12px; font-size:0.84rem;">الرئيسية</a>
+      </div>
+    </div>
+
     <div class="grid-2">
       <div class="card">
         <h3>تسجيل الدخول (Firebase Auth)</h3>
         <form id="loginForm">
-          <label>البريد الإلكتروني</label>
-          <input type="email" id="loginEmail" placeholder="name@example.com" required />
-          <label>كلمة السر</label>
-          <input type="password" id="loginPass" required />
+          <div class="auth-form-group">
+            <label>البريد الإلكتروني</label>
+            <input type="email" id="loginEmail" placeholder="name@example.com" autocomplete="email" required />
+          </div>
+          <div class="auth-form-group">
+            <label>كلمة السر</label>
+            <div class="pass-field-wrap">
+              <input type="password" id="loginPass" autocomplete="current-password" required />
+              <button type="button" class="pass-toggle-btn" data-target="loginPass" title="إظهار أو إخفاء كلمة السر">👁</button>
+            </div>
+          </div>
           <button type="submit" class="btn" id="emailLoginBtn">دخول بالبريد الإلكتروني</button>
         </form>
 
@@ -58,16 +129,29 @@
       <div class="card">
         <h3>طلب انضمام إلى عصابة هومو</h3>
         <form id="regForm">
-          <label>الاسم</label>
-          <input type="text" id="regName" required />
-          <label>البريد الإلكتروني</label>
-          <input type="email" id="regEmail" placeholder="name@example.com" required />
-          <label>كلمة السر (6 أحرف أو أكثر)</label>
-          <input type="password" id="regPass" minlength="6" required />
-          <label>نبذة</label>
-          <textarea id="regBio" rows="2"></textarea>
-          <label>رمز الانضمام</label>
-          <input type="password" id="regInvite" required />
+          <div class="auth-form-group">
+            <label>الاسم</label>
+            <input type="text" id="regName" placeholder="اسمك أو لقبك في العصابة" required />
+          </div>
+          <div class="auth-form-group">
+            <label>البريد الإلكتروني</label>
+            <input type="email" id="regEmail" placeholder="name@example.com" autocomplete="email" required />
+          </div>
+          <div class="auth-form-group">
+            <label>كلمة السر (6 أحرف أو أكثر)</label>
+            <div class="pass-field-wrap">
+              <input type="password" id="regPass" minlength="6" autocomplete="new-password" required />
+              <button type="button" class="pass-toggle-btn" data-target="regPass" title="إظهار أو إخفاء كلمة السر">👁</button>
+            </div>
+          </div>
+          <div class="auth-form-group">
+            <label>نبذة</label>
+            <textarea id="regBio" rows="2" placeholder="نبذة مختصرة عنك أو عن خبرتك..."></textarea>
+          </div>
+          <div class="auth-form-group">
+            <label>رمز الانضمام</label>
+            <input type="password" id="regInvite" placeholder="أدخل رمز الانضمام المعتمد" required />
+          </div>
           <button type="submit" class="btn" id="regSubmitBtn">إنشاء حساب وإرسال الطلب</button>
         </form>
       </div>
@@ -77,8 +161,9 @@
   <script type="module">
     import {
       app, db, stateRef, ref, push, set, update, onValue,
-      INVITE_PASS, ADMIN_LOCAL_KEY, normContact, saveSession,
-      clearSession, resolveCurrentMember, resolveAdminAccess, mountDrawerAndShell
+      INVITE_PASS, ADMIN_LOCAL_KEY, normContact, normalizeHomuRank,
+      formatSquadLabel, saveSession, clearSession, resolveCurrentMember,
+      resolveAdminAccess, mountDrawerAndShell, recordHomuArchiveLog
     } from "./homu-core.js";
     import {
       getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
@@ -97,8 +182,51 @@
       setTimeout(() => { el.className = "status-banner"; }, 5000);
     }
 
+    function formatAuthError(err, fallbackPrefix) {
+      const code = (err && err.code) || "";
+      const mapAr = {
+        "auth/invalid-credential": "بيانات الدخول غير صحيحة أو الحساب غير موجود",
+        "auth/user-not-found": "هذا البريد الإلكتروني غير مسجل",
+        "auth/wrong-password": "كلمة السر غير صحيحة",
+        "auth/invalid-email": "صيغة البريد الإلكتروني غير صحيحة",
+        "auth/weak-password": "كلمة السر ضعيفة — يجب أن تكون 6 أحرف أو أكثر",
+        "auth/email-already-in-use": "هذا البريد مسجل مسبقاً في Firebase Auth — جرّب تسجيل الدخول",
+        "auth/network-request-failed": "تعذر الاتصال بالشبكة — تحقق من الإنترنت",
+        "auth/too-many-requests": "محاولات كثيرة — انتظر قليلاً ثم أعد المحاولة",
+        "auth/popup-closed-by-user": "تم إغلاق نافذة Google قبل إتمام الدخول"
+      };
+      const arDetail = mapAr[code] || (err && err.message) || "خطأ غير معروف";
+      return `${fallbackPrefix}: ${arDetail}${code ? ` (${code})` : ""}`;
+    }
+
+    function renderActiveSessionBanner(currentMember, fbUser = null) {
+      const box = document.getElementById("activeSessionBox");
+      const nameEl = document.getElementById("activeSessionName");
+      const metaEl = document.getElementById("activeSessionMeta");
+      if (!box) return;
+
+      if (currentMember) {
+        const rankText = normalizeHomuRank(currentMember.rank);
+        const squadText = formatSquadLabel(currentMember.squad);
+        nameEl.textContent = `أهلاً بك: ${currentMember.name || "عضو"}`;
+        metaEl.textContent = `الرتبة: ${rankText}${squadText ? ` • ${squadText}` : ""} • الحساب معتمد في عصابة هومو`;
+        box.classList.add("show");
+        return;
+      }
+
+      if (fbUser && fbUser.email) {
+        nameEl.textContent = `حساب Firebase Auth نشط: ${fbUser.email}`;
+        metaEl.textContent = "حسابك موثّق في Auth — إذا أرسلت طلب انضمام فهو بانتظار موافقة الإدارة.";
+        box.classList.add("show");
+        return;
+      }
+
+      box.classList.remove("show");
+    }
+
     function syncShell() {
       const c = resolveCurrentMember(stateData.members || {});
+      const fbUser = auth ? auth.currentUser : null;
       mountDrawerAndShell({
         activePage: "auth",
         currentMember: c,
@@ -106,9 +234,12 @@
         onLogout: async () => {
           try { if (auth) await signOut(auth); } catch (_) {}
           clearSession();
+          renderActiveSessionBanner(null, null);
           syncShell();
+          notify("تم تسجيل الخروج بنجاح.");
         }
       });
+      renderActiveSessionBanner(c, fbUser);
     }
 
     syncShell();
@@ -158,6 +289,9 @@
 
         saveSession(memberId, m.contact || emailNorm, uid);
         if (m.isAdmin) localStorage.setItem(ADMIN_LOCAL_KEY, "1");
+        if (wasUnlinked) {
+          await recordHomuArchiveLog("الأعضاء", "ربط حساب Auth", `تم ربط حساب العضو (${m.name}) بـ Firebase Auth.`);
+        }
         notify(
           wasUnlinked
             ? `تم ربط حسابك القديم (${m.name}) بحساب Firebase Auth بنجاح.`
@@ -172,9 +306,10 @@
         const alreadyPending = Object.values(pendingMap).some(
           (p) => p && ((uid && p.authUid === uid) || normContact(p.contact) === emailNorm || normContact(p.email) === emailNorm)
         );
+        const displayName = fbUser.displayName || emailNorm.split("@")[0];
         if (!alreadyPending) {
           await set(push(ref(db, "homu_state/pending")), {
-            name: fbUser.displayName || emailNorm.split("@")[0],
+            name: displayName,
             contact: emailNorm,
             email: emailNorm,
             authUid: uid,
@@ -182,12 +317,24 @@
             avatar: fbUser.photoURL || "",
             createdAt: new Date().toLocaleString("ar-IQ")
           });
+          await recordHomuArchiveLog("الانضمام", "طلب انضمام جديد", `قدم (${displayName}) طلب انضمام إلى عصابة هومو.`);
         }
         notify("تم توثيق حسابك وإرسال طلب الانضمام إلى الإدارة للموافقة.", true);
       } else {
         notify("حسابك موثّق في Firebase Auth لكنه غير مرتبط أو غير معتمد في قائمة الأعضاء بعد.", false);
       }
+      syncShell();
     }
+
+    document.querySelectorAll(".pass-toggle-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const input = document.getElementById(btn.dataset.target);
+        if (!input) return;
+        const isPass = input.type === "password";
+        input.type = isPass ? "text" : "password";
+        btn.textContent = isPass ? "🙈" : "👁";
+      });
+    });
 
     if (auth) {
       getRedirectResult(auth).then((res) => {
@@ -212,7 +359,7 @@
         const cred = await signInWithEmailAndPassword(auth, email, pass);
         await handleAuthenticatedFirebaseUser(cred.user, { createPendingIfMissing: false });
       } catch (err) {
-        notify("فشل تسجيل الدخول (" + (err.code || err.message || "خطأ") + ")", false);
+        notify(formatAuthError(err, "فشل تسجيل الدخول"), false);
       } finally {
         btn.disabled = false;
         btn.textContent = "دخول بالبريد الإلكتروني";
@@ -245,10 +392,10 @@
             await signInWithRedirect(auth, googleProvider);
             return;
           } catch (redErr) {
-            notify("فشل التحويل إلى Google (" + (redErr.code || redErr.message || "خطأ") + ")", false);
+            notify(formatAuthError(redErr, "فشل التحويل إلى Google"), false);
           }
         } else {
-          notify("تعذر الدخول عبر Google (" + (code || err.message || "خطأ غير معروف") + ")", false);
+          notify(formatAuthError(err, "تعذر الدخول عبر Google"), false);
         }
       } finally {
         googleBtn.disabled = false;
@@ -293,14 +440,13 @@
             bio,
             createdAt: new Date().toLocaleString("ar-IQ")
           });
+          await recordHomuArchiveLog("الانضمام", "طلب انضمام جديد", `قدم (${name}) طلب انضمام إلى عصابة هومو.`);
           notify("تم إنشاء الحساب وإرسال طلب الانضمام بنجاح.");
         }
         e.target.reset();
+        syncShell();
       } catch (err) {
-        const msg = err && err.code === "auth/email-already-in-use"
-          ? "هذا البريد مسجل مسبقاً في Firebase Auth — جرّب تسجيل الدخول."
-          : "تعذر إنشاء الحساب (" + (err.code || err.message || "خطأ") + ")";
-        notify(msg, false);
+        notify(formatAuthError(err, "تعذر إنشاء الحساب"), false);
       } finally {
         btn.disabled = false;
         btn.textContent = "إنشاء حساب وإرسال الطلب";
